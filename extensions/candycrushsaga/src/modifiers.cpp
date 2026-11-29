@@ -318,7 +318,7 @@ jint activate(jint features) {
                 reinterpret_cast<uintptr_t>(&latestUnlockedReplacement)};
     }
 #endif
-    const long pageSize = sysconf(_SC_PAGESIZE);
+    const long pageSize = getpagesize();
     if (pageSize <= 0) return -1;
     const auto pageMask = static_cast<uintptr_t>(pageSize) - 1;
     redirects.pageSize = static_cast<size_t>(pageSize);
