@@ -51,6 +51,7 @@ constexpr uintptr_t UNLOCK_SLOT = 0x18;
 #endif
 constexpr jint UNLOCK_SLOTS = 1;
 constexpr jint ADD_MOVES = 2;
+constexpr jint UNLOCK_LEVELS = 4;
 constexpr int EXTRA_MOVES = 5;
 constexpr uintptr_t MOVE_LIMIT_SLOT = 0x4e26a00;
 constexpr uintptr_t MOVE_LIMIT_GETTER = 0x31bb6e0;
@@ -146,7 +147,10 @@ Redirects redirects;
 
 jint activate(jint features) {
     if (redirects.pending) return redirects.recover();
-    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES)) != 0) return -1;
+    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS)) != 0) return -1;
+#if CANDY_CRUSH_SODA
+    if ((features & UNLOCK_LEVELS) != 0) return -1;
+#endif
     void *handle = dlopen(GAME_LIBRARY, RTLD_NOW | RTLD_NOLOAD);
     if (handle == nullptr) return 0;
     std::unique_ptr<void, decltype(&dlclose)> library(handle, &dlclose);
@@ -201,6 +205,18 @@ jint activate(jint features) {
                 reinterpret_cast<uintptr_t>(&moveLimit)};
 #endif
     }
+#if !CANDY_CRUSH_SODA
+    if ((features & UNLOCK_LEVELS) != 0) {
+        // ProgressUtil::IsLevelUnlocked(const CLevelGUID &, const ILevelStorage &,
+        // const ILevels &). Overwriting its first two instructions with
+        // "mov w0, #1; ret" makes every level on the map report unlocked.
+        constexpr uintptr_t IS_LEVEL_UNLOCKED_OFFSET = 0x205c0bc;
+        constexpr uint64_t IS_LEVEL_UNLOCKED_ORIGINAL = 0xf9001bfed10183ffULL;
+        constexpr uint64_t RETURN_TRUE = 0xd65f03c052800020ULL;
+        changes[changeCount++] = {base + IS_LEVEL_UNLOCKED_OFFSET,
+                IS_LEVEL_UNLOCKED_ORIGINAL, RETURN_TRUE};
+    }
+#endif
     const long pageSize = sysconf(_SC_PAGESIZE);
     if (pageSize <= 0) return -1;
     const auto pageMask = static_cast<uintptr_t>(pageSize) - 1;
@@ -232,6 +248,9 @@ jint activate(jint features) {
     }
     if ((features & ADD_MOVES) != 0) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Extra moves enabled, amount=%d", EXTRA_MOVES);
+    }
+    if ((features & UNLOCK_LEVELS) != 0) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "All levels unlocked");
     }
     return 1;
 }

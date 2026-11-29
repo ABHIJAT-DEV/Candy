@@ -34,6 +34,8 @@ public final class GameModifiers {
 
     private static final int ADD_MOVES = 2;
 
+    private static final int UNLOCK_LEVELS = 4;
+
     private static final int VALIDATION_REJECTED = -1;
 
     private static final int RECOVERY_PENDING = -2;
@@ -55,7 +57,8 @@ public final class GameModifiers {
     private int attempts;
 
     private GameModifiers() {
-        this.features = (slotsEnabled() ? UNLOCK_SLOTS : 0) | (extraMovesEnabled() ? ADD_MOVES : 0);
+        this.features = (slotsEnabled() ? UNLOCK_SLOTS : 0) | (extraMovesEnabled() ? ADD_MOVES : 0)
+                | (levelUnlockEnabled() ? UNLOCK_LEVELS : 0);
     }
 
     private static boolean slotsEnabled() {
@@ -63,6 +66,10 @@ public final class GameModifiers {
     }
 
     private static boolean extraMovesEnabled() {
+        return false;
+    }
+
+    private static boolean levelUnlockEnabled() {
         return false;
     }
 
