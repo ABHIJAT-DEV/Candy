@@ -52,6 +52,7 @@ constexpr uintptr_t UNLOCK_SLOT = 0x18;
 constexpr jint UNLOCK_SLOTS = 1;
 constexpr jint ADD_MOVES = 2;
 constexpr jint UNLOCK_LEVELS = 4;
+constexpr jint SPEED_UP = 8;
 constexpr int EXTRA_MOVES = 50;
 constexpr uintptr_t MOVE_LIMIT_SLOT = 0x4e26a00;
 constexpr uintptr_t MOVE_LIMIT_GETTER = 0x31bb6e0;
@@ -143,6 +144,63 @@ int moveLimit(void *state) {
     return limit;
 }
 
+// Game speed: the engine reads its frame clock through clock_gettime's GOT
+// entry. Redirecting that entry to a wrapper running a compressed timeline
+// (real time * SPEED_FACTOR) makes every animation, effect and transition
+// the engine derives from that clock run faster. Wall-clock time
+// (CLOCK_REALTIME) is never scaled, so lives and event timers stay honest.
+constexpr uintptr_t CLOCK_GETTIME_GOT = 0x5004380;
+constexpr double SPEED_FACTOR = 2.0;
+
+struct TimeSpec {
+    long sec;
+    long nsec;
+};
+
+using ClockGettimeFn = int (*)(int, TimeSpec *);
+ClockGettimeFn realClockGettime = nullptr;
+std::atomic<int> speedClockState{0};
+long speedRealSec = 0;
+long speedRealNsec = 0;
+long speedVirtSec = 0;
+long speedVirtNsec = 0;
+
+int hookedClockGettime(int clockId, TimeSpec *tp) {
+    // 1 = CLOCK_MONOTONIC, 4 = CLOCK_MONOTONIC_RAW (same values on Android
+    // and glibc). Everything else passes through untouched.
+    if (clockId != 1 && clockId != 4) return realClockGettime(clockId, tp);
+    TimeSpec now{};
+    const int result = realClockGettime(clockId, &now);
+    if (result != 0) return result;
+    if (speedClockState.load() != 2) {
+        int expected = 0;
+        if (speedClockState.compare_exchange_strong(expected, 1)) {
+            speedRealSec = now.sec;
+            speedRealNsec = now.nsec;
+            speedVirtSec = now.sec;
+            speedVirtNsec = now.nsec;
+            speedClockState.store(2);
+        } else {
+            *tp = now;
+            return 0;
+        }
+    }
+    const double elapsed = static_cast<double>(now.sec - speedRealSec)
+            + static_cast<double>(now.nsec - speedRealNsec) / 1000000000.0;
+    const double scaled = elapsed * SPEED_FACTOR;
+    const long whole = static_cast<long>(scaled);
+    long sec = speedVirtSec + whole;
+    long nsec = speedVirtNsec
+            + static_cast<long>((scaled - static_cast<double>(whole)) * 1000000000.0);
+    if (nsec >= 1000000000L) {
+        sec += 1;
+        nsec -= 1000000000L;
+    }
+    tp->sec = sec;
+    tp->nsec = nsec;
+    return 0;
+}
+
 Redirects redirects;
 
 // Finds the loaded game library's base address and file path by walking the
@@ -173,7 +231,7 @@ bool findGameLibrary(uintptr_t &base, const char *&path) {
 
 jint activate(jint features) {
     if (redirects.pending) return redirects.recover();
-    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS)) != 0) {
+    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS | SPEED_UP)) != 0) {
         __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: rejected features=%d", features);
         return -1;
     }
@@ -262,6 +320,23 @@ jint activate(jint features) {
                 IS_LEVEL_UNLOCKED_ORIGINAL, RETURN_TRUE};
     }
 #endif
+    if ((features & SPEED_UP) != 0) {
+        const auto real = reinterpret_cast<uintptr_t>(dlsym(RTLD_DEFAULT, "clock_gettime"));
+        if (real == 0) {
+            __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: clock_gettime not found");
+            return -1;
+        }
+        realClockGettime = reinterpret_cast<ClockGettimeFn>(real);
+        const uintptr_t gotSlot = base + CLOCK_GETTIME_GOT;
+        const uintptr_t currentGot = readSlot(gotSlot);
+        if (currentGot != real && (currentGot < base || currentGot >= base + 0x4c7d930)) {
+            __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: clock got unexpected value=%p",
+                    reinterpret_cast<void *>(currentGot));
+            return -1;
+        }
+        changes[changeCount++] = {gotSlot, currentGot,
+                reinterpret_cast<uintptr_t>(&hookedClockGettime)};
+    }
     const long pageSize = getpagesize();
     if (pageSize <= 0) return -1;
     const auto pageMask = static_cast<uintptr_t>(pageSize) - 1;
@@ -313,6 +388,9 @@ jint activate(jint features) {
     }
     if ((features & UNLOCK_LEVELS) != 0) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "All levels unlocked");
+    }
+    if ((features & SPEED_UP) != 0) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Game speed enabled, factor=2");
     }
     return 1;
 }
