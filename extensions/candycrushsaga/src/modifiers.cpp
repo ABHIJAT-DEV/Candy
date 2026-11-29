@@ -226,7 +226,10 @@ jint activate(jint features) {
 #endif
     uintptr_t base = 0;
     const char *libraryPath = nullptr;
-    if (!findGameLibrary(base, libraryPath)) return 0;
+    if (!findGameLibrary(base, libraryPath)) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "diag: game library not loaded yet");
+        return 0;
+    }
     // When the library path is a real file, enforce its size as before. A
     // path that cannot be stat'ed (for example one pointing inside the APK)
     // is not a rejection: the segment layout and build ID checks below
