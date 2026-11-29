@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T10:14:39",
-  "description": "## [1.0.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.4...v1.0.5) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** do not reject the game library when it is loaded from inside the APK ([55d2d73](https://github.com/ABHIJAT-DEV/Candy/commit/55d2d73c2a2302a87749316fcf1d28813a6d69f3))\n* **Candy Crush Saga:** rebuild modifiers library (APK-loaded library fix) ([c421228](https://github.com/ABHIJAT-DEV/Candy/commit/c42122890d81fada9b9e1ffc9f3566510d713fb6))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.5/patches-1.0.5.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.5/patches-1.0.5.mpp.asc",
-  "version": "1.0.5"
+  "created_at": "2026-11-29T10:23:46",
+  "description": "## [1.0.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.5...v1.0.6) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** find the game library via program headers instead of a JNI symbol the game does not export ([bc7e3d9](https://github.com/ABHIJAT-DEV/Candy/commit/bc7e3d9b5d220398bf095b26324499a35a64a62c))\n* **Candy Crush Saga:** rebuild modifiers library (program-header library lookup) ([74c06bc](https://github.com/ABHIJAT-DEV/Candy/commit/74c06bc0f7e26ead9876b2fca5a7441171804762))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.6/patches-1.0.6.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.6/patches-1.0.6.mpp.asc",
+  "version": "1.0.6"
 }

@@ -1,3 +1,10 @@
+## [1.0.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.5...v1.0.6) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** find the game library via program headers instead of a JNI symbol the game does not export ([bc7e3d9](https://github.com/ABHIJAT-DEV/Candy/commit/bc7e3d9b5d220398bf095b26324499a35a64a62c))
+* **Candy Crush Saga:** rebuild modifiers library (program-header library lookup) ([74c06bc](https://github.com/ABHIJAT-DEV/Candy/commit/74c06bc0f7e26ead9876b2fca5a7441171804762))
+
 ## [1.0.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.4...v1.0.5) (2026-11-29)
 
 ### 🐛 Bug Fixes
