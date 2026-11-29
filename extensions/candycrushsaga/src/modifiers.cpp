@@ -202,8 +202,14 @@ jint activate(jint features) {
     Dl_info info = {};
     struct stat file = {};
     if (symbol == nullptr || dladdr(symbol, &info) == 0 || info.dli_fbase == nullptr
-            || info.dli_fname == nullptr || stat(info.dli_fname, &file) != 0
-            || file.st_size != GAME_LIBRARY_SIZE) return -1;
+            || info.dli_fname == nullptr) return -1;
+    // When the game library is loaded straight out of the APK (the modern
+    // install layout, where the .so is stored uncompressed), dli_fname
+    // contains "!/" and is not a real filesystem path, so stat() fails even
+    // though the library is intact. Only enforce the size when the file can
+    // actually be stat'ed; the segment layout and build ID checks below
+    // verify the binary's identity from memory either way.
+    if (stat(info.dli_fname, &file) == 0 && file.st_size != GAME_LIBRARY_SIZE) return -1;
     const uintptr_t base = reinterpret_cast<uintptr_t>(info.dli_fbase);
     if (!segmentsMatch(base)
             || std::memcmp(reinterpret_cast<void *>(base + BUILD_ID_OFFSET), BUILD_ID.data(), BUILD_ID.size()) != 0) {
