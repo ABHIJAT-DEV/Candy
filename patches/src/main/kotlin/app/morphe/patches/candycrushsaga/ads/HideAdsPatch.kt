@@ -19,7 +19,6 @@ val hideAdsPatch = patch(
     description = "Stops ad networks from starting and blocks rewarded and interstitial ads.",
 ) {
     compatibleWith(
-        AppCompatibilities.BLOSSOM_BLAST_SAGA,
         AppCompatibilities.CANDY_CRUSH_SAGA,
         AppCompatibilities.CANDY_CRUSH_SODA_SAGA,
     )
