@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** give hook resume addresses C linkage so the diagnostic library links ([f51891e](https://github.com/ABHIJAT-DEV/Candy/commit/f51891e095b9d8f99f88f2e23bbd3756e2d98615))
+* **Candy Crush Saga:** rebuild modifiers library (working diagnostic hooks) ([01c699f](https://github.com/ABHIJAT-DEV/Candy/commit/01c699fd55b8beb6d74beb7c4c709afb16fc00a9))
+
 ## [1.2.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.1.0...v1.2.0) (2026-11-29)
 
 ### ✨ New Features
