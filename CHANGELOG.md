@@ -1,3 +1,10 @@
+## [1.0.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.3...v1.0.4) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** probe build, extra moves raised to 50 to verify native activation ([f374422](https://github.com/ABHIJAT-DEV/Candy/commit/f374422ad00f339551ac4b10f416fe2940668f1f))
+* **Candy Crush Saga:** rebuild modifiers library (probe) ([043405d](https://github.com/ABHIJAT-DEV/Candy/commit/043405dcc60a63b6ab965529559242202422be1c))
+
 ## [1.0.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.2...v1.0.3) (2026-11-29)
 
 ### 🐛 Bug Fixes
