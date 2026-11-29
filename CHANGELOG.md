@@ -1,3 +1,10 @@
+## [1.3.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.4...v1.3.5) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** dump both progress tables and repair the shown guid from the raw one ([8288646](https://github.com/ABHIJAT-DEV/Candy/commit/828864629d0d0323c1e4a4c5e7b0cab03443711a))
+* **Candy Crush Saga:** rebuild modifiers library (table compare repair) ([7bc181a](https://github.com/ABHIJAT-DEV/Candy/commit/7bc181a6b2deb30ce9300550988eed2158f6d208))
+
 ## [1.3.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.3...v1.3.4) (2026-11-29)
 
 ### 🐛 Bug Fixes
