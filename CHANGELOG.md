@@ -1,3 +1,12 @@
+## [1.9.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.8.0...v1.9.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** 'Levels per tap' option on the auto-pass bot ([1622dbb](https://github.com/ABHIJAT-DEV/Candy/commit/1622dbb84beec1a87da1446b431c66f165e77e63))
+* **Candy Crush Saga:** auto-pass batch size is now configurable ([d6cb093](https://github.com/ABHIJAT-DEV/Candy/commit/d6cb0931b5266f4001f2bcafad1c39cd6d0b297a))
+* **Candy Crush Saga:** pass the batch size to the native modifiers ([3c7f802](https://github.com/ABHIJAT-DEV/Candy/commit/3c7f8022098628658f2c1d7474652d081bd3697e))
+* **Candy Crush Saga:** pass the batch size to the native modifiers ([cf92334](https://github.com/ABHIJAT-DEV/Candy/commit/cf92334cd0a8969d7a96ea964169ca093a1c5ad5))
+
 ## [1.8.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.2...v1.8.0) (2026-11-29)
 
 ### ✨ New Features
