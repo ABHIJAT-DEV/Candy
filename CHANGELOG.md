@@ -1,3 +1,10 @@
+## [1.2.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.2...v1.2.3) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** rebuild modifiers library (1.5x speed) ([921220d](https://github.com/ABHIJAT-DEV/Candy/commit/921220da247e0c853c6fddb4fac19a0b9508f7a6))
+* **Candy Crush Saga:** soften game speed from 2x to 1.5x ([f4bdd9a](https://github.com/ABHIJAT-DEV/Candy/commit/f4bdd9ae9faa4b89ffac7fb6ff8eab87ddab5004))
+
 ## [1.2.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.1...v1.2.2) (2026-11-29)
 
 ### 🐛 Bug Fixes
