@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T12:51:24",
-  "description": "## [1.3.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.0...v1.3.1) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** hook the popup opener entry directly for tap to pass ([0d73b39](https://github.com/ABHIJAT-DEV/Candy/commit/0d73b3994d6316a033d18d1599f2e11b6c4cf479))\n* **Candy Crush Saga:** rebuild modifiers library (opener entry hook) ([48b6a11](https://github.com/ABHIJAT-DEV/Candy/commit/48b6a11aaaafccebb35ebe3029909f34d65732b8))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.3.1/patches-1.3.1.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.3.1/patches-1.3.1.mpp.asc",
-  "version": "1.3.1"
+  "created_at": "2026-11-29T12:55:53",
+  "description": "## [1.3.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.1...v1.3.2) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** pass the GLUC result buffer in x8 (sret) in tap to pass ([bac62ec](https://github.com/ABHIJAT-DEV/Candy/commit/bac62ec6f64f60c202f1d3c99da28b513eb19ff5))\n* **Candy Crush Saga:** rebuild modifiers library (sret fix) ([480416b](https://github.com/ABHIJAT-DEV/Candy/commit/480416b267378ceb16266bec3bbf8aaf8a3afb10))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.3.2/patches-1.3.2.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.3.2/patches-1.3.2.mpp.asc",
+  "version": "1.3.2"
 }

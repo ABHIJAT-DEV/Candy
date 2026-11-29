@@ -1,3 +1,10 @@
+## [1.3.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.1...v1.3.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** pass the GLUC result buffer in x8 (sret) in tap to pass ([bac62ec](https://github.com/ABHIJAT-DEV/Candy/commit/bac62ec6f64f60c202f1d3c99da28b513eb19ff5))
+* **Candy Crush Saga:** rebuild modifiers library (sret fix) ([480416b](https://github.com/ABHIJAT-DEV/Candy/commit/480416b267378ceb16266bec3bbf8aaf8a3afb10))
+
 ## [1.3.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.0...v1.3.1) (2026-11-29)
 
 ### 🐛 Bug Fixes
