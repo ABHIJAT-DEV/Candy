@@ -1,3 +1,10 @@
+## [1.3.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.2...v1.3.3) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** call the progress setter on the primary CSaveData object ([7edd9bd](https://github.com/ABHIJAT-DEV/Candy/commit/7edd9bd4648fec85e36527ace17857b4439c9ede))
+* **Candy Crush Saga:** rebuild modifiers library (primary this fix) ([5d3bf3f](https://github.com/ABHIJAT-DEV/Candy/commit/5d3bf3fca406f35ed3f4ed9f81f69e0384f07a90))
+
 ## [1.3.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.1...v1.3.2) (2026-11-29)
 
 ### 🐛 Bug Fixes
