@@ -240,8 +240,8 @@ constexpr uintptr_t POPUP_OPEN = 0x2ede534;
 constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
 
 uintptr_t hookBase = 0;
-uintptr_t glucResume = 0;
-uintptr_t gluuResume = 0;
+extern "C" uintptr_t glucResume = 0;
+extern "C" uintptr_t gluuResume = 0;
 uintptr_t openOriginal = 0;
 std::atomic<int> hookLogCount{0};
 
