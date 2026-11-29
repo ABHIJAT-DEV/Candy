@@ -39,6 +39,11 @@ val changePackageNamePatch = patch(
                         val localName = attr.nodeName.substringAfter(':')
                         val value = attr.nodeValue ?: continue
 
+                        // The package attribute was already set above; the blanket
+                        // replace below would rename it a second time
+                        // (com.king.candycrushsaga.modded.modded).
+                        if (node === manifest && localName == "package") continue
+
                         if (tag in classTags && localName in classAttributes) {
                             if (value.startsWith(".")) {
                                 attr.nodeValue = oldPackageName + value
