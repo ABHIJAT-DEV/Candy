@@ -1,3 +1,9 @@
+## [1.7.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.1...v1.7.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** do not rename the package attribute twice ([5d5fda2](https://github.com/ABHIJAT-DEV/Candy/commit/5d5fda2f09fb4a391deebed580347c4ccd0ecf48))
+
 ## [1.7.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.0...v1.7.1) (2026-11-29)
 
 ### 🐛 Bug Fixes

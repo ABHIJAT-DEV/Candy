@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T16:08:10",
-  "description": "## [1.7.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.0...v1.7.1) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** package rename keeps class names anchored to the original package (Claude) ([46bbc48](https://github.com/ABHIJAT-DEV/Candy/commit/46bbc48dc71c2929378cb6026cd5ba6505e8619d))\n* **Candy Crush Saga:** package rename must not rewrite class names ([b20f8c4](https://github.com/ABHIJAT-DEV/Candy/commit/b20f8c46f9c2ae7b7582b833a992ee22ad96287b))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.7.1/patches-1.7.1.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.7.1/patches-1.7.1.mpp.asc",
-  "version": "1.7.1"
+  "created_at": "2026-11-29T16:15:21",
+  "description": "## [1.7.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.1...v1.7.2) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** do not rename the package attribute twice ([5d5fda2](https://github.com/ABHIJAT-DEV/Candy/commit/5d5fda2f09fb4a391deebed580347c4ccd0ecf48))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.7.2/patches-1.7.2.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.7.2/patches-1.7.2.mpp.asc",
+  "version": "1.7.2"
 }
