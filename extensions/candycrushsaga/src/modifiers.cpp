@@ -231,10 +231,11 @@ constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
 
 constexpr uint32_t TAP_PASS_SCORE = 1000;
 constexpr uint32_t TAP_PASS_STATE = 4;
-constexpr uint32_t AUTO_PASS_BATCH_LIMIT = 2000;
+constexpr int32_t DEFAULT_AUTO_BATCH = 2000;
 
 uintptr_t hookBase = 0;
 bool autoPassEnabled = false;
+int32_t autoBatchLimit = DEFAULT_AUTO_BATCH;
 extern "C" uintptr_t glucResume = 0;
 extern "C" uintptr_t openResume = 0;
 extern "C" uintptr_t winResume = 0;
@@ -411,7 +412,7 @@ extern "C" void openHook(const uintptr_t *frame) {
                 reinterpret_cast<GuidFromOrdinalFn>(hookBase + GUID_FROM_ORDINAL_OFFSET);
         alignas(16) uint8_t nextGuidBuf[32] = {};
         for (uint32_t nextOrd = tapOrd + 1;
-                nextOrd < 0x8000 && passedCount < AUTO_PASS_BATCH_LIMIT;
+                nextOrd < 0x8000 && passedCount < static_cast<uint32_t>(autoBatchLimit);
                 ++nextOrd) {
             std::memset(nextGuidBuf, 0, sizeof(nextGuidBuf));
             guidFromOrdinal(nextGuidBuf, nextOrd);
@@ -473,7 +474,8 @@ extern "C" __attribute__((naked)) void stubOpen() {
             "br x16\n");
 }
 
-jint activate(jint features) {
+jint activate(jint features, jint batchSize) {
+    autoBatchLimit = batchSize < 0 ? 0 : batchSize;
     if (redirects.pending) return redirects.recover();
     if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS | SPEED_UP | TAP_PASS | AUTO_PASS)) != 0) {
         __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: rejected features=%d", features);
@@ -664,7 +666,7 @@ jint activate(jint features) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Tap-to-pass enabled");
     }
     if ((features & AUTO_PASS) != 0) {
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Auto tap-pass bot enabled");
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Auto tap-pass bot enabled, batch=%d", autoBatchLimit);
     }
     return 1;
 }
@@ -672,6 +674,6 @@ jint activate(jint features) {
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_app_hxreborn_extension_candycrushsaga_GameModifiers_activate(JNIEnv *, jclass, jint features) {
-    return activate(features);
+Java_app_hxreborn_extension_candycrushsaga_GameModifiers_activate(JNIEnv *, jclass, jint features, jint batchSize) {
+    return activate(features, batchSize);
 }
