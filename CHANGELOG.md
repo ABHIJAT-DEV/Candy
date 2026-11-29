@@ -1,3 +1,10 @@
+## [1.0.9](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.8...v1.0.9) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** allow more redirect pages (activation was rejected with too many pages) and log each page ([350f0a6](https://github.com/ABHIJAT-DEV/Candy/commit/350f0a6f729b90e941b0b35e5a63ceaf1de329ba))
+* **Candy Crush Saga:** rebuild modifiers library (more redirect pages) ([e36782b](https://github.com/ABHIJAT-DEV/Candy/commit/e36782b2187107bdfc02eab213626d99b2d7f6c7))
+
 ## [1.0.8](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.7...v1.0.8) (2026-11-29)
 
 ### 🐛 Bug Fixes
