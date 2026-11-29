@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.5.0...v1.6.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** tap to pass level (win-sequence replay, score 1000) ([d217aad](https://github.com/ABHIJAT-DEV/Candy/commit/d217aada6259c3ab93849ebc19ff2c250ad37298))
+
 ## [1.5.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.4.1...v1.5.0) (2026-11-29)
 
 ### ✨ New Features
