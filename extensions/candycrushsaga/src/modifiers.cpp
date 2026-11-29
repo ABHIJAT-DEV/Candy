@@ -189,28 +189,48 @@ LevelGuid latestUnlockedReplacement(void *storage, void *levels, int feature) {
 
 Redirects redirects;
 
+// Finds the loaded game library's base address and file path by walking the
+// program headers. This used to dlsym a JNI method of the game library and
+// dladdr it, but that symbol is not exported by this game build (the native
+// methods are registered dynamically), so the lookup always failed and
+// activation was rejected before anything was installed.
+bool findGameLibrary(uintptr_t &base, const char *&path) {
+    struct Search {
+        const char *name;
+        uintptr_t base;
+        const char *path;
+    } search = {GAME_LIBRARY, 0, nullptr};
+    dl_iterate_phdr([](dl_phdr_info *info, size_t, void *data) {
+        auto &search = *static_cast<Search *>(data);
+        if (info->dlpi_name != nullptr && info->dlpi_name[0] != '\0'
+                && std::strstr(info->dlpi_name, search.name) != nullptr) {
+            search.base = info->dlpi_addr;
+            search.path = info->dlpi_name;
+            return 1;
+        }
+        return 0;
+    }, &search);
+    base = search.base;
+    path = search.path;
+    return base != 0;
+}
+
 jint activate(jint features) {
     if (redirects.pending) return redirects.recover();
     if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS)) != 0) return -1;
 #if CANDY_CRUSH_SODA
     if ((features & UNLOCK_LEVELS) != 0) return -1;
 #endif
-    void *handle = dlopen(GAME_LIBRARY, RTLD_NOW | RTLD_NOLOAD);
-    if (handle == nullptr) return 0;
-    std::unique_ptr<void, decltype(&dlclose)> library(handle, &dlclose);
-    void *symbol = dlsym(handle, "Java_com_king_http_HttpManager_on_1data");
-    Dl_info info = {};
-    struct stat file = {};
-    if (symbol == nullptr || dladdr(symbol, &info) == 0 || info.dli_fbase == nullptr
-            || info.dli_fname == nullptr) return -1;
-    // When the game library is loaded straight out of the APK (the modern
-    // install layout, where the .so is stored uncompressed), dli_fname
-    // contains "!/" and is not a real filesystem path, so stat() fails even
-    // though the library is intact. Only enforce the size when the file can
-    // actually be stat'ed; the segment layout and build ID checks below
+    uintptr_t base = 0;
+    const char *libraryPath = nullptr;
+    if (!findGameLibrary(base, libraryPath)) return 0;
+    // When the library path is a real file, enforce its size as before. A
+    // path that cannot be stat'ed (for example one pointing inside the APK)
+    // is not a rejection: the segment layout and build ID checks below
     // verify the binary's identity from memory either way.
-    if (stat(info.dli_fname, &file) == 0 && file.st_size != GAME_LIBRARY_SIZE) return -1;
-    const uintptr_t base = reinterpret_cast<uintptr_t>(info.dli_fbase);
+    struct stat file = {};
+    if (libraryPath != nullptr && stat(libraryPath, &file) == 0
+            && file.st_size != GAME_LIBRARY_SIZE) return -1;
     if (!segmentsMatch(base)
             || std::memcmp(reinterpret_cast<void *>(base + BUILD_ID_OFFSET), BUILD_ID.data(), BUILD_ID.size()) != 0) {
         return -1;
