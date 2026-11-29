@@ -1,3 +1,10 @@
+## [1.5.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.4.1...v1.5.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** log record accessor callers ([be3392f](https://github.com/ABHIJAT-DEV/Candy/commit/be3392f444fd5aba551e4c7e9e39c77895b00b2f))
+* **Candy Crush Saga:** record accessor caller log library ([cfd5508](https://github.com/ABHIJAT-DEV/Candy/commit/cfd5508f7ba45deaba6a8e7e11c73b487e36795f))
+
 ## [1.4.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.4.0...v1.4.1) (2026-11-29)
 
 ### 🐛 Bug Fixes
