@@ -1,3 +1,10 @@
+## [1.7.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.0...v1.7.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** package rename keeps class names anchored to the original package (Claude) ([46bbc48](https://github.com/ABHIJAT-DEV/Candy/commit/46bbc48dc71c2929378cb6026cd5ba6505e8619d))
+* **Candy Crush Saga:** package rename must not rewrite class names ([b20f8c4](https://github.com/ABHIJAT-DEV/Candy/commit/b20f8c46f9c2ae7b7582b833a992ee22ad96287b))
+
 ## [1.7.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.6.0...v1.7.0) (2026-11-29)
 
 ### ✨ New Features
