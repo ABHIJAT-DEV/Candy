@@ -1,3 +1,10 @@
+## [1.4.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.5...v1.4.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** read-only completion record dump in tap hook ([83c2a86](https://github.com/ABHIJAT-DEV/Candy/commit/83c2a86ef28b591278f2b3a22affa921075a78a6))
+* **Candy Crush Saga:** read-only completion record dump library ([3c3414f](https://github.com/ABHIJAT-DEV/Candy/commit/3c3414fc30ca4c9e07ea49e5114c296efbe9f43d))
+
 ## [1.3.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.4...v1.3.5) (2026-11-29)
 
 ### 🐛 Bug Fixes
