@@ -1,3 +1,10 @@
+## [1.0.10](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.9...v1.0.10) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** log when the game library is not loaded yet during activation ([7ef0925](https://github.com/ABHIJAT-DEV/Candy/commit/7ef0925d556ea5c2cf1bc24c89ece72b75abe50f))
+* **Candy Crush Saga:** rebuild modifiers library (not-loaded-yet log line) ([af00da8](https://github.com/ABHIJAT-DEV/Candy/commit/af00da87c8f2069eda49032d61ddc2a1a353ab27))
+
 ## [1.0.9](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.8...v1.0.9) (2026-11-29)
 
 ### 🐛 Bug Fixes
