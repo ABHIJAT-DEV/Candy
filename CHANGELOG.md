@@ -1,3 +1,19 @@
+## [1.8.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.2...v1.8.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** 'Change app icon' patch ([e4b815b](https://github.com/ABHIJAT-DEV/Candy/commit/e4b815b2833dda330d73cfb95bf8915bf4dc1c44))
+* **Candy Crush Saga:** auto-pass batch raised to 2000 ([27569c9](https://github.com/ABHIJAT-DEV/Candy/commit/27569c935df42d91b4e15556c46cb01f98c9bc74))
+* **Candy Crush Saga:** custom launcher icon artwork ([f7cf465](https://github.com/ABHIJAT-DEV/Candy/commit/f7cf465206d6fd996f21f4ce05b1eedc636041fd))
+* **Candy Crush Saga:** custom launcher icon artwork ([3d20755](https://github.com/ABHIJAT-DEV/Candy/commit/3d2075512da5e803f4d29a40f563e82700f56a8b))
+* **Candy Crush Saga:** custom launcher icon artwork ([002d45c](https://github.com/ABHIJAT-DEV/Candy/commit/002d45c268428c206adc63e8d281c8ecd27d52a2))
+* **Candy Crush Saga:** custom launcher icon artwork ([9d22489](https://github.com/ABHIJAT-DEV/Candy/commit/9d22489545ebc336f87e4c6e830e5a8da81cc885))
+* **Candy Crush Saga:** custom launcher icon artwork ([cf7cee4](https://github.com/ABHIJAT-DEV/Candy/commit/cf7cee4c1b52eadfae839723b36c968421744692))
+* **Candy Crush Saga:** custom launcher icon artwork ([99fb2ab](https://github.com/ABHIJAT-DEV/Candy/commit/99fb2ab3fd2991f0c437e936eced97a67ce47b0e))
+* **Candy Crush Saga:** custom launcher icon artwork ([09fa323](https://github.com/ABHIJAT-DEV/Candy/commit/09fa3231c56cd93ef39f0e5e00d5896a448d229d))
+* **Candy Crush Saga:** custom launcher icon artwork ([730de76](https://github.com/ABHIJAT-DEV/Candy/commit/730de7698eaaee504df59850c844aca2f484063e))
+* **Candy Crush Saga:** custom launcher icon artwork ([e477e6f](https://github.com/ABHIJAT-DEV/Candy/commit/e477e6fd6054bcdcc4aa883a9c7897d8404615df))
+
 ## [1.7.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.7.1...v1.7.2) (2026-11-29)
 
 ### 🐛 Bug Fixes
