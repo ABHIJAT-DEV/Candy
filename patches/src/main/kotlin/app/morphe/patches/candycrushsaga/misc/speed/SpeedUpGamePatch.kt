@@ -16,7 +16,7 @@ private const val MODIFIERS = "Lapp/hxreborn/extension/candycrushsaga/GameModifi
 @Suppress("unused")
 val speedUpGamePatch = patch(
     name = "Speed up game",
-    description = "Runs the whole game at double speed: booster effects, playing-screen animations and navigation.",
+    description = "Runs the whole game at 1.5x speed: booster effects, playing-screen animations and navigation.",
 ) {
     compatibleWith(AppCompatibilities.CANDY_CRUSH_SAGA)
     availability(requireArm64StandardInstall)

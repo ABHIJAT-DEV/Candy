@@ -150,7 +150,7 @@ int moveLimit(void *state) {
 // the engine derives from that clock run faster. Wall-clock time
 // (CLOCK_REALTIME) is never scaled, so lives and event timers stay honest.
 constexpr uintptr_t CLOCK_GETTIME_GOT = 0x5004380;
-constexpr double SPEED_FACTOR = 2.0;
+constexpr double SPEED_FACTOR = 1.5;
 
 struct TimeSpec {
     long sec;
@@ -504,7 +504,7 @@ jint activate(jint features) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "All levels unlocked");
     }
     if ((features & SPEED_UP) != 0) {
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Game speed enabled, factor=2");
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Game speed enabled, factor=1.5");
     }
     return 1;
 }
