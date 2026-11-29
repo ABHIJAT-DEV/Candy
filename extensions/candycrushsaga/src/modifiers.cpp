@@ -229,6 +229,108 @@ bool findGameLibrary(uintptr_t &base, const char *&path) {
     return base != 0;
 }
 
+// --- diagnostic hooks -------------------------------------------------------
+// Trampoline hooks on the two ProgressUtil frontier functions (to learn the
+// storage/levels objects and the guid layout at runtime) and a vtable
+// redirect on the pre-level popup opener (the level-tap entry point).
+constexpr uintptr_t GLUC_ENTRY = 0x205c320;
+constexpr uintptr_t GLUU_ENTRY = 0x205c740;
+constexpr uintptr_t POPUP_OPEN_SLOT = 0x4def718;
+constexpr uintptr_t POPUP_OPEN = 0x2ede534;
+constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
+
+uintptr_t hookBase = 0;
+uintptr_t glucResume = 0;
+uintptr_t gluuResume = 0;
+uintptr_t openOriginal = 0;
+std::atomic<int> hookLogCount{0};
+
+extern "C" void hookLog(int id, const uintptr_t *frame) {
+    if (hookLogCount.fetch_add(1) >= 400) return;
+    const uintptr_t storage = frame[0];
+    const uintptr_t levels = frame[1];
+    const uintptr_t storageVtbl = storage != 0 ? *reinterpret_cast<const uintptr_t *>(storage) : 0;
+    const uintptr_t levelsVtbl = levels != 0 ? *reinterpret_cast<const uintptr_t *>(levels) : 0;
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+            "hook: %s storage=%p svtbl=0x%lx levels=%p lvtbl=0x%lx feature=%d",
+            id == 1 ? "GLUC" : "GLUU", reinterpret_cast<void *>(storage),
+            static_cast<unsigned long>(storageVtbl - hookBase),
+            reinterpret_cast<void *>(levels),
+            static_cast<unsigned long>(levelsVtbl - hookBase),
+            static_cast<int>(frame[2]));
+}
+
+extern "C" __attribute__((naked)) void stubGluc() {
+    __asm__ volatile(
+            "sub sp, sp, #144\n"
+            "stp x0, x1, [sp, #0]\n"
+            "stp x2, x3, [sp, #16]\n"
+            "stp x4, x5, [sp, #32]\n"
+            "stp x6, x7, [sp, #48]\n"
+            "str x8, [sp, #64]\n"
+            "str x30, [sp, #72]\n"
+            "mov x0, #1\n"
+            "mov x1, sp\n"
+            "bl hookLog\n"
+            "ldp x0, x1, [sp, #0]\n"
+            "ldp x2, x3, [sp, #16]\n"
+            "ldp x4, x5, [sp, #32]\n"
+            "ldp x6, x7, [sp, #48]\n"
+            "ldr x8, [sp, #64]\n"
+            "ldr x30, [sp, #72]\n"
+            "add sp, sp, #144\n"
+            "sub sp, sp, #0x50\n"
+            "stp x30, x21, [sp, #48]\n"
+            "stp x20, x19, [sp, #64]\n"
+            "mrs x21, tpidr_el0\n"
+            "adrp x16, glucResume\n"
+            "add x16, x16, :lo12:glucResume\n"
+            "ldr x16, [x16]\n"
+            "br x16\n");
+}
+
+extern "C" __attribute__((naked)) void stubGluu() {
+    __asm__ volatile(
+            "sub sp, sp, #144\n"
+            "stp x0, x1, [sp, #0]\n"
+            "stp x2, x3, [sp, #16]\n"
+            "stp x4, x5, [sp, #32]\n"
+            "stp x6, x7, [sp, #48]\n"
+            "str x8, [sp, #64]\n"
+            "str x30, [sp, #72]\n"
+            "mov x0, #2\n"
+            "mov x1, sp\n"
+            "bl hookLog\n"
+            "ldp x0, x1, [sp, #0]\n"
+            "ldp x2, x3, [sp, #16]\n"
+            "ldp x4, x5, [sp, #32]\n"
+            "ldp x6, x7, [sp, #48]\n"
+            "ldr x8, [sp, #64]\n"
+            "ldr x30, [sp, #72]\n"
+            "add sp, sp, #144\n"
+            "sub sp, sp, #0x1e0\n"
+            "mrs x24, tpidr_el0\n"
+            "mov x19, x8\n"
+            "mov w20, w2\n"
+            "adrp x16, gluuResume\n"
+            "add x16, x16, :lo12:gluuResume\n"
+            "ldr x16, [x16]\n"
+            "br x16\n");
+}
+
+using OpenFn = int (*)(void *, const void *, int, int, int);
+
+int hookedOpen(void *self, const void *guid, int w2, int w3, int w4) {
+    if (hookLogCount.fetch_add(1) < 400 && guid != nullptr) {
+        const auto *w = static_cast<const uint32_t *>(guid);
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "hook: popup self=%p guid=[%u %u %u %u %u %u %u] w2=%d w3=%d w4=%d",
+                self, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w2, w3, w4);
+    }
+    const auto orig = reinterpret_cast<OpenFn>(openOriginal);
+    return orig(self, guid, w2, w3, w4);
+}
+
 jint activate(jint features) {
     if (redirects.pending) return redirects.recover();
     if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS | SPEED_UP)) != 0) {
@@ -337,6 +439,18 @@ jint activate(jint features) {
         changes[changeCount++] = {gotSlot, currentGot,
                 reinterpret_cast<uintptr_t>(&hookedClockGettime)};
     }
+    hookBase = base;
+    glucResume = base + GLUC_ENTRY + 16;
+    gluuResume = base + GLUU_ENTRY + 16;
+    openOriginal = base + POPUP_OPEN;
+    changes[changeCount++] = {base + GLUC_ENTRY, 0xa90357fed10143ffULL, TRAMP_WORD};
+    changes[changeCount++] = {base + GLUC_ENTRY + 8, 0xd53bd055a9044ff4ULL,
+            reinterpret_cast<uintptr_t>(&stubGluc)};
+    changes[changeCount++] = {base + GLUU_ENTRY, 0xd53bd058d10783ffULL, TRAMP_WORD};
+    changes[changeCount++] = {base + GLUU_ENTRY + 8, 0x2a0203f4aa0803f3ULL,
+            reinterpret_cast<uintptr_t>(&stubGluu)};
+    changes[changeCount++] = {base + POPUP_OPEN_SLOT, base + POPUP_OPEN,
+            reinterpret_cast<uintptr_t>(&hookedOpen)};
     const long pageSize = getpagesize();
     if (pageSize <= 0) return -1;
     const auto pageMask = static_cast<uintptr_t>(pageSize) - 1;

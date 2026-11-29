@@ -74,7 +74,7 @@ int protectionAt(uintptr_t address, size_t size) {
 }
 
 struct Redirects {
-    std::array<Change, 20> changes = {};
+    std::array<Change, 32> changes = {};
     std::array<Page, 8> pages = {};
     size_t changeCount = 0;
     size_t pageCount = 0;
