@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T12:20:00",
-  "description": "## [1.2.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.0...v1.2.1) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** give hook resume addresses C linkage so the diagnostic library links ([f51891e](https://github.com/ABHIJAT-DEV/Candy/commit/f51891e095b9d8f99f88f2e23bbd3756e2d98615))\n* **Candy Crush Saga:** rebuild modifiers library (working diagnostic hooks) ([01c699f](https://github.com/ABHIJAT-DEV/Candy/commit/01c699fd55b8beb6d74beb7c4c709afb16fc00a9))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.2.1/patches-1.2.1.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.2.1/patches-1.2.1.mpp.asc",
-  "version": "1.2.1"
+  "created_at": "2026-11-29T12:32:37",
+  "description": "## [1.2.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.1...v1.2.2) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** rebuild modifiers library (loadable diagnostic hooks) ([d487091](https://github.com/ABHIJAT-DEV/Candy/commit/d48709144220d6f3c5b0e769023b14ca7d844b07))\n* **Candy Crush Saga:** remove 4-byte atomics that pulled in outline-atomic helpers Android cannot resolve at load ([e477ace](https://github.com/ABHIJAT-DEV/Candy/commit/e477aceb2f115d71ac6570cce6b7686541972537))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.2.2/patches-1.2.2.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.2.2/patches-1.2.2.mpp.asc",
+  "version": "1.2.2"
 }

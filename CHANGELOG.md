@@ -1,3 +1,10 @@
+## [1.2.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.1...v1.2.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** rebuild modifiers library (loadable diagnostic hooks) ([d487091](https://github.com/ABHIJAT-DEV/Candy/commit/d48709144220d6f3c5b0e769023b14ca7d844b07))
+* **Candy Crush Saga:** remove 4-byte atomics that pulled in outline-atomic helpers Android cannot resolve at load ([e477ace](https://github.com/ABHIJAT-DEV/Candy/commit/e477aceb2f115d71ac6570cce6b7686541972537))
+
 ## [1.2.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 ### 🐛 Bug Fixes
