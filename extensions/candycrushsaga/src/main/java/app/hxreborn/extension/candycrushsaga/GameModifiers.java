@@ -40,6 +40,8 @@ public final class GameModifiers {
 
     private static final int TAP_PASS = 16;
 
+    private static final int AUTO_PASS = 32;
+
     private static final int VALIDATION_REJECTED = -1;
 
     private static final int RECOVERY_PENDING = -2;
@@ -61,9 +63,13 @@ public final class GameModifiers {
     private int attempts;
 
     private GameModifiers() {
-        this.features = (slotsEnabled() ? UNLOCK_SLOTS : 0) | (extraMovesEnabled() ? ADD_MOVES : 0)
-                | (levelUnlockEnabled() ? UNLOCK_LEVELS : 0) | (speedEnabled() ? SPEED_UP : 0)
-                | (tapPassEnabled() ? TAP_PASS : 0);
+        boolean autoPass = autoPassEnabled();
+        this.features = (slotsEnabled() ? UNLOCK_SLOTS : 0)
+                | (extraMovesEnabled() ? ADD_MOVES : 0)
+                | (levelUnlockEnabled() ? UNLOCK_LEVELS : 0)
+                | (speedEnabled() ? SPEED_UP : 0)
+                | ((tapPassEnabled() || autoPass) ? TAP_PASS : 0)
+                | (autoPass ? AUTO_PASS : 0);
     }
 
     private static boolean slotsEnabled() {
@@ -83,6 +89,10 @@ public final class GameModifiers {
     }
 
     private static boolean tapPassEnabled() {
+        return false;
+    }
+
+    private static boolean autoPassEnabled() {
         return false;
     }
 
