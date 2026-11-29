@@ -1,3 +1,10 @@
+## [1.0.11](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.10...v1.0.11) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** ask Android for the page size with getpagesize (sysconf constant differs between build headers and Android, returned 1) ([d62ba5b](https://github.com/ABHIJAT-DEV/Candy/commit/d62ba5bb9be771524741e446783ae8f4bbeccd47))
+* **Candy Crush Saga:** rebuild modifiers library (getpagesize fix) ([452ed0a](https://github.com/ABHIJAT-DEV/Candy/commit/452ed0af50125ef51d8dedad107d3eacc11e1650))
+
 ## [1.0.10](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.9...v1.0.10) (2026-11-29)
 
 ### 🐛 Bug Fixes
