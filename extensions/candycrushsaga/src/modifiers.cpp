@@ -338,6 +338,9 @@ jint activate(jint features) {
             if (pages[existing].address == page) found = true;
         }
         if (!found) {
+            __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                    "diag: new page %zu offset=0x%zx pageSize=%ld",
+                    pageCount + 1, static_cast<size_t>(page - base), pageSize);
             if (pageCount == pages.size()) {
                 __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: too many pages");
                 return -1;
