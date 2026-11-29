@@ -1,3 +1,10 @@
+## [1.1.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.13...v1.1.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** add Speed up game patch (double-speed engine clock via clock_gettime redirect) ([4a4efd8](https://github.com/ABHIJAT-DEV/Candy/commit/4a4efd8cfb9d3aee76b75f108828881beb5312e5))
+* **Candy Crush Saga:** rebuild modifiers library (game speed hook) ([91f8b65](https://github.com/ABHIJAT-DEV/Candy/commit/91f8b656677acabe858991bbfee0d6f9276527c9))
+
 ## [1.0.13](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.12...v1.0.13) (2026-11-29)
 
 ### 🐛 Bug Fixes
