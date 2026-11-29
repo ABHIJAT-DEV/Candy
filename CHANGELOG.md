@@ -1,3 +1,10 @@
+## [1.3.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.0...v1.3.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** hook the popup opener entry directly for tap to pass ([0d73b39](https://github.com/ABHIJAT-DEV/Candy/commit/0d73b3994d6316a033d18d1599f2e11b6c4cf479))
+* **Candy Crush Saga:** rebuild modifiers library (opener entry hook) ([48b6a11](https://github.com/ABHIJAT-DEV/Candy/commit/48b6a11aaaafccebb35ebe3029909f34d65732b8))
+
 ## [1.3.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.3...v1.3.0) (2026-11-29)
 
 ### ✨ New Features
