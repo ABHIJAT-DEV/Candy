@@ -52,7 +52,7 @@ constexpr uintptr_t UNLOCK_SLOT = 0x18;
 constexpr jint UNLOCK_SLOTS = 1;
 constexpr jint ADD_MOVES = 2;
 constexpr jint UNLOCK_LEVELS = 4;
-constexpr int EXTRA_MOVES = 5;
+constexpr int EXTRA_MOVES = 50;
 constexpr uintptr_t MOVE_LIMIT_SLOT = 0x4e26a00;
 constexpr uintptr_t MOVE_LIMIT_GETTER = 0x31bb6e0;
 constexpr uintptr_t MOVE_LIMIT_SETTER = 0x31bb758;
@@ -163,6 +163,7 @@ LevelGuid latestUnlockedReplacement(void *storage, void *levels, int feature) {
     if (cached && cachedLevels == levels) return cachedGuid;
     const uintptr_t base = activeBase.load();
     LevelGuid current = reinterpret_cast<LatestCompletedFn>(base + 0x205c320)(storage, levels, feature);
+    const LevelGuid completed = current;
     auto *vtable = *reinterpret_cast<void ***>(levels);
     const auto nextLevel = reinterpret_cast<NextLevelFn>(vtable[0x78 / sizeof(void *)]);
     for (int step = 0; step < 200000; step++) {
@@ -170,9 +171,18 @@ LevelGuid latestUnlockedReplacement(void *storage, void *levels, int feature) {
         if (next.words[0] == 0) break;
         current = next;
     }
-    cachedLevels = levels;
-    cachedGuid = current;
-    cached = true;
+    // Cache only a walk that actually advanced past the latest completed
+    // level; an early call made before the progression data is ready must
+    // not poison later calls with a stale frontier.
+    bool advanced = false;
+    for (int word = 0; word < 7; word++) {
+        if (current.words[word] != completed.words[word]) advanced = true;
+    }
+    if (advanced) {
+        cachedLevels = levels;
+        cachedGuid = current;
+        cached = true;
+    }
     return current;
 }
 #endif
