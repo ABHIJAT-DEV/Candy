@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T10:23:46",
-  "description": "## [1.0.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.5...v1.0.6) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** find the game library via program headers instead of a JNI symbol the game does not export ([bc7e3d9](https://github.com/ABHIJAT-DEV/Candy/commit/bc7e3d9b5d220398bf095b26324499a35a64a62c))\n* **Candy Crush Saga:** rebuild modifiers library (program-header library lookup) ([74c06bc](https://github.com/ABHIJAT-DEV/Candy/commit/74c06bc0f7e26ead9876b2fca5a7441171804762))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.6/patches-1.0.6.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.6/patches-1.0.6.mpp.asc",
-  "version": "1.0.6"
+  "created_at": "2026-11-29T10:54:59",
+  "description": "## [1.0.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.6...v1.0.7) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** log which validation check rejects activation ([d2af85b](https://github.com/ABHIJAT-DEV/Candy/commit/d2af85b0a54e5ee9556a4c7d1ddadcf1afafcef5))\n* **Candy Crush Saga:** rebuild modifiers library (activation diagnostics) ([657565a](https://github.com/ABHIJAT-DEV/Candy/commit/657565a58ad2a303f1785508bbad661069668852))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.7/patches-1.0.7.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.7/patches-1.0.7.mpp.asc",
+  "version": "1.0.7"
 }

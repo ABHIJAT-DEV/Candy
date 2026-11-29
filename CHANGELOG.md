@@ -1,3 +1,10 @@
+## [1.0.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.6...v1.0.7) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** log which validation check rejects activation ([d2af85b](https://github.com/ABHIJAT-DEV/Candy/commit/d2af85b0a54e5ee9556a4c7d1ddadcf1afafcef5))
+* **Candy Crush Saga:** rebuild modifiers library (activation diagnostics) ([657565a](https://github.com/ABHIJAT-DEV/Candy/commit/657565a58ad2a303f1785508bbad661069668852))
+
 ## [1.0.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.5...v1.0.6) (2026-11-29)
 
 ### 🐛 Bug Fixes
