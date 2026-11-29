@@ -327,68 +327,56 @@ extern "C" __attribute__((naked)) void callGluc(void *, void *, int, void *) {
             "br x16\n");
 }
 
+// Read-only record-array dump. Layout proven statically from the constructor
+// (0x205e630-0x205e79c): primary+0x5E0 = base ptr (== primary+0x5F8),
+// primary+0x5EC = count (0x8000), 8-byte records indexed by level ordinal.
+// A record is "done" when its word at +4 is >= 1 (0x1f1d84c).
+// primary = captured ILevelStorage subobject - 16. No writes anywhere.
+bool recArray(const uint8_t *primary, const uint8_t **base) {
+    uintptr_t b = 0;
+    int32_t n = 0;
+    std::memcpy(&b, primary + 0x5E0, sizeof b);
+    std::memcpy(&n, primary + 0x5EC, sizeof n);
+    if (b != reinterpret_cast<uintptr_t>(primary + 0x5F8) || n != 0x8000) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "rec: unexpected base=%p expected=%p n=%d",
+                reinterpret_cast<void *>(b), static_cast<const void *>(primary + 0x5F8), n);
+        return false;
+    }
+    *base = reinterpret_cast<const uint8_t *>(b);
+    return true;
+}
+
+void dumpRecs(const uint8_t *primary, int center) {
+    const uint8_t *base = nullptr;
+    if (!recArray(primary, &base)) return;
+    for (int o = center - 3; o <= center + 2; ++o) {
+        if (o < 0 || o >= 0x8000) continue;
+        uint32_t w[2];
+        std::memcpy(w, base + 8 * static_cast<size_t>(o), sizeof w);
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "rec[%d] = {%u, %u}", o, w[0], w[1]);
+    }
+}
+
 extern "C" void openHook(const uintptr_t *frame) {
-    const void *guid = reinterpret_cast<const void *>(frame[1]);
+    const uint8_t *guid = reinterpret_cast<const uint8_t *>(frame[1]);
     if (guid == nullptr) return;
-    const uint32_t tapOrd = *reinterpret_cast<const uint32_t *>(
-            static_cast<const uint8_t *>(guid) + 20);
+    uint32_t tapOrd = 0;
+    std::memcpy(&tapOrd, guid + 20, sizeof tapOrd);
+    const uint8_t flag = guid[24];
     if (savedStorage == nullptr) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
                 "tap: popup ord=%u (no context yet)", tapOrd);
         return;
     }
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "tap: popup ord=%u", tapOrd);
     alignas(16) uint8_t curBuf[32] = {};
     callGluc(savedStorage, savedLevels, 1, curBuf);
-    const uint32_t rawOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
+    uint32_t rawOrd = 0;
+    std::memcpy(&rawOrd, curBuf + 20, sizeof rawOrd);
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-            "tap: popup ord=%u raw=%u", tapOrd, rawOrd);
-    // State dump + conditional repair: compare the shown-progress table (A,
-    // primary + 0x4a700) with the real completion table (B, subobject +
-    // 0x5e0), entry by entry. If the feature-1 guids differ byte for byte,
-    // rewrite A with B's exact guid through the game's own setter (a
-    // CSaveData primary-vtable method: primary = subobject - 16).
-    const uint8_t *sub = static_cast<const uint8_t *>(savedStorage);
-    const uint8_t *pri = sub - 16;
-    auto dumpTable = [&](const uint8_t *table, const char *name) -> const uint8_t * {
-        const uintptr_t arr = *reinterpret_cast<const uintptr_t *>(table);
-        const int32_t count = *reinterpret_cast<const int32_t *>(table + 12);
-        const uint8_t *found = nullptr;
-        if (arr != 0 && count >= 0 && count <= 64) {
-            for (int32_t i = 0; i < count; i++) {
-                const uint8_t *e = reinterpret_cast<const uint8_t *>(arr) + i * 32;
-                const auto *w = reinterpret_cast<const uint32_t *>(e + 4);
-                __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                        "state: %s key=%d guid=[%u %u %u %u %u %u %u]", name,
-                        *reinterpret_cast<const int32_t *>(e),
-                        w[0], w[1], w[2], w[3], w[4], w[5], w[6]);
-                if (*reinterpret_cast<const int32_t *>(e) == 1) found = e + 4;
-            }
-        }
-        return found;
-    };
-    const uint8_t *aGuid = dumpTable(pri + 0x4a700, "A");
-    const uint8_t *bGuid = dumpTable(sub + 0x5e0, "B");
-    const auto *gw = reinterpret_cast<const uint32_t *>(curBuf);
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-            "state: gluc=[%u %u %u %u %u %u %u] cache220=%u",
-            gw[0], gw[1], gw[2], gw[3], gw[4], gw[5], gw[6],
-            *reinterpret_cast<const uint32_t *>(pri + 220));
-    if (aGuid != nullptr && bGuid != nullptr) {
-        bool differ = false;
-        for (int i = 0; i < 28; i++) {
-            if (aGuid[i] != bGuid[i]) differ = true;
-        }
-        if (differ) {
-            alignas(16) uint8_t bCopy[32] = {};
-            for (int i = 0; i < 28; i++) bCopy[i] = bGuid[i];
-            using SetterFn = void (*)(void *, const void *, int);
-            reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
-                    const_cast<uint8_t *>(pri), bCopy, 1);
-            __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                    "repair2: shown guid replaced with raw guid");
-        }
-    }
+            "tap: popup ord=%u flag=%u gluc=%u", tapOrd, flag, rawOrd);
+    const uint8_t *primary = static_cast<const uint8_t *>(savedStorage) - 16;
+    if (flag == 1 && tapOrd < 0x8000) dumpRecs(primary, static_cast<int>(tapOrd));
 }
 
 extern "C" __attribute__((naked)) void stubOpen() {
