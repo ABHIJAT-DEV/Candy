@@ -53,6 +53,7 @@ constexpr jint UNLOCK_SLOTS = 1;
 constexpr jint ADD_MOVES = 2;
 constexpr jint UNLOCK_LEVELS = 4;
 constexpr jint SPEED_UP = 8;
+constexpr jint TAP_PASS = 16;
 constexpr int EXTRA_MOVES = 50;
 constexpr uintptr_t MOVE_LIMIT_SLOT = 0x4e26a00;
 constexpr uintptr_t MOVE_LIMIT_GETTER = 0x31bb6e0;
@@ -237,27 +238,22 @@ constexpr uintptr_t GLUC_ENTRY = 0x205c320;
 constexpr uintptr_t GLUU_ENTRY = 0x205c740;
 constexpr uintptr_t POPUP_OPEN_SLOT = 0x4def718;
 constexpr uintptr_t POPUP_OPEN = 0x2ede534;
+constexpr uintptr_t SET_LATEST_SHOWN = 0x2064578;
 constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
 
 uintptr_t hookBase = 0;
 extern "C" uintptr_t glucResume = 0;
 extern "C" uintptr_t gluuResume = 0;
 uintptr_t openOriginal = 0;
-int hookLogCount = 0;
+void *savedStorage = nullptr;
+void *savedLevels = nullptr;
 
-extern "C" void hookLog(int id, const uintptr_t *frame) {
-    if (hookLogCount++ >= 400) return;
-    const uintptr_t storage = frame[0];
-    const uintptr_t levels = frame[1];
-    const uintptr_t storageVtbl = storage != 0 ? *reinterpret_cast<const uintptr_t *>(storage) : 0;
-    const uintptr_t levelsVtbl = levels != 0 ? *reinterpret_cast<const uintptr_t *>(levels) : 0;
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-            "hook: %s storage=%p svtbl=0x%lx levels=%p lvtbl=0x%lx feature=%d",
-            id == 1 ? "GLUC" : "GLUU", reinterpret_cast<void *>(storage),
-            static_cast<unsigned long>(storageVtbl - hookBase),
-            reinterpret_cast<void *>(levels),
-            static_cast<unsigned long>(levelsVtbl - hookBase),
-            static_cast<int>(frame[2]));
+extern "C" void hookLog(int, const uintptr_t *frame) {
+    if (savedStorage == nullptr && frame[0] != 0) {
+        savedStorage = reinterpret_cast<void *>(frame[0]);
+        savedLevels = reinterpret_cast<void *>(frame[1]);
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "hook: context captured");
+    }
 }
 
 extern "C" __attribute__((naked)) void stubGluc() {
@@ -321,19 +317,30 @@ extern "C" __attribute__((naked)) void stubGluu() {
 using OpenFn = int (*)(void *, const void *, int, int, int);
 
 int hookedOpen(void *self, const void *guid, int w2, int w3, int w4) {
-    if (hookLogCount++ < 400 && guid != nullptr) {
-        const auto *w = static_cast<const uint32_t *>(guid);
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                "hook: popup self=%p guid=[%u %u %u %u %u %u %u] w2=%d w3=%d w4=%d",
-                self, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w2, w3, w4);
-    }
     const auto orig = reinterpret_cast<OpenFn>(openOriginal);
-    return orig(self, guid, w2, w3, w4);
+    const int result = orig(self, guid, w2, w3, w4);
+    if (savedStorage != nullptr && guid != nullptr) {
+        const uint32_t tapOrd = *reinterpret_cast<const uint32_t *>(
+                static_cast<const uint8_t *>(guid) + 20);
+        alignas(16) uint8_t curBuf[32] = {};
+        using GlucFn = void (*)(void *, void *, int, void *);
+        reinterpret_cast<GlucFn>(hookBase + GLUC_ENTRY)(
+                savedStorage, savedLevels, 1, curBuf);
+        const uint32_t curOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
+        if (tapOrd > curOrd && tapOrd < 32768) {
+            using SetterFn = void (*)(void *, const void *, int);
+            reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
+                    savedStorage, guid, 1);
+            __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                    "tap-pass: latest completed %u -> %u", curOrd, tapOrd);
+        }
+    }
+    return result;
 }
 
 jint activate(jint features) {
     if (redirects.pending) return redirects.recover();
-    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS | SPEED_UP)) != 0) {
+    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS | SPEED_UP | TAP_PASS)) != 0) {
         __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: rejected features=%d", features);
         return -1;
     }
@@ -439,18 +446,16 @@ jint activate(jint features) {
         changes[changeCount++] = {gotSlot, currentGot,
                 reinterpret_cast<uintptr_t>(&hookedClockGettime)};
     }
-    hookBase = base;
-    glucResume = base + GLUC_ENTRY + 16;
-    gluuResume = base + GLUU_ENTRY + 16;
-    openOriginal = base + POPUP_OPEN;
-    changes[changeCount++] = {base + GLUC_ENTRY, 0xa90357fed10143ffULL, TRAMP_WORD};
-    changes[changeCount++] = {base + GLUC_ENTRY + 8, 0xd53bd055a9044ff4ULL,
-            reinterpret_cast<uintptr_t>(&stubGluc)};
-    changes[changeCount++] = {base + GLUU_ENTRY, 0xd53bd058d10783ffULL, TRAMP_WORD};
-    changes[changeCount++] = {base + GLUU_ENTRY + 8, 0x2a0203f4aa0803f3ULL,
-            reinterpret_cast<uintptr_t>(&stubGluu)};
-    changes[changeCount++] = {base + POPUP_OPEN_SLOT, base + POPUP_OPEN,
-            reinterpret_cast<uintptr_t>(&hookedOpen)};
+    if ((features & TAP_PASS) != 0) {
+        hookBase = base;
+        glucResume = base + GLUC_ENTRY + 16;
+        openOriginal = base + POPUP_OPEN;
+        changes[changeCount++] = {base + GLUC_ENTRY, 0xa90357fed10143ffULL, TRAMP_WORD};
+        changes[changeCount++] = {base + GLUC_ENTRY + 8, 0xd53bd055a9044ff4ULL,
+                reinterpret_cast<uintptr_t>(&stubGluc)};
+        changes[changeCount++] = {base + POPUP_OPEN_SLOT, base + POPUP_OPEN,
+                reinterpret_cast<uintptr_t>(&hookedOpen)};
+    }
     const long pageSize = getpagesize();
     if (pageSize <= 0) return -1;
     const auto pageMask = static_cast<uintptr_t>(pageSize) - 1;

@@ -38,6 +38,8 @@ public final class GameModifiers {
 
     private static final int SPEED_UP = 8;
 
+    private static final int TAP_PASS = 16;
+
     private static final int VALIDATION_REJECTED = -1;
 
     private static final int RECOVERY_PENDING = -2;
@@ -60,7 +62,8 @@ public final class GameModifiers {
 
     private GameModifiers() {
         this.features = (slotsEnabled() ? UNLOCK_SLOTS : 0) | (extraMovesEnabled() ? ADD_MOVES : 0)
-                | (levelUnlockEnabled() ? UNLOCK_LEVELS : 0) | (speedEnabled() ? SPEED_UP : 0);
+                | (levelUnlockEnabled() ? UNLOCK_LEVELS : 0) | (speedEnabled() ? SPEED_UP : 0)
+                | (tapPassEnabled() ? TAP_PASS : 0);
     }
 
     private static boolean slotsEnabled() {
@@ -76,6 +79,10 @@ public final class GameModifiers {
     }
 
     private static boolean speedEnabled() {
+        return false;
+    }
+
+    private static boolean tapPassEnabled() {
         return false;
     }
 
