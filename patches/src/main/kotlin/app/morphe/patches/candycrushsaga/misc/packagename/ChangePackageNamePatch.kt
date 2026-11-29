@@ -25,14 +25,30 @@ val changePackageNamePatch = patch(
             val oldPackageName = manifest.getAttribute("package")
             if (oldPackageName.isEmpty() || oldPackageName == TARGET_PACKAGE_NAME) return@use
 
+            // Only the package attribute itself changes here. Class names in the
+            // manifest (activity, service, receiver and provider names) are NEVER
+            // rewritten: renaming the package does not rename the classes in the
+            // dex, so rewriting them points Android at classes that do not exist.
+            manifest.setAttribute("package", TARGET_PACKAGE_NAME)
+
             fun rewriteNode(node: Node) {
                 if (node is Element) {
                     val attributes = node.attributes
                     for (i in 0 until attributes.length) {
                         val attr = attributes.item(i)
-                        val value = attr.nodeValue
-                        if (value != null && value.contains(oldPackageName)) {
-                            attr.nodeValue = value.replace(oldPackageName, TARGET_PACKAGE_NAME)
+                        val attrName = attr.nodeName.substringAfter(':')
+                        val value = attr.nodeValue ?: continue
+                        when {
+                            // Provider authorities embed the package name and must
+                            // follow it, or the renamed app clashes with the original.
+                            attrName == "authorities" && value.contains(oldPackageName) ->
+                                attr.nodeValue = value.replace(oldPackageName, TARGET_PACKAGE_NAME)
+                            // The app's own custom permission is defined and used in
+                            // this manifest; it must be renamed too, or installing the
+                            // renamed app next to the original fails as a duplicate.
+                            (node.tagName == "permission" || node.tagName == "uses-permission") &&
+                                attrName == "name" && value.startsWith("$oldPackageName.") ->
+                                attr.nodeValue = TARGET_PACKAGE_NAME + value.substring(oldPackageName.length)
                         }
                     }
                 }
