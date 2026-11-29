@@ -217,7 +217,10 @@ bool findGameLibrary(uintptr_t &base, const char *&path) {
 
 jint activate(jint features) {
     if (redirects.pending) return redirects.recover();
-    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS)) != 0) return -1;
+    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS)) != 0) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: rejected features=%d", features);
+        return -1;
+    }
 #if CANDY_CRUSH_SODA
     if ((features & UNLOCK_LEVELS) != 0) return -1;
 #endif
@@ -230,9 +233,19 @@ jint activate(jint features) {
     // verify the binary's identity from memory either way.
     struct stat file = {};
     if (libraryPath != nullptr && stat(libraryPath, &file) == 0
-            && file.st_size != GAME_LIBRARY_SIZE) return -1;
-    if (!segmentsMatch(base)
-            || std::memcmp(reinterpret_cast<void *>(base + BUILD_ID_OFFSET), BUILD_ID.data(), BUILD_ID.size()) != 0) {
+            && file.st_size != GAME_LIBRARY_SIZE) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: size mismatch path=%s size=%lld",
+                libraryPath, static_cast<long long>(file.st_size));
+        return -1;
+    }
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "diag: activate features=%d base=%p path=%s",
+            features, reinterpret_cast<void *>(base), libraryPath != nullptr ? libraryPath : "(null)");
+    if (!segmentsMatch(base)) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: segments mismatch");
+        return -1;
+    }
+    if (std::memcmp(reinterpret_cast<void *>(base + BUILD_ID_OFFSET), BUILD_ID.data(), BUILD_ID.size()) != 0) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: build id mismatch");
         return -1;
     }
     redirects = {};
@@ -270,7 +283,10 @@ jint activate(jint features) {
                         STORE_MOVES_CODE.data(), sizeof(STORE_MOVES_CODE)) != 0) return -1;
 #else
         if (*reinterpret_cast<uintptr_t *>(base + MOVE_LIMIT_SLOT + sizeof(uintptr_t))
-                != base + MOVE_LIMIT_SETTER) return -1;
+                != base + MOVE_LIMIT_SETTER) {
+            __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: move limit slot mismatch");
+            return -1;
+        }
         changes[changeCount++] = {base + MOVE_LIMIT_SLOT, base + MOVE_LIMIT_GETTER,
                 reinterpret_cast<uintptr_t>(&moveLimit)};
 #endif
@@ -308,7 +324,13 @@ jint activate(jint features) {
     for (size_t index = 0; index < changeCount; index++) {
         auto &change = changes[index];
         const uintptr_t current = reinterpret_cast<std::atomic<uintptr_t> *>(change.slot)->load();
-        if (current != change.expected && current != change.replacement) return -1;
+        if (current != change.expected && current != change.replacement) {
+            __android_log_print(ANDROID_LOG_WARN, LOG_TAG,
+                    "diag: change %zu value mismatch slot=%p current=%p expected=%p",
+                    index, reinterpret_cast<void *>(change.slot),
+                    reinterpret_cast<void *>(current), reinterpret_cast<void *>(change.expected));
+            return -1;
+        }
         change.original = current;
         const uintptr_t page = change.slot & ~pageMask;
         bool found = false;
@@ -316,9 +338,17 @@ jint activate(jint features) {
             if (pages[existing].address == page) found = true;
         }
         if (!found) {
-            if (pageCount == pages.size()) return -1;
+            if (pageCount == pages.size()) {
+                __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: too many pages");
+                return -1;
+            }
             const int protection = protectionAt(page, pageSize);
-            if (protection < 0 || (protection & PROT_READ) == 0) return -1;
+            if (protection < 0 || (protection & PROT_READ) == 0) {
+                __android_log_print(ANDROID_LOG_WARN, LOG_TAG,
+                        "diag: protection lookup failed page=%p protection=%d",
+                        reinterpret_cast<void *>(page), protection);
+                return -1;
+            }
             pages[pageCount++] = {page, protection};
         }
     }
