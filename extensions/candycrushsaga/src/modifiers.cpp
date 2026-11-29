@@ -345,8 +345,12 @@ extern "C" void openHook(const uintptr_t *frame) {
             "tap: popup ord=%u current=%u", tapOrd, curOrd);
     if (tapOrd > curOrd && tapOrd < 32768) {
         using SetterFn = void (*)(void *, const void *, int);
+        // The setter is a CSaveData primary-vtable method: it expects the
+        // primary object, 16 bytes before the ILevelStorage subobject that
+        // GLUC hands us.
+        void *saveData = static_cast<uint8_t *>(savedStorage) - 16;
         reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
-                savedStorage, guid, 1);
+                saveData, guid, 1);
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
                 "tap-pass: latest completed %u -> %u", curOrd, tapOrd);
     }
