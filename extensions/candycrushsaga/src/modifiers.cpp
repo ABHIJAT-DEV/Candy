@@ -379,6 +379,94 @@ extern "C" void openHook(const uintptr_t *frame) {
     if (flag == 1 && tapOrd < 0x8000) dumpRecs(primary, static_cast<int>(tapOrd));
 }
 
+// Caller log for the record accessors (primary 0x2063020, storage 0x206315c).
+// Logs each distinct return address once, so a real win shows which new
+// functions touch the record array. Read-only: nothing is modified.
+constexpr uintptr_t REC_ACCESS_A = 0x2063020;
+constexpr uintptr_t REC_ACCESS_B = 0x206315c;
+extern "C" uintptr_t recAResume = 0;
+extern "C" uintptr_t recBResume = 0;
+uintptr_t recSeen[64];
+int recSeenCount = 0;
+
+extern "C" void recHook(const uintptr_t *frame, int which) {
+    const uintptr_t lr = frame[9];
+    const uintptr_t key = lr | static_cast<uintptr_t>(which);
+    for (int i = 0; i < recSeenCount; i++) {
+        if (recSeen[i] == key) return;
+    }
+    if (recSeenCount >= 64) return;
+    recSeen[recSeenCount++] = key;
+    uint32_t ord = 0;
+    uint8_t flag = 0;
+    const auto *guid = reinterpret_cast<const uint8_t *>(frame[1]);
+    if (guid != nullptr) {
+        std::memcpy(&ord, guid + 20, sizeof ord);
+        flag = guid[24];
+    }
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+            "rec-caller: which=%d lr=0x%zx ord=%u flag=%u n=%d",
+            which, static_cast<size_t>(lr - hookBase), ord, flag, recSeenCount);
+}
+
+extern "C" __attribute__((naked)) void stubRecA() {
+    __asm__ volatile(
+            "sub sp, sp, #144\n"
+            "stp x0, x1, [sp, #0]\n"
+            "stp x2, x3, [sp, #16]\n"
+            "stp x4, x5, [sp, #32]\n"
+            "stp x6, x7, [sp, #48]\n"
+            "str x8, [sp, #64]\n"
+            "str x30, [sp, #72]\n"
+            "mov x0, sp\n"
+            "mov w1, #0\n"
+            "bl recHook\n"
+            "ldp x0, x1, [sp, #0]\n"
+            "ldp x2, x3, [sp, #16]\n"
+            "ldp x4, x5, [sp, #32]\n"
+            "ldp x6, x7, [sp, #48]\n"
+            "ldr x8, [sp, #64]\n"
+            "ldr x30, [sp, #72]\n"
+            "add sp, sp, #144\n"
+            "sub sp, sp, #0x70\n"
+            "stp x30, x25, [sp, #48]\n"
+            "stp x24, x23, [sp, #64]\n"
+            "stp x22, x21, [sp, #80]\n"
+            "adrp x16, recAResume\n"
+            "add x16, x16, :lo12:recAResume\n"
+            "ldr x16, [x16]\n"
+            "br x16\n");
+}
+
+extern "C" __attribute__((naked)) void stubRecB() {
+    __asm__ volatile(
+            "sub sp, sp, #144\n"
+            "stp x0, x1, [sp, #0]\n"
+            "stp x2, x3, [sp, #16]\n"
+            "stp x4, x5, [sp, #32]\n"
+            "stp x6, x7, [sp, #48]\n"
+            "str x8, [sp, #64]\n"
+            "str x30, [sp, #72]\n"
+            "mov x0, sp\n"
+            "mov w1, #1\n"
+            "bl recHook\n"
+            "ldp x0, x1, [sp, #0]\n"
+            "ldp x2, x3, [sp, #16]\n"
+            "ldp x4, x5, [sp, #32]\n"
+            "ldp x6, x7, [sp, #48]\n"
+            "ldr x8, [sp, #64]\n"
+            "ldr x30, [sp, #72]\n"
+            "add sp, sp, #144\n"
+            "sub sp, sp, #0x70\n"
+            "stp x30, x25, [sp, #48]\n"
+            "stp x24, x23, [sp, #64]\n"
+            "stp x22, x21, [sp, #80]\n"
+            "adrp x16, recBResume\n"
+            "add x16, x16, :lo12:recBResume\n"
+            "ldr x16, [x16]\n"
+            "br x16\n");
+}
+
 extern "C" __attribute__((naked)) void stubOpen() {
     __asm__ volatile(
             "sub sp, sp, #144\n"
@@ -526,6 +614,18 @@ jint activate(jint features) {
         changes[changeCount++] = {base + POPUP_OPEN, 0xa90567fed10243ffULL, TRAMP_WORD};
         changes[changeCount++] = {base + POPUP_OPEN + 8, 0xa90757f6a9065ff8ULL,
                 reinterpret_cast<uintptr_t>(&stubOpen)};
+        if (changeCount + 4 <= changes.size()) {
+            recAResume = base + REC_ACCESS_A + 16;
+            recBResume = base + REC_ACCESS_B + 16;
+            changes[changeCount++] = {base + REC_ACCESS_A, 0xa90367fed101c3ffULL, TRAMP_WORD};
+            changes[changeCount++] = {base + REC_ACCESS_A + 8, 0xa90557f6a9045ff8ULL,
+                    reinterpret_cast<uintptr_t>(&stubRecA)};
+            changes[changeCount++] = {base + REC_ACCESS_B, 0xa90367fed101c3ffULL, TRAMP_WORD};
+            changes[changeCount++] = {base + REC_ACCESS_B + 8, 0xa90557f6a9045ff8ULL,
+                    reinterpret_cast<uintptr_t>(&stubRecB)};
+        } else {
+            __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: no room for record hooks");
+        }
     }
     const long pageSize = getpagesize();
     if (pageSize <= 0) return -1;
