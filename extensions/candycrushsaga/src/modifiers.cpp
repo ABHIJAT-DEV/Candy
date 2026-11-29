@@ -143,6 +143,40 @@ int moveLimit(void *state) {
     return limit;
 }
 
+#if !CANDY_CRUSH_SODA
+// ProgressUtil::GetLatestLevelUnlockedUncapped only ever reports one level
+// past the latest completed one, and that value is the map's unlock
+// frontier. This replacement walks the progression's next-level chain from
+// the latest completed level to the end of the content and reports the
+// final level instead, so every level falls inside the frontier.
+struct LevelGuid {
+    std::uint32_t words[7];
+};
+
+using LatestCompletedFn = LevelGuid (*)(void *, void *, int);
+using NextLevelFn = LevelGuid (*)(void *, const LevelGuid *, int);
+
+LevelGuid latestUnlockedReplacement(void *storage, void *levels, int feature) {
+    static void *cachedLevels = nullptr;
+    static LevelGuid cachedGuid{};
+    static bool cached = false;
+    if (cached && cachedLevels == levels) return cachedGuid;
+    const uintptr_t base = activeBase.load();
+    LevelGuid current = reinterpret_cast<LatestCompletedFn>(base + 0x205c320)(storage, levels, feature);
+    auto *vtable = *reinterpret_cast<void ***>(levels);
+    const auto nextLevel = reinterpret_cast<NextLevelFn>(vtable[0x78 / sizeof(void *)]);
+    for (int step = 0; step < 200000; step++) {
+        const LevelGuid next = nextLevel(levels, &current, feature);
+        if (next.words[0] == 0) break;
+        current = next;
+    }
+    cachedLevels = levels;
+    cachedGuid = current;
+    cached = true;
+    return current;
+}
+#endif
+
 Redirects redirects;
 
 jint activate(jint features) {
@@ -215,6 +249,18 @@ jint activate(jint features) {
         constexpr uint64_t RETURN_TRUE = 0xd65f03c052800020ULL;
         changes[changeCount++] = {base + IS_LEVEL_UNLOCKED_OFFSET,
                 IS_LEVEL_UNLOCKED_ORIGINAL, RETURN_TRUE};
+        // GetLatestLevelUnlockedUncapped (see latestUnlockedReplacement)
+        // gets an absolute jump at its entry:
+        // ldr x16, [pc, #8]; br x16; .quad latestUnlockedReplacement.
+        constexpr uintptr_t LATEST_UNLOCKED_OFFSET = 0x205c740;
+        constexpr uint64_t LATEST_UNLOCKED_ORIGINAL_A = 0xd53bd058d10783ffULL;
+        constexpr uint64_t LATEST_UNLOCKED_ORIGINAL_B = 0x2a0203f4aa0803f3ULL;
+        constexpr uint64_t JUMP_TO_REPLACEMENT = 0xd61f020058000050ULL;
+        changes[changeCount++] = {base + LATEST_UNLOCKED_OFFSET,
+                LATEST_UNLOCKED_ORIGINAL_A, JUMP_TO_REPLACEMENT};
+        changes[changeCount++] = {base + LATEST_UNLOCKED_OFFSET + sizeof(uintptr_t),
+                LATEST_UNLOCKED_ORIGINAL_B,
+                reinterpret_cast<uintptr_t>(&latestUnlockedReplacement)};
     }
 #endif
     const long pageSize = sysconf(_SC_PAGESIZE);
