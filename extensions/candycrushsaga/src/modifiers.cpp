@@ -231,7 +231,7 @@ constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
 
 constexpr uint32_t TAP_PASS_SCORE = 1000;
 constexpr uint32_t TAP_PASS_STATE = 4;
-constexpr uint32_t AUTO_PASS_BATCH_LIMIT = 200;
+constexpr uint32_t AUTO_PASS_BATCH_LIMIT = 2000;
 
 uintptr_t hookBase = 0;
 bool autoPassEnabled = false;
