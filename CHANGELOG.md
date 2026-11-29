@@ -1,3 +1,10 @@
+## [1.3.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.3...v1.3.4) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** rebuild modifiers library (repair build) ([72270c4](https://github.com/ABHIJAT-DEV/Candy/commit/72270c4218adf8b7f094f6a77ea63423c00ce0bc))
+* **Candy Crush Saga:** repair build - pull shown progress back to the real completion value ([caa0cee](https://github.com/ABHIJAT-DEV/Candy/commit/caa0cee1519372d3673663a4d9f93695bb94aadc))
+
 ## [1.3.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.2...v1.3.3) (2026-11-29)
 
 ### 🐛 Bug Fixes
