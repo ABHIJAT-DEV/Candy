@@ -16,12 +16,12 @@ group = "app.hxreborn"
 
 patches {
     about {
-        name = "hxreborn’s patches"
-        description = "Unlocks premium features and removes ads and tracking in 200+ Android apps"
-        source = "git@github.com:hxreborn/morphe-patches.git"
-        author = "hxreborn"
-        contact = "https://github.com/hxreborn/morphe-patches/issues"
-        website = "https://github.com/hxreborn/morphe-patches"
+        name = "Candy Patches"
+        description = "Candy Crush Saga patches: unlock all levels, unlimited lives, extra moves, boosters, no ads and more"
+        source = "git@github.com:ABHIJAT-DEV/Candy.git"
+        author = "ABHIJAT-DEV"
+        contact = "https://github.com/ABHIJAT-DEV/Candy/issues"
+        website = "https://github.com/ABHIJAT-DEV/Candy"
         license = "GPLv3"
     }
 }

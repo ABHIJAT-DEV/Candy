@@ -39,16 +39,6 @@ jobs:
           node-version: 'lts/*'
           cache: 'npm'
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
-      - name: Install README script dependencies
-        run: |
-          bash .github/scripts/fetch_assets.sh
-          python -m pip install --retries 3 --timeout 30 requests fonttools==4.68.0 brotli==1.2.1
-
       - name: Install dependencies
         run: npm ci --fetch-retries=3 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=15000
 
@@ -57,7 +47,6 @@ jobs:
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'
