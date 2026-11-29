@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T13:47:32",
-  "description": "## [1.4.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.5...v1.4.0) (2026-11-29)\n\n### ✨ New Features\n\n* **Candy Crush Saga:** read-only completion record dump in tap hook ([83c2a86](https://github.com/ABHIJAT-DEV/Candy/commit/83c2a86ef28b591278f2b3a22affa921075a78a6))\n* **Candy Crush Saga:** read-only completion record dump library ([3c3414f](https://github.com/ABHIJAT-DEV/Candy/commit/3c3414fc30ca4c9e07ea49e5114c296efbe9f43d))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.4.0/patches-1.4.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.4.0/patches-1.4.0.mpp.asc",
-  "version": "1.4.0"
+  "created_at": "2026-11-29T13:58:19",
+  "description": "## [1.4.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.4.0...v1.4.1) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** opener trampoline register restore ([35bdfe3](https://github.com/ABHIJAT-DEV/Candy/commit/35bdfe398e9c59b50db09bb2af838820902c832a))\n* **Candy Crush Saga:** replay the opener prologue registers exactly ([7215e98](https://github.com/ABHIJAT-DEV/Candy/commit/7215e98e42ee5fabe4cfc4847f668bd0a7725981))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.4.1/patches-1.4.1.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.4.1/patches-1.4.1.mpp.asc",
+  "version": "1.4.1"
 }

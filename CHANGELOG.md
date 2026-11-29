@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.4.0...v1.4.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** opener trampoline register restore ([35bdfe3](https://github.com/ABHIJAT-DEV/Candy/commit/35bdfe398e9c59b50db09bb2af838820902c832a))
+* **Candy Crush Saga:** replay the opener prologue registers exactly ([7215e98](https://github.com/ABHIJAT-DEV/Candy/commit/7215e98e42ee5fabe4cfc4847f668bd0a7725981))
+
 ## [1.4.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.3.5...v1.4.0) (2026-11-29)
 
 ### ✨ New Features
