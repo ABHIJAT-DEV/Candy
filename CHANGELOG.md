@@ -1,3 +1,10 @@
+## [1.0.13](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.12...v1.0.13) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** rebuild modifiers library (no frontier replacement) ([1bbb3ba](https://github.com/ABHIJAT-DEV/Candy/commit/1bbb3bab50d0a64e69b678020837c1415d4737d3))
+* **Candy Crush Saga:** remove the frontier replacement function (its guessed calling shape crashed the game thread); keep slot redirects and the IsLevelUnlocked overwrite ([8824176](https://github.com/ABHIJAT-DEV/Candy/commit/8824176f8168e1569a2703a892743b7d854d6078))
+
 ## [1.0.12](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.11...v1.0.12) (2026-11-29)
 
 ### 🐛 Bug Fixes
