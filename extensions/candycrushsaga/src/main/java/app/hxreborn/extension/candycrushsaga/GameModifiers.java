@@ -96,6 +96,10 @@ public final class GameModifiers {
         return false;
     }
 
+    private static int autoPassBatchSize() {
+        return 2000;
+    }
+
     public static void onNativeHandle(Activity current, long handle) {
         synchronized (INSTANCE) {
             if (handle == 0) {
@@ -147,7 +151,7 @@ public final class GameModifiers {
         }
         try {
             System.loadLibrary("ccsmodifiers");
-            int result = activate(this.features);
+            int result = activate(this.features, autoPassBatchSize());
             recordActivation(result);
         } catch (LinkageError | SecurityException ex) {
             this.finished = !this.recovering;
@@ -170,6 +174,6 @@ public final class GameModifiers {
     private static void runOnGameThread(Activity current, Runnable runnable) {
     }
 
-    private static native int activate(int features);
+    private static native int activate(int features, int autoPassBatchSize);
 
 }
