@@ -343,18 +343,51 @@ extern "C" void openHook(const uintptr_t *frame) {
     const uint32_t rawOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
             "tap: popup ord=%u raw=%u", tapOrd, rawOrd);
-    // Repair build: the previous build pushed the shown-progress value one
-    // level ahead of the real completion data, which crashes the map when
-    // the current level is tapped. Pull shown back to the real value (the
-    // setter is a CSaveData primary-vtable method: primary object = the
-    // ILevelStorage subobject pointer minus 16).
-    if (rawOrd > 0 && rawOrd < 32768) {
-        using SetterFn = void (*)(void *, const void *, int);
-        void *saveData = static_cast<uint8_t *>(savedStorage) - 16;
-        reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
-                saveData, curBuf, 1);
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                "repair: shown set to raw %u", rawOrd);
+    // State dump + conditional repair: compare the shown-progress table (A,
+    // primary + 0x4a700) with the real completion table (B, subobject +
+    // 0x5e0), entry by entry. If the feature-1 guids differ byte for byte,
+    // rewrite A with B's exact guid through the game's own setter (a
+    // CSaveData primary-vtable method: primary = subobject - 16).
+    const uint8_t *sub = static_cast<const uint8_t *>(savedStorage);
+    const uint8_t *pri = sub - 16;
+    auto dumpTable = [&](const uint8_t *table, const char *name) -> const uint8_t * {
+        const uintptr_t arr = *reinterpret_cast<const uintptr_t *>(table);
+        const int32_t count = *reinterpret_cast<const int32_t *>(table + 12);
+        const uint8_t *found = nullptr;
+        if (arr != 0 && count >= 0 && count <= 64) {
+            for (int32_t i = 0; i < count; i++) {
+                const uint8_t *e = reinterpret_cast<const uint8_t *>(arr) + i * 32;
+                const auto *w = reinterpret_cast<const uint32_t *>(e + 4);
+                __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                        "state: %s key=%d guid=[%u %u %u %u %u %u %u]", name,
+                        *reinterpret_cast<const int32_t *>(e),
+                        w[0], w[1], w[2], w[3], w[4], w[5], w[6]);
+                if (*reinterpret_cast<const int32_t *>(e) == 1) found = e + 4;
+            }
+        }
+        return found;
+    };
+    const uint8_t *aGuid = dumpTable(pri + 0x4a700, "A");
+    const uint8_t *bGuid = dumpTable(sub + 0x5e0, "B");
+    const auto *gw = reinterpret_cast<const uint32_t *>(curBuf);
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+            "state: gluc=[%u %u %u %u %u %u %u] cache220=%u",
+            gw[0], gw[1], gw[2], gw[3], gw[4], gw[5], gw[6],
+            *reinterpret_cast<const uint32_t *>(pri + 220));
+    if (aGuid != nullptr && bGuid != nullptr) {
+        bool differ = false;
+        for (int i = 0; i < 28; i++) {
+            if (aGuid[i] != bGuid[i]) differ = true;
+        }
+        if (differ) {
+            alignas(16) uint8_t bCopy[32] = {};
+            for (int i = 0; i < 28; i++) bCopy[i] = bGuid[i];
+            using SetterFn = void (*)(void *, const void *, int);
+            reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
+                    const_cast<uint8_t *>(pri), bCopy, 1);
+            __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                    "repair2: shown guid replaced with raw guid");
+        }
     }
 }
 
