@@ -244,7 +244,7 @@ constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
 uintptr_t hookBase = 0;
 extern "C" uintptr_t glucResume = 0;
 extern "C" uintptr_t gluuResume = 0;
-uintptr_t openOriginal = 0;
+extern "C" uintptr_t openResume = 0;
 void *savedStorage = nullptr;
 void *savedLevels = nullptr;
 
@@ -314,28 +314,58 @@ extern "C" __attribute__((naked)) void stubGluu() {
             "br x16\n");
 }
 
-using OpenFn = int (*)(void *, const void *, int, int, int);
-
-int hookedOpen(void *self, const void *guid, int w2, int w3, int w4) {
-    const auto orig = reinterpret_cast<OpenFn>(openOriginal);
-    const int result = orig(self, guid, w2, w3, w4);
-    if (savedStorage != nullptr && guid != nullptr) {
-        const uint32_t tapOrd = *reinterpret_cast<const uint32_t *>(
-                static_cast<const uint8_t *>(guid) + 20);
-        alignas(16) uint8_t curBuf[32] = {};
-        using GlucFn = void (*)(void *, void *, int, void *);
-        reinterpret_cast<GlucFn>(hookBase + GLUC_ENTRY)(
-                savedStorage, savedLevels, 1, curBuf);
-        const uint32_t curOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
-        if (tapOrd > curOrd && tapOrd < 32768) {
-            using SetterFn = void (*)(void *, const void *, int);
-            reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
-                    savedStorage, guid, 1);
-            __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                    "tap-pass: latest completed %u -> %u", curOrd, tapOrd);
-        }
+extern "C" void openHook(const uintptr_t *frame) {
+    const void *guid = reinterpret_cast<const void *>(frame[1]);
+    if (guid == nullptr) return;
+    const uint32_t tapOrd = *reinterpret_cast<const uint32_t *>(
+            static_cast<const uint8_t *>(guid) + 20);
+    if (savedStorage == nullptr) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "tap: popup ord=%u (no context yet)", tapOrd);
+        return;
     }
-    return result;
+    alignas(16) uint8_t curBuf[32] = {};
+    using GlucFn = void (*)(void *, void *, int, void *);
+    reinterpret_cast<GlucFn>(hookBase + GLUC_ENTRY)(
+            savedStorage, savedLevels, 1, curBuf);
+    const uint32_t curOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+            "tap: popup ord=%u current=%u", tapOrd, curOrd);
+    if (tapOrd > curOrd && tapOrd < 32768) {
+        using SetterFn = void (*)(void *, const void *, int);
+        reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
+                savedStorage, guid, 1);
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "tap-pass: latest completed %u -> %u", curOrd, tapOrd);
+    }
+}
+
+extern "C" __attribute__((naked)) void stubOpen() {
+    __asm__ volatile(
+            "sub sp, sp, #144\n"
+            "stp x0, x1, [sp, #0]\n"
+            "stp x2, x3, [sp, #16]\n"
+            "stp x4, x5, [sp, #32]\n"
+            "stp x6, x7, [sp, #48]\n"
+            "str x8, [sp, #64]\n"
+            "str x30, [sp, #72]\n"
+            "mov x0, sp\n"
+            "bl openHook\n"
+            "ldp x0, x1, [sp, #0]\n"
+            "ldp x2, x3, [sp, #16]\n"
+            "ldp x4, x5, [sp, #32]\n"
+            "ldp x6, x7, [sp, #48]\n"
+            "ldr x8, [sp, #64]\n"
+            "ldr x30, [sp, #72]\n"
+            "add sp, sp, #144\n"
+            "sub sp, sp, #0x90\n"
+            "stp x30, x29, [sp, #80]\n"
+            "stp x28, x27, [sp, #96]\n"
+            "stp x26, x25, [sp, #112]\n"
+            "adrp x16, openResume\n"
+            "add x16, x16, :lo12:openResume\n"
+            "ldr x16, [x16]\n"
+            "br x16\n");
 }
 
 jint activate(jint features) {
@@ -449,12 +479,13 @@ jint activate(jint features) {
     if ((features & TAP_PASS) != 0) {
         hookBase = base;
         glucResume = base + GLUC_ENTRY + 16;
-        openOriginal = base + POPUP_OPEN;
+        openResume = base + POPUP_OPEN + 16;
         changes[changeCount++] = {base + GLUC_ENTRY, 0xa90357fed10143ffULL, TRAMP_WORD};
         changes[changeCount++] = {base + GLUC_ENTRY + 8, 0xd53bd055a9044ff4ULL,
                 reinterpret_cast<uintptr_t>(&stubGluc)};
-        changes[changeCount++] = {base + POPUP_OPEN_SLOT, base + POPUP_OPEN,
-                reinterpret_cast<uintptr_t>(&hookedOpen)};
+        changes[changeCount++] = {base + POPUP_OPEN, 0xa90567fed10243ffULL, TRAMP_WORD};
+        changes[changeCount++] = {base + POPUP_OPEN + 8, 0xa90757f6a9065ff8ULL,
+                reinterpret_cast<uintptr_t>(&stubOpen)};
     }
     const long pageSize = getpagesize();
     if (pageSize <= 0) return -1;
