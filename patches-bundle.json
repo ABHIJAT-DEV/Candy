@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T11:50:20",
-  "description": "## [1.1.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.13...v1.1.0) (2026-11-29)\n\n### ✨ New Features\n\n* **Candy Crush Saga:** add Speed up game patch (double-speed engine clock via clock_gettime redirect) ([4a4efd8](https://github.com/ABHIJAT-DEV/Candy/commit/4a4efd8cfb9d3aee76b75f108828881beb5312e5))\n* **Candy Crush Saga:** rebuild modifiers library (game speed hook) ([91f8b65](https://github.com/ABHIJAT-DEV/Candy/commit/91f8b656677acabe858991bbfee0d6f9276527c9))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.1.0/patches-1.1.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.1.0/patches-1.1.0.mpp.asc",
-  "version": "1.1.0"
+  "created_at": "2026-11-29T12:17:33",
+  "description": "## [1.2.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.1.0...v1.2.0) (2026-11-29)\n\n### ✨ New Features\n\n* **Candy Crush Saga:** diagnostic hooks on frontier functions and popup opener (tap-to-pass research) ([4c0d668](https://github.com/ABHIJAT-DEV/Candy/commit/4c0d6686d3165efb0b5f5eac9430f5ab1cafd0ef))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.2.0/patches-1.2.0.mpp.asc",
+  "version": "1.2.0"
 }

@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** diagnostic hooks on frontier functions and popup opener (tap-to-pass research) ([4c0d668](https://github.com/ABHIJAT-DEV/Candy/commit/4c0d6686d3165efb0b5f5eac9430f5ab1cafd0ef))
+
 ## [1.1.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.13...v1.1.0) (2026-11-29)
 
 ### ✨ New Features
