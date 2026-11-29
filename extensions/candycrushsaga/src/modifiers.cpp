@@ -159,7 +159,7 @@ struct TimeSpec {
 
 using ClockGettimeFn = int (*)(int, TimeSpec *);
 ClockGettimeFn realClockGettime = nullptr;
-std::atomic<int> speedClockState{0};
+int speedClockState = 0;
 long speedRealSec = 0;
 long speedRealNsec = 0;
 long speedVirtSec = 0;
@@ -172,14 +172,14 @@ int hookedClockGettime(int clockId, TimeSpec *tp) {
     TimeSpec now{};
     const int result = realClockGettime(clockId, &now);
     if (result != 0) return result;
-    if (speedClockState.load() != 2) {
-        int expected = 0;
-        if (speedClockState.compare_exchange_strong(expected, 1)) {
+    if (speedClockState != 2) {
+        if (speedClockState == 0) {
+            speedClockState = 1;
             speedRealSec = now.sec;
             speedRealNsec = now.nsec;
             speedVirtSec = now.sec;
             speedVirtNsec = now.nsec;
-            speedClockState.store(2);
+            speedClockState = 2;
         } else {
             *tp = now;
             return 0;
@@ -243,10 +243,10 @@ uintptr_t hookBase = 0;
 extern "C" uintptr_t glucResume = 0;
 extern "C" uintptr_t gluuResume = 0;
 uintptr_t openOriginal = 0;
-std::atomic<int> hookLogCount{0};
+int hookLogCount = 0;
 
 extern "C" void hookLog(int id, const uintptr_t *frame) {
-    if (hookLogCount.fetch_add(1) >= 400) return;
+    if (hookLogCount++ >= 400) return;
     const uintptr_t storage = frame[0];
     const uintptr_t levels = frame[1];
     const uintptr_t storageVtbl = storage != 0 ? *reinterpret_cast<const uintptr_t *>(storage) : 0;
@@ -321,7 +321,7 @@ extern "C" __attribute__((naked)) void stubGluu() {
 using OpenFn = int (*)(void *, const void *, int, int, int);
 
 int hookedOpen(void *self, const void *guid, int w2, int w3, int w4) {
-    if (hookLogCount.fetch_add(1) < 400 && guid != nullptr) {
+    if (hookLogCount++ < 400 && guid != nullptr) {
         const auto *w = static_cast<const uint32_t *>(guid);
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
                 "hook: popup self=%p guid=[%u %u %u %u %u %u %u] w2=%d w3=%d w4=%d",
