@@ -340,19 +340,21 @@ extern "C" void openHook(const uintptr_t *frame) {
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "tap: popup ord=%u", tapOrd);
     alignas(16) uint8_t curBuf[32] = {};
     callGluc(savedStorage, savedLevels, 1, curBuf);
-    const uint32_t curOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
+    const uint32_t rawOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-            "tap: popup ord=%u current=%u", tapOrd, curOrd);
-    if (tapOrd > curOrd && tapOrd < 32768) {
+            "tap: popup ord=%u raw=%u", tapOrd, rawOrd);
+    // Repair build: the previous build pushed the shown-progress value one
+    // level ahead of the real completion data, which crashes the map when
+    // the current level is tapped. Pull shown back to the real value (the
+    // setter is a CSaveData primary-vtable method: primary object = the
+    // ILevelStorage subobject pointer minus 16).
+    if (rawOrd > 0 && rawOrd < 32768) {
         using SetterFn = void (*)(void *, const void *, int);
-        // The setter is a CSaveData primary-vtable method: it expects the
-        // primary object, 16 bytes before the ILevelStorage subobject that
-        // GLUC hands us.
         void *saveData = static_cast<uint8_t *>(savedStorage) - 16;
         reinterpret_cast<SetterFn>(hookBase + SET_LATEST_SHOWN)(
-                saveData, guid, 1);
+                saveData, curBuf, 1);
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                "tap-pass: latest completed %u -> %u", curOrd, tapOrd);
+                "repair: shown set to raw %u", rawOrd);
     }
 }
 
