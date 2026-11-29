@@ -1,3 +1,9 @@
+## [1.0.8](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.7...v1.0.8) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** rebuild modifiers library (activation diagnostics, corrected build) ([e9bc5f3](https://github.com/ABHIJAT-DEV/Candy/commit/e9bc5f3ceb7310b188e58d77da52b53e9fa03e44))
+
 ## [1.0.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.6...v1.0.7) (2026-11-29)
 
 ### 🐛 Bug Fixes
