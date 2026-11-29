@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.1...v1.0.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** make Unlock all levels move the map frontier to the final level ([0a4f306](https://github.com/ABHIJAT-DEV/Candy/commit/0a4f3060b47fb121c9dc27c59b94f5ded3c6b2f1))
+
 ## [1.0.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.0...v1.0.1) (2026-11-29)
 
 ### 🐛 Bug Fixes
