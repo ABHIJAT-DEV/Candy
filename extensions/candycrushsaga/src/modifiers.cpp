@@ -32,8 +32,8 @@
 #include <atomic>
 #include <cstdint>
 #include <cstring>
-#include <memory>
 #include <limits>
+#include <memory>
 
 namespace {
 
@@ -145,11 +145,6 @@ int moveLimit(void *state) {
     return limit;
 }
 
-// Game speed: the engine reads its frame clock through clock_gettime's GOT
-// entry. Redirecting that entry to a wrapper running a compressed timeline
-// (real time * SPEED_FACTOR) makes every animation, effect and transition
-// the engine derives from that clock run faster. Wall-clock time
-// (CLOCK_REALTIME) is never scaled, so lives and event timers stay honest.
 constexpr uintptr_t CLOCK_GETTIME_GOT = 0x5004380;
 constexpr double SPEED_FACTOR = 1.5;
 
@@ -167,8 +162,6 @@ long speedVirtSec = 0;
 long speedVirtNsec = 0;
 
 int hookedClockGettime(int clockId, TimeSpec *tp) {
-    // 1 = CLOCK_MONOTONIC, 4 = CLOCK_MONOTONIC_RAW (same values on Android
-    // and glibc). Everything else passes through untouched.
     if (clockId != 1 && clockId != 4) return realClockGettime(clockId, tp);
     TimeSpec now{};
     const int result = realClockGettime(clockId, &now);
@@ -204,11 +197,6 @@ int hookedClockGettime(int clockId, TimeSpec *tp) {
 
 Redirects redirects;
 
-// Finds the loaded game library's base address and file path by walking the
-// program headers. This used to dlsym a JNI method of the game library and
-// dladdr it, but that symbol is not exported by this game build (the native
-// methods are registered dynamically), so the lookup always failed and
-// activation was rejected before anything was installed.
 bool findGameLibrary(uintptr_t &base, const char *&path) {
     struct Search {
         const char *name;
@@ -230,29 +218,53 @@ bool findGameLibrary(uintptr_t &base, const char *&path) {
     return base != 0;
 }
 
-// --- diagnostic hooks -------------------------------------------------------
-// Trampoline hooks on the two ProgressUtil frontier functions (to learn the
-// storage/levels objects and the guid layout at runtime) and a vtable
-// redirect on the pre-level popup opener (the level-tap entry point).
+// --- tap-to-pass implementation ---------------------------------------------
 constexpr uintptr_t GLUC_ENTRY = 0x205c320;
-constexpr uintptr_t GLUU_ENTRY = 0x205c740;
-constexpr uintptr_t POPUP_OPEN_SLOT = 0x4def718;
 constexpr uintptr_t POPUP_OPEN = 0x2ede534;
-constexpr uintptr_t SET_LATEST_SHOWN = 0x2064578;
+constexpr uintptr_t WIN_HANDLER_ENTRY = 0x312e734;
+constexpr uintptr_t SET_SCORE_OFFSET = 0x1f1d83c;
+constexpr uintptr_t SET_STATE_OFFSET = 0x1f1d844;
+constexpr uintptr_t CSAVEDATA_SAVE_OFFSET = 0x205ecb8;
 constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
+
+constexpr uint32_t TAP_PASS_SCORE = 1000;
+constexpr uint32_t TAP_PASS_STATE = 4;
 
 uintptr_t hookBase = 0;
 extern "C" uintptr_t glucResume = 0;
-extern "C" uintptr_t gluuResume = 0;
 extern "C" uintptr_t openResume = 0;
+extern "C" uintptr_t winResume = 0;
+extern "C" uintptr_t glucTarget = 0;
+
 void *savedStorage = nullptr;
 void *savedLevels = nullptr;
+void *savedWrapper = nullptr;
 
 extern "C" void hookLog(int, const uintptr_t *frame) {
     if (savedStorage == nullptr && frame[0] != 0) {
         savedStorage = reinterpret_cast<void *>(frame[0]);
         savedLevels = reinterpret_cast<void *>(frame[1]);
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "hook: context captured");
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "tap-pass: storage=%p levels=%p", savedStorage, savedLevels);
+    }
+}
+
+extern "C" void winHook(const uintptr_t *frame) {
+    if (savedWrapper != nullptr || frame[0] == 0) return;
+    const auto *mgr = reinterpret_cast<const uint8_t *>(frame[0]);
+    uintptr_t wrapper = 0;
+    std::memcpy(&wrapper, mgr + 984, sizeof(wrapper));
+    if (wrapper != 0) {
+        savedWrapper = reinterpret_cast<void *>(wrapper);
+        uintptr_t w24 = 0, w32 = 0, w48 = 0, w80 = 0;
+        std::memcpy(&w24, reinterpret_cast<const uint8_t *>(wrapper) + 24, sizeof(w24));
+        std::memcpy(&w32, reinterpret_cast<const uint8_t *>(wrapper) + 32, sizeof(w32));
+        std::memcpy(&w48, reinterpret_cast<const uint8_t *>(wrapper) + 48, sizeof(w48));
+        std::memcpy(&w80, reinterpret_cast<const uint8_t *>(wrapper) + 80, sizeof(w80));
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "tap-pass: wrapper=%p w24=%p w32=%p w48=%p w80=%p",
+                savedWrapper, reinterpret_cast<void *>(w24), reinterpret_cast<void *>(w32),
+                reinterpret_cast<void *>(w48), reinterpret_cast<void *>(w80));
     }
 }
 
@@ -285,7 +297,8 @@ extern "C" __attribute__((naked)) void stubGluc() {
             "br x16\n");
 }
 
-extern "C" __attribute__((naked)) void stubGluu() {
+// Replays exact prologue of 0x312e734 (read from binary bytes at activation)
+extern "C" __attribute__((naked)) void stubWin() {
     __asm__ volatile(
             "sub sp, sp, #144\n"
             "stp x0, x1, [sp, #0]\n"
@@ -294,9 +307,8 @@ extern "C" __attribute__((naked)) void stubGluu() {
             "stp x6, x7, [sp, #48]\n"
             "str x8, [sp, #64]\n"
             "str x30, [sp, #72]\n"
-            "mov x0, #2\n"
-            "mov x1, sp\n"
-            "bl hookLog\n"
+            "mov x0, sp\n"
+            "bl winHook\n"
             "ldp x0, x1, [sp, #0]\n"
             "ldp x2, x3, [sp, #16]\n"
             "ldp x4, x5, [sp, #32]\n"
@@ -304,20 +316,16 @@ extern "C" __attribute__((naked)) void stubGluu() {
             "ldr x8, [sp, #64]\n"
             "ldr x30, [sp, #72]\n"
             "add sp, sp, #144\n"
-            "sub sp, sp, #0x1e0\n"
-            "mrs x24, tpidr_el0\n"
-            "mov x19, x8\n"
-            "mov w20, w2\n"
-            "adrp x16, gluuResume\n"
-            "add x16, x16, :lo12:gluuResume\n"
+            "sub sp, sp, #0xa0\n"
+            "str x30, [sp, #80]\n"
+            "stp x26, x25, [sp, #96]\n"
+            "stp x24, x23, [sp, #112]\n"
+            "adrp x16, winResume\n"
+            "add x16, x16, :lo12:winResume\n"
             "ldr x16, [x16]\n"
             "br x16\n");
 }
 
-extern "C" uintptr_t glucTarget = 0;
-
-// GLUC returns the guid by sret: the output buffer must be passed in x8,
-// not in x3 like an ordinary fourth argument.
 extern "C" __attribute__((naked)) void callGluc(void *, void *, int, void *) {
     __asm__ volatile(
             "mov x8, x3\n"
@@ -327,146 +335,87 @@ extern "C" __attribute__((naked)) void callGluc(void *, void *, int, void *) {
             "br x16\n");
 }
 
-// Read-only record-array dump. Layout proven statically from the constructor
-// (0x205e630-0x205e79c): primary+0x5E0 = base ptr (== primary+0x5F8),
-// primary+0x5EC = count (0x8000), 8-byte records indexed by level ordinal.
-// A record is "done" when its word at +4 is >= 1 (0x1f1d84c).
-// primary = captured ILevelStorage subobject - 16. No writes anywhere.
-bool recArray(const uint8_t *primary, const uint8_t **base) {
-    uintptr_t b = 0;
-    int32_t n = 0;
-    std::memcpy(&b, primary + 0x5E0, sizeof b);
-    std::memcpy(&n, primary + 0x5EC, sizeof n);
-    if (b != reinterpret_cast<uintptr_t>(primary + 0x5F8) || n != 0x8000) {
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                "rec: unexpected base=%p expected=%p n=%d",
-                reinterpret_cast<void *>(b), static_cast<const void *>(primary + 0x5F8), n);
-        return false;
-    }
-    *base = reinterpret_cast<const uint8_t *>(b);
-    return true;
-}
-
-void dumpRecs(const uint8_t *primary, int center) {
-    const uint8_t *base = nullptr;
-    if (!recArray(primary, &base)) return;
-    for (int o = center - 3; o <= center + 2; ++o) {
-        if (o < 0 || o >= 0x8000) continue;
-        uint32_t w[2];
-        std::memcpy(w, base + 8 * static_cast<size_t>(o), sizeof w);
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "rec[%d] = {%u, %u}", o, w[0], w[1]);
-    }
+template <typename Fn>
+Fn vtableSlot(void *obj, size_t byteOffset) {
+    uintptr_t vtable = 0;
+    std::memcpy(&vtable, obj, sizeof(vtable));
+    uintptr_t fn = 0;
+    std::memcpy(&fn, reinterpret_cast<const uint8_t *>(vtable) + byteOffset, sizeof(fn));
+    return reinterpret_cast<Fn>(fn);
 }
 
 extern "C" void openHook(const uintptr_t *frame) {
-    const uint8_t *guid = reinterpret_cast<const uint8_t *>(frame[1]);
-    if (guid == nullptr) return;
+    const auto *guid = reinterpret_cast<const uint8_t *>(frame[1]);
+    if (guid == nullptr || savedStorage == nullptr || savedLevels == nullptr) return;
+
     uint32_t tapOrd = 0;
-    std::memcpy(&tapOrd, guid + 20, sizeof tapOrd);
+    std::memcpy(&tapOrd, guid + 20, sizeof(tapOrd));
     const uint8_t flag = guid[24];
-    if (savedStorage == nullptr) {
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                "tap: popup ord=%u (no context yet)", tapOrd);
-        return;
-    }
+    if (flag != 1 || tapOrd >= 0x8000) return;
+
     alignas(16) uint8_t curBuf[32] = {};
     callGluc(savedStorage, savedLevels, 1, curBuf);
-    uint32_t rawOrd = 0;
-    std::memcpy(&rawOrd, curBuf + 20, sizeof rawOrd);
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-            "tap: popup ord=%u flag=%u gluc=%u", tapOrd, flag, rawOrd);
-    const uint8_t *primary = static_cast<const uint8_t *>(savedStorage) - 16;
-    if (flag == 1 && tapOrd < 0x8000) dumpRecs(primary, static_cast<int>(tapOrd));
-}
+    uint32_t glucOrd = 0;
+    std::memcpy(&glucOrd, curBuf + 20, sizeof(glucOrd));
 
-// Caller log for the record accessors (primary 0x2063020, storage 0x206315c).
-// Logs each distinct return address once, so a real win shows which new
-// functions touch the record array. Read-only: nothing is modified.
-constexpr uintptr_t REC_ACCESS_A = 0x2063020;
-constexpr uintptr_t REC_ACCESS_B = 0x206315c;
-extern "C" uintptr_t recAResume = 0;
-extern "C" uintptr_t recBResume = 0;
-uintptr_t recSeen[64];
-int recSeenCount = 0;
-
-extern "C" void recHook(const uintptr_t *frame, int which) {
-    const uintptr_t lr = frame[9];
-    const uintptr_t key = lr | static_cast<uintptr_t>(which);
-    for (int i = 0; i < recSeenCount; i++) {
-        if (recSeen[i] == key) return;
+    if (tapOrd != glucOrd + 1) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "tap-pass: skip ord=%u (gluc=%u)", tapOrd, glucOrd);
+        return;
     }
-    if (recSeenCount >= 64) return;
-    recSeen[recSeenCount++] = key;
-    uint32_t ord = 0;
-    uint8_t flag = 0;
-    const auto *guid = reinterpret_cast<const uint8_t *>(frame[1]);
-    if (guid != nullptr) {
-        std::memcpy(&ord, guid + 20, sizeof ord);
-        flag = guid[24];
+
+    // Resolve record pointer via live vtable:
+    // If wrapper is captured: wrapper->vt[+56](wrapper, guid)
+    // Otherwise: ILevelStorage subobject->vt[+24](savedStorage, guid)
+    using AccessorFn = void *(*)(void *, const void *);
+    void *rec = nullptr;
+    if (savedWrapper != nullptr) {
+        rec = vtableSlot<AccessorFn>(savedWrapper, 56)(savedWrapper, guid);
+    } else {
+        rec = vtableSlot<AccessorFn>(savedStorage, 24)(savedStorage, guid);
     }
+    if (rec == nullptr) return;
+
+    uint32_t prev[2] = {0, 0};
+    std::memcpy(prev, rec, sizeof(prev));
+    if (prev[0] != 0 || prev[1] != 0) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "tap-pass: skip ord=%u already={%u, %u}", tapOrd, prev[0], prev[1]);
+        return;
+    }
+
+    // Step 1: setScore(rec, score) & setState(rec, 4) via verified binary functions
+    using SetWordFn = void (*)(void *, uint32_t);
+    reinterpret_cast<SetWordFn>(hookBase + SET_SCORE_OFFSET)(rec, TAP_PASS_SCORE);
+    reinterpret_cast<SetWordFn>(hookBase + SET_STATE_OFFSET)(rec, TAP_PASS_STATE);
+
+    // Step 2: wrapper->vt[+80](guid, 1) -> dispatches to [w+48]->vt[+32]([w+48], guid, 1)
+    // From Package 10: [w+48] is CSaveData primary + 0x40 == (uint8_t*)savedStorage + 0x30.
+    using MarkDoneFn = void (*)(void *, const void *, int);
+    if (savedWrapper != nullptr) {
+        vtableSlot<MarkDoneFn>(savedWrapper, 80)(savedWrapper, guid, 1);
+    } else {
+        void *w48 = static_cast<uint8_t *>(savedStorage) + 0x30;
+        vtableSlot<MarkDoneFn>(w48, 32)(w48, guid, 1);
+    }
+
+    // Step 3: wrapper->vt[+88]() if wrapper is live, plus CSaveData::Save(primary)
+    using VoidFn = void (*)(void *);
+    if (savedWrapper != nullptr) {
+        vtableSlot<VoidFn>(savedWrapper, 88)(savedWrapper);
+    }
+    void *primary = static_cast<uint8_t *>(savedStorage) - 16;
+    reinterpret_cast<VoidFn>(hookBase + CSAVEDATA_SAVE_OFFSET)(primary);
+
+    // Readback verification
+    uint32_t after[2] = {0, 0};
+    std::memcpy(after, rec, sizeof(after));
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-            "rec-caller: which=%d lr=0x%zx ord=%u flag=%u n=%d",
-            which, static_cast<size_t>(lr - hookBase), ord, flag, recSeenCount);
+            "tap-pass: passed ord=%u gluc=%u rec={%u, %u} wrapper=%p",
+            tapOrd, glucOrd, after[0], after[1], savedWrapper);
 }
 
-extern "C" __attribute__((naked)) void stubRecA() {
-    __asm__ volatile(
-            "sub sp, sp, #144\n"
-            "stp x0, x1, [sp, #0]\n"
-            "stp x2, x3, [sp, #16]\n"
-            "stp x4, x5, [sp, #32]\n"
-            "stp x6, x7, [sp, #48]\n"
-            "str x8, [sp, #64]\n"
-            "str x30, [sp, #72]\n"
-            "mov x0, sp\n"
-            "mov w1, #0\n"
-            "bl recHook\n"
-            "ldp x0, x1, [sp, #0]\n"
-            "ldp x2, x3, [sp, #16]\n"
-            "ldp x4, x5, [sp, #32]\n"
-            "ldp x6, x7, [sp, #48]\n"
-            "ldr x8, [sp, #64]\n"
-            "ldr x30, [sp, #72]\n"
-            "add sp, sp, #144\n"
-            "sub sp, sp, #0x70\n"
-            "stp x30, x25, [sp, #48]\n"
-            "stp x24, x23, [sp, #64]\n"
-            "stp x22, x21, [sp, #80]\n"
-            "adrp x16, recAResume\n"
-            "add x16, x16, :lo12:recAResume\n"
-            "ldr x16, [x16]\n"
-            "br x16\n");
-}
-
-extern "C" __attribute__((naked)) void stubRecB() {
-    __asm__ volatile(
-            "sub sp, sp, #144\n"
-            "stp x0, x1, [sp, #0]\n"
-            "stp x2, x3, [sp, #16]\n"
-            "stp x4, x5, [sp, #32]\n"
-            "stp x6, x7, [sp, #48]\n"
-            "str x8, [sp, #64]\n"
-            "str x30, [sp, #72]\n"
-            "mov x0, sp\n"
-            "mov w1, #1\n"
-            "bl recHook\n"
-            "ldp x0, x1, [sp, #0]\n"
-            "ldp x2, x3, [sp, #16]\n"
-            "ldp x4, x5, [sp, #32]\n"
-            "ldp x6, x7, [sp, #48]\n"
-            "ldr x8, [sp, #64]\n"
-            "ldr x30, [sp, #72]\n"
-            "add sp, sp, #144\n"
-            "sub sp, sp, #0x70\n"
-            "stp x30, x25, [sp, #48]\n"
-            "stp x24, x23, [sp, #64]\n"
-            "stp x22, x21, [sp, #80]\n"
-            "adrp x16, recBResume\n"
-            "add x16, x16, :lo12:recBResume\n"
-            "ldr x16, [x16]\n"
-            "br x16\n");
-}
-
+// Fixed opener trampoline bytes — preserved verbatim
 extern "C" __attribute__((naked)) void stubOpen() {
     __asm__ volatile(
             "sub sp, sp, #144\n"
@@ -510,10 +459,6 @@ jint activate(jint features) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "diag: game library not loaded yet");
         return 0;
     }
-    // When the library path is a real file, enforce its size as before. A
-    // path that cannot be stat'ed (for example one pointing inside the APK)
-    // is not a rejection: the segment layout and build ID checks below
-    // verify the binary's identity from memory either way.
     struct stat file = {};
     if (libraryPath != nullptr && stat(libraryPath, &file) == 0
             && file.st_size != GAME_LIBRARY_SIZE) {
@@ -576,9 +521,6 @@ jint activate(jint features) {
     }
 #if !CANDY_CRUSH_SODA
     if ((features & UNLOCK_LEVELS) != 0) {
-        // ProgressUtil::IsLevelUnlocked(const CLevelGUID &, const ILevelStorage &,
-        // const ILevels &). Overwriting its first two instructions with
-        // "mov w0, #1; ret" makes every level on the map report unlocked.
         constexpr uintptr_t IS_LEVEL_UNLOCKED_OFFSET = 0x205c0bc;
         constexpr uint64_t IS_LEVEL_UNLOCKED_ORIGINAL = 0xf9001bfed10183ffULL;
         constexpr uint64_t RETURN_TRUE = 0xd65f03c052800020ULL;
@@ -608,23 +550,29 @@ jint activate(jint features) {
         glucResume = base + GLUC_ENTRY + 16;
         glucTarget = base + GLUC_ENTRY;
         openResume = base + POPUP_OPEN + 16;
+        winResume = base + WIN_HANDLER_ENTRY + 16;
+
         changes[changeCount++] = {base + GLUC_ENTRY, 0xa90357fed10143ffULL, TRAMP_WORD};
         changes[changeCount++] = {base + GLUC_ENTRY + 8, 0xd53bd055a9044ff4ULL,
                 reinterpret_cast<uintptr_t>(&stubGluc)};
+
         changes[changeCount++] = {base + POPUP_OPEN, 0xa90567fed10243ffULL, TRAMP_WORD};
         changes[changeCount++] = {base + POPUP_OPEN + 8, 0xa90757f6a9065ff8ULL,
                 reinterpret_cast<uintptr_t>(&stubOpen)};
-        if (changeCount + 4 <= changes.size()) {
-            recAResume = base + REC_ACCESS_A + 16;
-            recBResume = base + REC_ACCESS_B + 16;
-            changes[changeCount++] = {base + REC_ACCESS_A, 0xa90367fed101c3ffULL, TRAMP_WORD};
-            changes[changeCount++] = {base + REC_ACCESS_A + 8, 0xa90557f6a9045ff8ULL,
-                    reinterpret_cast<uintptr_t>(&stubRecA)};
-            changes[changeCount++] = {base + REC_ACCESS_B, 0xa90367fed101c3ffULL, TRAMP_WORD};
-            changes[changeCount++] = {base + REC_ACCESS_B + 8, 0xa90557f6a9045ff8ULL,
-                    reinterpret_cast<uintptr_t>(&stubRecB)};
+
+        // Read-only wrapper capture hook at 0x312e734 (validates exact prologue words)
+        uint64_t winWord0 = 0, winWord1 = 0;
+        std::memcpy(&winWord0, reinterpret_cast<const void *>(base + WIN_HANDLER_ENTRY), sizeof(winWord0));
+        std::memcpy(&winWord1, reinterpret_cast<const void *>(base + WIN_HANDLER_ENTRY + 8), sizeof(winWord1));
+        if (winWord0 == 0xf9002bfed10283ffULL && winWord1 == 0xa9075ff8a90667faULL) {
+            changes[changeCount++] = {base + WIN_HANDLER_ENTRY, winWord0, TRAMP_WORD};
+            changes[changeCount++] = {base + WIN_HANDLER_ENTRY + 8, winWord1,
+                    reinterpret_cast<uintptr_t>(&stubWin)};
         } else {
-            __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: no room for record hooks");
+            __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                    "tap-pass: win prologue words=0x%llx 0x%llx (using fallback w48)",
+                    static_cast<unsigned long long>(winWord0),
+                    static_cast<unsigned long long>(winWord1));
         }
     }
     const long pageSize = getpagesize();
@@ -681,6 +629,9 @@ jint activate(jint features) {
     }
     if ((features & SPEED_UP) != 0) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Game speed enabled, factor=1.5");
+    }
+    if ((features & TAP_PASS) != 0) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Tap-to-pass enabled");
     }
     return 1;
 }
