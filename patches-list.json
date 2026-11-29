@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -110,6 +110,74 @@
                 "ARMEABI_V7A": 13310030,
                 "X86_64": 13310030,
                 "X86": 13310030
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Auto tap-pass bot",
+      "description": "Automatically passes up to 200 contiguous unplayed levels when tapping the next level on the map.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.king.candycrushsaga",
+          "name": "Candy Crush Saga",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#098AD3",
+          "signatures": [
+            "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.340.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 13400010,
+                "ARMEABI_V7A": 13400010,
+                "X86_64": 13400010,
+                "X86": 13400010
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the app package name so the renamed app installs separately with its own data.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.king.candycrushsaga",
+          "name": "Candy Crush Saga",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#098AD3",
+          "signatures": [
+            "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.340.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 13400010,
+                "ARMEABI_V7A": 13400010,
+                "X86_64": 13400010,
+                "X86": 13400010
               },
               "isExperimental": false,
               "minSdk": 24,

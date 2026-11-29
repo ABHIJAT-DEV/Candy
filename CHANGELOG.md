@@ -1,3 +1,12 @@
+## [1.7.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.6.0...v1.7.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** 'Auto tap-pass bot' patch ([755ba66](https://github.com/ABHIJAT-DEV/Candy/commit/755ba66e1f4654ede918d8cbefb878c784c8721f))
+* **Candy Crush Saga:** 'Change package name' patch ([af2761c](https://github.com/ABHIJAT-DEV/Candy/commit/af2761c02685712777744a118307e7f0364c7c5f))
+* **Candy Crush Saga:** auto tap-pass bot (batch of 200) ([8fec04d](https://github.com/ABHIJAT-DEV/Candy/commit/8fec04d370c76cdab3f2dc3a507c2ca1c1da1ded))
+* **Candy Crush Saga:** AUTO_PASS feature bit and stub ([03c0feb](https://github.com/ABHIJAT-DEV/Candy/commit/03c0feb57d1907d370ea9cd7c692e43f63c8595a))
+
 ## [1.6.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.5.0...v1.6.0) (2026-11-29)
 
 ### ✨ New Features
