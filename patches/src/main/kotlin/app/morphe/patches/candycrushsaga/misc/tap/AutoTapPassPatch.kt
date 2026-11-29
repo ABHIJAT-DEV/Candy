@@ -16,7 +16,7 @@ private const val MODIFIERS = "Lapp/hxreborn/extension/candycrushsaga/GameModifi
 @Suppress("unused")
 val autoTapPassPatch = patch(
     name = "Auto tap-pass bot",
-    description = "Automatically passes up to 200 contiguous unplayed levels when tapping the next level on the map.",
+    description = "Automatically passes up to 2000 contiguous unplayed levels when tapping the next level on the map.",
 ) {
     compatibleWith(AppCompatibilities.CANDY_CRUSH_SAGA)
     availability(requireArm64StandardInstall)
