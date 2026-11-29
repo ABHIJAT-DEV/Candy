@@ -1,3 +1,10 @@
+## [1.0.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.4...v1.0.5) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** do not reject the game library when it is loaded from inside the APK ([55d2d73](https://github.com/ABHIJAT-DEV/Candy/commit/55d2d73c2a2302a87749316fcf1d28813a6d69f3))
+* **Candy Crush Saga:** rebuild modifiers library (APK-loaded library fix) ([c421228](https://github.com/ABHIJAT-DEV/Candy/commit/c42122890d81fada9b9e1ffc9f3566510d713fb6))
+
 ## [1.0.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.3...v1.0.4) (2026-11-29)
 
 ### 🐛 Bug Fixes
