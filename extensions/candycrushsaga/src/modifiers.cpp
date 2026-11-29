@@ -54,6 +54,7 @@ constexpr jint ADD_MOVES = 2;
 constexpr jint UNLOCK_LEVELS = 4;
 constexpr jint SPEED_UP = 8;
 constexpr jint TAP_PASS = 16;
+constexpr jint AUTO_PASS = 32;
 constexpr int EXTRA_MOVES = 50;
 constexpr uintptr_t MOVE_LIMIT_SLOT = 0x4e26a00;
 constexpr uintptr_t MOVE_LIMIT_GETTER = 0x31bb6e0;
@@ -218,10 +219,11 @@ bool findGameLibrary(uintptr_t &base, const char *&path) {
     return base != 0;
 }
 
-// --- tap-to-pass implementation ---------------------------------------------
+// --- tap-to-pass & auto-pass implementation ---------------------------------
 constexpr uintptr_t GLUC_ENTRY = 0x205c320;
 constexpr uintptr_t POPUP_OPEN = 0x2ede534;
 constexpr uintptr_t WIN_HANDLER_ENTRY = 0x312e734;
+constexpr uintptr_t GUID_FROM_ORDINAL_OFFSET = 0x1ecced0;
 constexpr uintptr_t SET_SCORE_OFFSET = 0x1f1d83c;
 constexpr uintptr_t SET_STATE_OFFSET = 0x1f1d844;
 constexpr uintptr_t CSAVEDATA_SAVE_OFFSET = 0x205ecb8;
@@ -229,8 +231,10 @@ constexpr uintptr_t TRAMP_WORD = 0xd61f020058000050ULL;
 
 constexpr uint32_t TAP_PASS_SCORE = 1000;
 constexpr uint32_t TAP_PASS_STATE = 4;
+constexpr uint32_t AUTO_PASS_BATCH_LIMIT = 200;
 
 uintptr_t hookBase = 0;
+bool autoPassEnabled = false;
 extern "C" uintptr_t glucResume = 0;
 extern "C" uintptr_t openResume = 0;
 extern "C" uintptr_t winResume = 0;
@@ -344,6 +348,34 @@ Fn vtableSlot(void *obj, size_t byteOffset) {
     return reinterpret_cast<Fn>(fn);
 }
 
+bool passSingleOrdinal(const void *guid) {
+    using AccessorFn = void *(*)(void *, const void *);
+    void *rec = nullptr;
+    if (savedWrapper != nullptr) {
+        rec = vtableSlot<AccessorFn>(savedWrapper, 56)(savedWrapper, guid);
+    } else {
+        rec = vtableSlot<AccessorFn>(savedStorage, 24)(savedStorage, guid);
+    }
+    if (rec == nullptr) return false;
+
+    uint32_t prev[2] = {0, 0};
+    std::memcpy(prev, rec, sizeof(prev));
+    if (prev[0] != 0 || prev[1] != 0) return false;
+
+    using SetWordFn = void (*)(void *, uint32_t);
+    reinterpret_cast<SetWordFn>(hookBase + SET_SCORE_OFFSET)(rec, TAP_PASS_SCORE);
+    reinterpret_cast<SetWordFn>(hookBase + SET_STATE_OFFSET)(rec, TAP_PASS_STATE);
+
+    using MarkDoneFn = void (*)(void *, const void *, int);
+    if (savedWrapper != nullptr) {
+        vtableSlot<MarkDoneFn>(savedWrapper, 80)(savedWrapper, guid, 1);
+    } else {
+        void *w48 = static_cast<uint8_t *>(savedStorage) + 0x30;
+        vtableSlot<MarkDoneFn>(w48, 32)(w48, guid, 1);
+    }
+    return true;
+}
+
 extern "C" void openHook(const uintptr_t *frame) {
     const auto *guid = reinterpret_cast<const uint8_t *>(frame[1]);
     if (guid == nullptr || savedStorage == nullptr || savedLevels == nullptr) return;
@@ -364,42 +396,31 @@ extern "C" void openHook(const uintptr_t *frame) {
         return;
     }
 
-    // Resolve record pointer via live vtable:
-    // If wrapper is captured: wrapper->vt[+56](wrapper, guid)
-    // Otherwise: ILevelStorage subobject->vt[+24](savedStorage, guid)
-    using AccessorFn = void *(*)(void *, const void *);
-    void *rec = nullptr;
-    if (savedWrapper != nullptr) {
-        rec = vtableSlot<AccessorFn>(savedWrapper, 56)(savedWrapper, guid);
-    } else {
-        rec = vtableSlot<AccessorFn>(savedStorage, 24)(savedStorage, guid);
-    }
-    if (rec == nullptr) return;
-
-    uint32_t prev[2] = {0, 0};
-    std::memcpy(prev, rec, sizeof(prev));
-    if (prev[0] != 0 || prev[1] != 0) {
+    if (!passSingleOrdinal(guid)) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-                "tap-pass: skip ord=%u already={%u, %u}", tapOrd, prev[0], prev[1]);
+                "tap-pass: skip ord=%u (not {0, 0})", tapOrd);
         return;
     }
 
-    // Step 1: setScore(rec, score) & setState(rec, 4) via verified binary functions
-    using SetWordFn = void (*)(void *, uint32_t);
-    reinterpret_cast<SetWordFn>(hookBase + SET_SCORE_OFFSET)(rec, TAP_PASS_SCORE);
-    reinterpret_cast<SetWordFn>(hookBase + SET_STATE_OFFSET)(rec, TAP_PASS_STATE);
+    uint32_t passedCount = 1;
+    uint32_t lastPassedOrd = tapOrd;
 
-    // Step 2: wrapper->vt[+80](guid, 1) -> dispatches to [w+48]->vt[+32]([w+48], guid, 1)
-    // From Package 10: [w+48] is CSaveData primary + 0x40 == (uint8_t*)savedStorage + 0x30.
-    using MarkDoneFn = void (*)(void *, const void *, int);
-    if (savedWrapper != nullptr) {
-        vtableSlot<MarkDoneFn>(savedWrapper, 80)(savedWrapper, guid, 1);
-    } else {
-        void *w48 = static_cast<uint8_t *>(savedStorage) + 0x30;
-        vtableSlot<MarkDoneFn>(w48, 32)(w48, guid, 1);
+    if (autoPassEnabled) {
+        using GuidFromOrdinalFn = void (*)(void *, uint32_t);
+        const auto guidFromOrdinal =
+                reinterpret_cast<GuidFromOrdinalFn>(hookBase + GUID_FROM_ORDINAL_OFFSET);
+        alignas(16) uint8_t nextGuidBuf[32] = {};
+        for (uint32_t nextOrd = tapOrd + 1;
+                nextOrd < 0x8000 && passedCount < AUTO_PASS_BATCH_LIMIT;
+                ++nextOrd) {
+            std::memset(nextGuidBuf, 0, sizeof(nextGuidBuf));
+            guidFromOrdinal(nextGuidBuf, nextOrd);
+            if (!passSingleOrdinal(nextGuidBuf)) break;
+            ++passedCount;
+            lastPassedOrd = nextOrd;
+        }
     }
 
-    // Step 3: wrapper->vt[+88]() if wrapper is live, plus CSaveData::Save(primary)
     using VoidFn = void (*)(void *);
     if (savedWrapper != nullptr) {
         vtableSlot<VoidFn>(savedWrapper, 88)(savedWrapper);
@@ -407,12 +428,20 @@ extern "C" void openHook(const uintptr_t *frame) {
     void *primary = static_cast<uint8_t *>(savedStorage) - 16;
     reinterpret_cast<VoidFn>(hookBase + CSAVEDATA_SAVE_OFFSET)(primary);
 
-    // Readback verification
-    uint32_t after[2] = {0, 0};
-    std::memcpy(after, rec, sizeof(after));
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-            "tap-pass: passed ord=%u gluc=%u rec={%u, %u} wrapper=%p",
-            tapOrd, glucOrd, after[0], after[1], savedWrapper);
+    if (autoPassEnabled) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "auto-pass: passed=%u frontier=%u", passedCount, lastPassedOrd);
+    } else {
+        using AccessorFn = void *(*)(void *, const void *);
+        void *rec = savedWrapper != nullptr
+                ? vtableSlot<AccessorFn>(savedWrapper, 56)(savedWrapper, guid)
+                : vtableSlot<AccessorFn>(savedStorage, 24)(savedStorage, guid);
+        uint32_t after[2] = {0, 0};
+        if (rec != nullptr) std::memcpy(after, rec, sizeof(after));
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+                "tap-pass: passed ord=%u gluc=%u rec={%u, %u} wrapper=%p",
+                tapOrd, glucOrd, after[0], after[1], savedWrapper);
+    }
 }
 
 // Fixed opener trampoline bytes — preserved verbatim
@@ -446,7 +475,7 @@ extern "C" __attribute__((naked)) void stubOpen() {
 
 jint activate(jint features) {
     if (redirects.pending) return redirects.recover();
-    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS | SPEED_UP | TAP_PASS)) != 0) {
+    if (features == 0 || (features & ~(UNLOCK_SLOTS | ADD_MOVES | UNLOCK_LEVELS | SPEED_UP | TAP_PASS | AUTO_PASS)) != 0) {
         __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "diag: rejected features=%d", features);
         return -1;
     }
@@ -545,8 +574,9 @@ jint activate(jint features) {
         changes[changeCount++] = {gotSlot, currentGot,
                 reinterpret_cast<uintptr_t>(&hookedClockGettime)};
     }
-    if ((features & TAP_PASS) != 0) {
+    if ((features & (TAP_PASS | AUTO_PASS)) != 0) {
         hookBase = base;
+        autoPassEnabled = (features & AUTO_PASS) != 0;
         glucResume = base + GLUC_ENTRY + 16;
         glucTarget = base + GLUC_ENTRY;
         openResume = base + POPUP_OPEN + 16;
@@ -632,6 +662,9 @@ jint activate(jint features) {
     }
     if ((features & TAP_PASS) != 0) {
         __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Tap-to-pass enabled");
+    }
+    if ((features & AUTO_PASS) != 0) {
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Auto tap-pass bot enabled");
     }
     return 1;
 }
