@@ -26,8 +26,20 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 namespace {
+
+
+inline uintptr_t readSlot(uintptr_t slot) {
+    uintptr_t value;
+    std::memcpy(&value, reinterpret_cast<const void *>(slot), sizeof(value));
+    return value;
+}
+
+inline void writeSlot(uintptr_t slot, uintptr_t value) {
+    std::memcpy(reinterpret_cast<void *>(slot), &value, sizeof(value));
+}
 
 struct Change {
     uintptr_t slot;
@@ -77,7 +89,7 @@ struct Redirects {
             for (size_t entry = 0; entry < changeCount; entry++) {
                 const auto &change = changes[entry];
                 if (change.slot >= page.address && change.slot < page.address + pageSize
-                        && reinterpret_cast<std::atomic<uintptr_t> *>(change.slot)->load() != change.original) {
+                        && readSlot(change.slot) != change.original) {
                     changed = true;
                 }
             }
@@ -88,7 +100,7 @@ struct Redirects {
                     for (size_t entry = 0; entry < changeCount; entry++) {
                         const auto &change = changes[entry];
                         if (change.slot >= page.address && change.slot < page.address + pageSize) {
-                            reinterpret_cast<std::atomic<uintptr_t> *>(change.slot)->store(change.original);
+                            writeSlot(change.slot, change.original);
                         }
                     }
                 }
@@ -97,7 +109,7 @@ struct Redirects {
         }
         for (size_t index = 0; index < changeCount; index++) {
             const auto &change = changes[index];
-            if (reinterpret_cast<std::atomic<uintptr_t> *>(change.slot)->load() != change.original) recovered = false;
+            if (readSlot(change.slot) != change.original) recovered = false;
         }
         for (size_t index = 0; index < pageCount; index++) {
             if (protectionAt(pages[index].address, pageSize) != pages[index].protection) recovered = false;
@@ -116,7 +128,7 @@ struct Redirects {
         }
         for (size_t index = 0; index < changeCount; index++) {
             const auto &change = changes[index];
-            reinterpret_cast<std::atomic<uintptr_t> *>(change.slot)->store(change.replacement);
+            writeSlot(change.slot, change.replacement);
         }
         bool restored = true;
         for (size_t index = 0; index < pageCount; index++) {

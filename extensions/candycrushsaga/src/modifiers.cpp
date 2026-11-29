@@ -326,7 +326,7 @@ jint activate(jint features) {
     auto &pageCount = redirects.pageCount;
     for (size_t index = 0; index < changeCount; index++) {
         auto &change = changes[index];
-        const uintptr_t current = reinterpret_cast<std::atomic<uintptr_t> *>(change.slot)->load();
+        const uintptr_t current = readSlot(change.slot);
         if (current != change.expected && current != change.replacement) {
             __android_log_print(ANDROID_LOG_WARN, LOG_TAG,
                     "diag: change %zu value mismatch slot=%p current=%p expected=%p",
