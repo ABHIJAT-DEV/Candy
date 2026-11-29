@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.0...v1.0.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* remove one-time bootstrap tag workflow ([e42bfb0](https://github.com/ABHIJAT-DEV/Candy/commit/e42bfb0690c5fb4f133044f2bebea81348293cc0))
+
 ## 1.0.0 (2026-11-29)
 
 ### ⚠ BREAKING CHANGES
