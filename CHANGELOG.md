@@ -1,3 +1,10 @@
+## [1.0.12](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.11...v1.0.12) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** read and write redirect slots with memcpy (the level function address is 4-byte aligned and the atomic 8-byte access crashed with SIGBUS) ([1ed9dc4](https://github.com/ABHIJAT-DEV/Candy/commit/1ed9dc454b6890da55dc6006861b608c79dfe973))
+* **Candy Crush Saga:** rebuild modifiers library (memcpy slot access) ([4515eaa](https://github.com/ABHIJAT-DEV/Candy/commit/4515eaab70ca1fdd6b5c2f8b02e94c40c1e66580))
+
 ## [1.0.11](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.10...v1.0.11) (2026-11-29)
 
 ### 🐛 Bug Fixes

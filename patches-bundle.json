@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T11:26:29",
-  "description": "## [1.0.11](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.10...v1.0.11) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** ask Android for the page size with getpagesize (sysconf constant differs between build headers and Android, returned 1) ([d62ba5b](https://github.com/ABHIJAT-DEV/Candy/commit/d62ba5bb9be771524741e446783ae8f4bbeccd47))\n* **Candy Crush Saga:** rebuild modifiers library (getpagesize fix) ([452ed0a](https://github.com/ABHIJAT-DEV/Candy/commit/452ed0af50125ef51d8dedad107d3eacc11e1650))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.11/patches-1.0.11.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.11/patches-1.0.11.mpp.asc",
-  "version": "1.0.11"
+  "created_at": "2026-11-29T11:33:18",
+  "description": "## [1.0.12](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.11...v1.0.12) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* **Candy Crush Saga:** read and write redirect slots with memcpy (the level function address is 4-byte aligned and the atomic 8-byte access crashed with SIGBUS) ([1ed9dc4](https://github.com/ABHIJAT-DEV/Candy/commit/1ed9dc454b6890da55dc6006861b608c79dfe973))\n* **Candy Crush Saga:** rebuild modifiers library (memcpy slot access) ([4515eaa](https://github.com/ABHIJAT-DEV/Candy/commit/4515eaab70ca1fdd6b5c2f8b02e94c40c1e66580))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.12/patches-1.0.12.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.0.12/patches-1.0.12.mpp.asc",
+  "version": "1.0.12"
 }
