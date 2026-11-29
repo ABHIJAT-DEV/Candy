@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -595,6 +595,40 @@
     {
       "name": "Speed up game",
       "description": "Runs the whole game at 1.5x speed: booster effects, playing-screen animations and navigation.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.king.candycrushsaga",
+          "name": "Candy Crush Saga",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#098AD3",
+          "signatures": [
+            "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.340.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 13400010,
+                "ARMEABI_V7A": 13400010,
+                "X86_64": 13400010,
+                "X86": 13400010
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tap to pass level",
+      "description": "Tap any level on the map and it counts as passed, without playing it.",
       "default": true,
       "category": null,
       "compatiblePackages": [

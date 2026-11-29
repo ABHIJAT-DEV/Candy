@@ -1,3 +1,10 @@
+## [1.3.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.3...v1.3.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Candy Crush Saga:** rebuild modifiers library (tap to pass) ([4dc18fc](https://github.com/ABHIJAT-DEV/Candy/commit/4dc18fc93871fe4561dacf1e16a4347eea7e29c4))
+* **Candy Crush Saga:** tap to pass level (records the tapped level as completed) ([1091ff4](https://github.com/ABHIJAT-DEV/Candy/commit/1091ff485d919ab9abaa99ada7f79e3e91480534))
+
 ## [1.2.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.2.2...v1.2.3) (2026-11-29)
 
 ### 🐛 Bug Fixes
