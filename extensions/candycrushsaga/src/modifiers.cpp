@@ -314,6 +314,19 @@ extern "C" __attribute__((naked)) void stubGluu() {
             "br x16\n");
 }
 
+extern "C" uintptr_t glucTarget = 0;
+
+// GLUC returns the guid by sret: the output buffer must be passed in x8,
+// not in x3 like an ordinary fourth argument.
+extern "C" __attribute__((naked)) void callGluc(void *, void *, int, void *) {
+    __asm__ volatile(
+            "mov x8, x3\n"
+            "adrp x16, glucTarget\n"
+            "add x16, x16, :lo12:glucTarget\n"
+            "ldr x16, [x16]\n"
+            "br x16\n");
+}
+
 extern "C" void openHook(const uintptr_t *frame) {
     const void *guid = reinterpret_cast<const void *>(frame[1]);
     if (guid == nullptr) return;
@@ -324,10 +337,9 @@ extern "C" void openHook(const uintptr_t *frame) {
                 "tap: popup ord=%u (no context yet)", tapOrd);
         return;
     }
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "tap: popup ord=%u", tapOrd);
     alignas(16) uint8_t curBuf[32] = {};
-    using GlucFn = void (*)(void *, void *, int, void *);
-    reinterpret_cast<GlucFn>(hookBase + GLUC_ENTRY)(
-            savedStorage, savedLevels, 1, curBuf);
+    callGluc(savedStorage, savedLevels, 1, curBuf);
     const uint32_t curOrd = *reinterpret_cast<const uint32_t *>(curBuf + 20);
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
             "tap: popup ord=%u current=%u", tapOrd, curOrd);
@@ -479,6 +491,7 @@ jint activate(jint features) {
     if ((features & TAP_PASS) != 0) {
         hookBase = base;
         glucResume = base + GLUC_ENTRY + 16;
+        glucTarget = base + GLUC_ENTRY;
         openResume = base + POPUP_OPEN + 16;
         changes[changeCount++] = {base + GLUC_ENTRY, 0xa90357fed10143ffULL, TRAMP_WORD};
         changes[changeCount++] = {base + GLUC_ENTRY + 8, 0xd53bd055a9044ff4ULL,
