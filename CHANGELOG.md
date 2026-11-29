@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.2...v1.0.3) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Candy Crush Saga:** rebuild modifiers library with the frontier fix ([ffec68f](https://github.com/ABHIJAT-DEV/Candy/commit/ffec68f354000b55924785442dab33d9fe28604e))
+
 ## [1.0.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.0.1...v1.0.2) (2026-11-29)
 
 ### 🐛 Bug Fixes
