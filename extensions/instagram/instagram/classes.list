@@ -108,7 +108,6 @@ app/morphe/extension/instagram/patches/dm/PendingReadReceipts
 app/morphe/extension/instagram/patches/dm/PendingReadReceipts$Key
 app/morphe/extension/instagram/patches/dm/SavedMessagesHook
 app/morphe/extension/instagram/patches/download/DownloadFileNameFormatter
-app/morphe/extension/instagram/patches/download/DownloadFileNameFormatter$1
 app/morphe/extension/instagram/patches/download/DownloadFileNameFormatter$Token
 app/morphe/extension/instagram/patches/download/DownloadFileNameFormatter$Values
 app/morphe/extension/instagram/patches/download/DownloadMapping
