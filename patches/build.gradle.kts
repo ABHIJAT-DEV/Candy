@@ -41,6 +41,8 @@ sourceSets {
 dependencies {
     implementation(libs.morphe.patches.library)
     implementation(libs.pngj)
+    // Used directly by the Instagram theme patches (ARSCLib table encoding).
+    compileOnly(libs.arsclib)
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.asm)
