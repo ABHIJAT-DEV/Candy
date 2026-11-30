@@ -16,8 +16,8 @@ group = "app.hxreborn"
 
 patches {
     about {
-        name = "Candy Patches"
-        description = "Candy Crush Saga patches: unlock all levels, unlimited lives, extra moves, boosters, no ads and more"
+        name = "ABHIJAT Patches"
+        description = "Patches for Instagram, Candy Crush Saga, Candy Crush Soda Saga and more, all in one bundle"
         source = "git@github.com:ABHIJAT-DEV/Candy.git"
         author = "ABHIJAT-DEV"
         contact = "https://github.com/ABHIJAT-DEV/Candy/issues"
