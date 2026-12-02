@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T07:32:00",
-  "description": "## [1.11.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.1...v1.11.2) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **googleapp:** rename self-declared provider authorities when changing package name ([a46dc85](https://github.com/ABHIJAT-DEV/Candy/commit/a46dc8574d73bdf8a3d384a9b004de2aa8aa33a7))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.2/patches-1.11.2.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.2/patches-1.11.2.mpp.asc",
-  "version": "1.11.2"
+  "created_at": "2026-12-02T08:32:57",
+  "description": "## [1.11.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.2...v1.11.3) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **googleapp:** use standard microG instead of vendor package ([8aa0e95](https://github.com/ABHIJAT-DEV/Candy/commit/8aa0e952f7909512965a4381f7a52be9a83a2252))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.3/patches-1.11.3.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.3/patches-1.11.3.mpp.asc",
+  "version": "1.11.3"
 }

@@ -1,3 +1,9 @@
+## [1.11.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.2...v1.11.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **googleapp:** use standard microG instead of vendor package ([8aa0e95](https://github.com/ABHIJAT-DEV/Candy/commit/8aa0e952f7909512965a4381f7a52be9a83a2252))
+
 ## [1.11.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.1...v1.11.2) (2026-12-02)
 
 ### 🐛 Bug Fixes

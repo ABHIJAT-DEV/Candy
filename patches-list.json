@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.2",
+  "version": "1.11.3",
   "patches": [
     {
       "name": "Add boosters",
@@ -1520,7 +1520,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Allows the app to work with the vendor GmsCore build (app.revanced.android.gms) instead of Google Play Services, so the clone uses the vendor build's accounts.",
+      "description": "Adds microG support by making the Google Play services availability checks pass, so the app works with microG instead of Google Play Services.",
       "default": true,
       "category": null,
       "compatiblePackages": [
