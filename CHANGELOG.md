@@ -1,3 +1,9 @@
+## [1.11.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.3...v1.11.4) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **googleapp:** rewrite hardcoded process names for the clone package ([4bb288c](https://github.com/ABHIJAT-DEV/Candy/commit/4bb288ca311052c329df220e11cada30f47a57bb))
+
 ## [1.11.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.2...v1.11.3) (2026-12-02)
 
 ### 🐛 Bug Fixes
