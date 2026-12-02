@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -283,6 +283,74 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the app package name so the renamed app installs separately with its own data.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.bard",
+          "name": "Gemini",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#4796E3",
+          "signatures": [
+            "997c9c5d63e84a5024f308a615c4e4a87773a52073b0e1547a4d3b8b1081efa7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.1009090390",
+              "versionCodes": {
+                "ARM64_V8A": 353,
+                "ARMEABI_V7A": 353,
+                "X86_64": 353,
+                "X86": 353
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the app package name so the renamed app installs separately with its own data.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.78.14.ve.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301841514,
+                "ARMEABI_V7A": 301841514,
+                "X86_64": 301841514,
+                "X86": 301841514
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             }
           ]
@@ -1409,6 +1477,74 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Allows the app to work with microG by making the Play services availability check always report success.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.bard",
+          "name": "Gemini",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#4796E3",
+          "signatures": [
+            "997c9c5d63e84a5024f308a615c4e4a87773a52073b0e1547a4d3b8b1081efa7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.1009090390",
+              "versionCodes": {
+                "ARM64_V8A": 353,
+                "ARMEABI_V7A": 353,
+                "X86_64": 353,
+                "X86": 353
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Allows the app to work with the vendor GmsCore build (app.revanced.android.gms) instead of Google Play Services, so the clone uses the vendor build's accounts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.78.14.ve.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301841514,
+                "ARMEABI_V7A": 301841514,
+                "X86_64": 301841514,
+                "X86": 301841514
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             }
           ]
@@ -2891,6 +3027,40 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use cloned Google app",
+      "description": "Opens the cloned Google app (com.google.android.googlequicksearchbox.modded) instead of the stock Google app, so the clone renders Gemini with the cloned Google app's account. Requires the cloned Google app to be installed.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.bard",
+          "name": "Gemini",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#4796E3",
+          "signatures": [
+            "997c9c5d63e84a5024f308a615c4e4a87773a52073b0e1547a4d3b8b1081efa7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.1009090390",
+              "versionCodes": {
+                "ARM64_V8A": 353,
+                "ARMEABI_V7A": 353,
+                "X86_64": 353,
+                "X86": 353
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

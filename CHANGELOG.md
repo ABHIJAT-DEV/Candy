@@ -1,3 +1,15 @@
+## [1.11.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.10.0...v1.11.0) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **google:** accept single merged APK for Google app target ([e8cdcbb](https://github.com/ABHIJAT-DEV/Candy/commit/e8cdcbb34ec40b1a00be906cd24baf1dea32fb86))
+
+### ✨ New Features
+
+* **gemini:** add GmsCore support and Change package name patches ([ff89021](https://github.com/ABHIJAT-DEV/Candy/commit/ff890212cad72f1652a6ec8d228218bbe9e2ac66))
+* **gemini:** add Use cloned Google app patch ([82eb1f1](https://github.com/ABHIJAT-DEV/Candy/commit/82eb1f1b76fe222e415254f802dec3ecc292dc4b))
+* **googleapp:** add GmsCore support and Change package name patches ([d260db3](https://github.com/ABHIJAT-DEV/Candy/commit/d260db3a06bacd310a32fd369bbd2724e6bcebca))
+
 ## [1.10.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.9.0...v1.10.0) (2026-11-30)
 
 ### 🐛 Bug Fixes
