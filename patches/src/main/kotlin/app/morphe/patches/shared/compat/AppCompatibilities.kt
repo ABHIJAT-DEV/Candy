@@ -33,4 +33,15 @@ internal object AppCompatibilities {
         ),
         targets = listOf(AppTarget(version = "1.331.3", versionCode = 13310030, minSdk = 24)),
     )
+
+    val GEMINI = Compatibility(
+        name = "Gemini",
+        packageName = "com.google.android.apps.bard",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x4796E3,
+        signatures = setOf(
+            "997c9c5d63e84a5024f308a615c4e4a87773a52073b0e1547a4d3b8b1081efa7",
+        ),
+        targets = listOf(AppTarget(version = "1.0.1009090390", versionCode = 353, minSdk = 32)),
+    )
 }
