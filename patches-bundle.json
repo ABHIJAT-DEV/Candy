@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T07:25:25",
-  "description": "## [1.11.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.0...v1.11.1) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **googleapp:** rename self-declared permissions when changing package name ([fac1ee4](https://github.com/ABHIJAT-DEV/Candy/commit/fac1ee45d29b603facf938e6af726789fc114981))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.1/patches-1.11.1.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.1/patches-1.11.1.mpp.asc",
-  "version": "1.11.1"
+  "created_at": "2026-12-02T07:32:00",
+  "description": "## [1.11.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.1...v1.11.2) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **googleapp:** rename self-declared provider authorities when changing package name ([a46dc85](https://github.com/ABHIJAT-DEV/Candy/commit/a46dc8574d73bdf8a3d384a9b004de2aa8aa33a7))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.2/patches-1.11.2.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.11.2/patches-1.11.2.mpp.asc",
+  "version": "1.11.2"
 }

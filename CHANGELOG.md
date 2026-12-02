@@ -1,3 +1,9 @@
+## [1.11.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.1...v1.11.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **googleapp:** rename self-declared provider authorities when changing package name ([a46dc85](https://github.com/ABHIJAT-DEV/Candy/commit/a46dc8574d73bdf8a3d384a9b004de2aa8aa33a7))
+
 ## [1.11.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.0...v1.11.1) (2026-12-02)
 
 ### 🐛 Bug Fixes
