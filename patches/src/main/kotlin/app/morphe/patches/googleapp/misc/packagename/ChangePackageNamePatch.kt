@@ -67,6 +67,50 @@ val changePackageNamePatch = patch(
                 }
             }
 
+            // Provider authorities have the same problem: an authority is
+            // a system-wide unique name, and Android refuses the install
+            // when another package (the stock app) already owns it. Most
+            // authorities start with the app package and are renamed by
+            // the package pass below, but some are not package-prefixed
+            // (for example the com.google.android.apps.gsa.* provider
+            // names), so collect every authority declared in an
+            // android:authorities attribute (the value may be a
+            // ';'-separated list) and rename each one explicitly, with
+            // the same transform as the declared permissions.
+            val declaredAuthorities = mutableListOf<String>()
+            fun collectAuthorities(node: Node) {
+                if (node is Element) {
+                    val elementAttributes = node.attributes
+                    for (i in 0 until elementAttributes.length) {
+                        val attr = elementAttributes.item(i)
+                        if (attr.nodeName.substringAfter(':') == "authorities") {
+                            attr.nodeValue?.split(';')?.forEach { authority ->
+                                val trimmed = authority.trim()
+                                if (trimmed.isNotEmpty() && trimmed !in declaredAuthorities) {
+                                    declaredAuthorities += trimmed
+                                }
+                            }
+                        }
+                    }
+                }
+                val children = node.childNodes
+                for (i in 0 until children.length) {
+                    collectAuthorities(children.item(i))
+                }
+            }
+            collectAuthorities(manifest)
+            // Longest first, so an authority that is a prefix of another
+            // cannot rewrite the longer one's head before its own turn.
+            val authorityRenames = declaredAuthorities
+                .sortedByDescending { it.length }
+                .associateWith { authority ->
+                    if (authority.startsWith(oldPackageName)) {
+                        TARGET_PACKAGE_NAME + authority.removePrefix(oldPackageName)
+                    } else {
+                        "$authority.modded"
+                    }
+                }
+
             val flagPackage = "$oldPackageName.device"
             val classAttributes = setOf("name", "targetActivity", "backupAgent", "manageSpaceActivity")
             val classTags = setOf("application", "activity", "activity-alias", "service", "receiver", "provider", "instrumentation")
@@ -96,6 +140,11 @@ val changePackageNamePatch = patch(
 
                         var newValue = value
                         for ((original, renamed) in permissionRenames) {
+                            if (newValue.contains(original)) {
+                                newValue = newValue.replace(original, renamed)
+                            }
+                        }
+                        for ((original, renamed) in authorityRenames) {
                             if (newValue.contains(original)) {
                                 newValue = newValue.replace(original, renamed)
                             }
