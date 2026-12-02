@@ -4,9 +4,21 @@
  */
 package app.morphe.patches.googleapp.misc.packagename
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
@@ -29,9 +41,11 @@ val changePackageNamePatch = patch(
     compatibleWith(AppCompatibilities.GOOGLE_APP)
 
     execute {
+        var originalPackageName = ""
         document("AndroidManifest.xml").use { document ->
             val manifest = document.documentElement
             val oldPackageName = manifest.getAttribute("package")
+            originalPackageName = oldPackageName
             if (oldPackageName.isEmpty() || oldPackageName == TARGET_PACKAGE_NAME) return@use
 
             manifest.setAttribute("package", TARGET_PACKAGE_NAME)
@@ -167,6 +181,42 @@ val changePackageNamePatch = patch(
             }
 
             rewriteNode(manifest)
+        }
+
+        // The manifest rename is not enough on its own: the app also
+        // hardcodes its process names in the dex code as
+        // "<package>:<process>" string constants and picks its Dagger root
+        // component by exact-matching the current process name against
+        // them (the Velvet component is built only for the ":googleapp"
+        // and ":ar_runtime_loader" processes; every other name falls back
+        // to the Assistant-family component). In the clone every process
+        // runs as "<target package>:<process>", the match fails, and the
+        // app builds the wrong component, so activities die with
+        // "Missing entry point" cast failures. Rewrite every dex string
+        // constant that starts with "<old package>:" to the target
+        // package, keeping the process suffix after the colon unchanged.
+        // The bare package name without the colon is deliberately not
+        // rewritten here.
+        if (originalPackageName.isNotEmpty() && originalPackageName != TARGET_PACKAGE_NAME) {
+            val processNamePrefix = "$originalPackageName:"
+            Fingerprint(
+                filters = listOf(string(processNamePrefix, StringComparisonType.STARTS_WITH))
+            ).matchAllMethodIndicesForEach(requireMatches = false) { index ->
+                val instruction = getInstruction(index)
+                val foundString = instruction.getReference<StringReference>()!!.string
+                if (foundString.startsWith(processNamePrefix)) {
+                    replaceInstruction(
+                        index,
+                        BuilderInstruction21c(
+                            Opcode.CONST_STRING,
+                            (instruction as OneRegisterInstruction).registerA,
+                            ImmutableStringReference(
+                                TARGET_PACKAGE_NAME + foundString.removePrefix(originalPackageName)
+                            )
+                        )
+                    )
+                }
+            }
         }
     }
 }
