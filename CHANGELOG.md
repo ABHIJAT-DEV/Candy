@@ -4,6 +4,12 @@
 
 * **googleapp:** rename self-declared permissions when changing package name ([fac1ee4](https://github.com/ABHIJAT-DEV/Candy/commit/fac1ee45d29b603facf938e6af726789fc114981))
 
+## [1.11.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.0...v1.11.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **googleapp:** rename self-declared permissions when changing package name ([fac1ee4](https://github.com/ABHIJAT-DEV/Candy/commit/fac1ee45d29b603facf938e6af726789fc114981))
+
 ## [1.11.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.10.0...v1.11.0) (2026-12-02)
 
 ### 🐛 Bug Fixes
