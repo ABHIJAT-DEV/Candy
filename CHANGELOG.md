@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.4...v1.12.0) (2026-12-02)
+
+### ✨ New Features
+
+* remove Gemini and Google app patches ([5c5b478](https://github.com/ABHIJAT-DEV/Candy/commit/5c5b47873c92b53dcd2fe6875493bd5c489ab47c))
+
 ## [1.11.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.3...v1.11.4) (2026-12-02)
 
 ### 🐛 Bug Fixes
