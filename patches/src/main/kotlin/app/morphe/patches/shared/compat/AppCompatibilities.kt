@@ -48,7 +48,7 @@ internal object AppCompatibilities {
     val GOOGLE_APP = Compatibility(
         name = "Google",
         packageName = "com.google.android.googlequicksearchbox",
-        apkFileType = ApkFileType.APKS_REQUIRED,
+        apkFileType = ApkFileType.APK,
         appIconColor = 0x4285F4,
         signatures = setOf(
             "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83",
