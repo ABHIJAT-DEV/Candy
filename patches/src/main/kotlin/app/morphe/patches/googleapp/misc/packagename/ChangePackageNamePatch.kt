@@ -36,6 +36,37 @@ val changePackageNamePatch = patch(
 
             manifest.setAttribute("package", TARGET_PACKAGE_NAME)
 
+            // Every permission this app declares itself must be renamed
+            // too: Android refuses the install when another app (the stock
+            // app) already defines the same permission name under a
+            // different signature. Most declared names start with the app
+            // package and are renamed by the package pass below, but some
+            // are not package-prefixed (for example the
+            // com.google.android.apps.now.* names), so collect every name
+            // declared in a <permission> tag and rename each one
+            // explicitly. Permissions the app only uses but does not
+            // declare belong to other apps and are left untouched.
+            val declaredPermissionNames = mutableListOf<String>()
+            val permissionTags = document.getElementsByTagName("permission")
+            for (i in 0 until permissionTags.length) {
+                val element = permissionTags.item(i) as? Element ?: continue
+                val permissionAttributes = element.attributes
+                for (j in 0 until permissionAttributes.length) {
+                    val attr = permissionAttributes.item(j)
+                    if (attr.nodeName.substringAfter(':') == "name") {
+                        attr.nodeValue?.let { declaredPermissionNames += it }
+                        break
+                    }
+                }
+            }
+            val permissionRenames = declaredPermissionNames.associateWith { name ->
+                if (name.startsWith(oldPackageName)) {
+                    TARGET_PACKAGE_NAME + name.removePrefix(oldPackageName)
+                } else {
+                    "$name.modded"
+                }
+            }
+
             val flagPackage = "$oldPackageName.device"
             val classAttributes = setOf("name", "targetActivity", "backupAgent", "manageSpaceActivity")
             val classTags = setOf("application", "activity", "activity-alias", "service", "receiver", "provider", "instrumentation")
@@ -63,11 +94,20 @@ val changePackageNamePatch = patch(
                             continue
                         }
 
-                        if (value.contains(oldPackageName)) {
-                            attr.nodeValue = value
+                        var newValue = value
+                        for ((original, renamed) in permissionRenames) {
+                            if (newValue.contains(original)) {
+                                newValue = newValue.replace(original, renamed)
+                            }
+                        }
+                        if (newValue.contains(oldPackageName)) {
+                            newValue = newValue
                                 .replace(flagPackage, FLAG_PACKAGE_PLACEHOLDER)
                                 .replace(oldPackageName, TARGET_PACKAGE_NAME)
                                 .replace(FLAG_PACKAGE_PLACEHOLDER, flagPackage)
+                        }
+                        if (newValue != value) {
+                            attr.nodeValue = newValue
                         }
                     }
                 }
