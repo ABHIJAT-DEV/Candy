@@ -44,4 +44,15 @@ internal object AppCompatibilities {
         ),
         targets = listOf(AppTarget(version = "1.0.1009090390", versionCode = 353, minSdk = 32)),
     )
+
+    val GOOGLE_APP = Compatibility(
+        name = "Google",
+        packageName = "com.google.android.googlequicksearchbox",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x4285F4,
+        signatures = setOf(
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83",
+        ),
+        targets = listOf(AppTarget(version = "17.78.14.ve.arm64", versionCode = 301841514, minSdk = 30)),
+    )
 }
