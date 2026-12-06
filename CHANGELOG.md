@@ -1,3 +1,9 @@
+## [1.13.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.13.0...v1.13.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **bongcal:** Remove Bengali Calendar patches ([f7a970b](https://github.com/ABHIJAT-DEV/Candy/commit/f7a970b7c02283d7350a63c888b30c811c3663aa))
+
 ## [1.13.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.12.0...v1.13.0) (2026-12-06)
 
 ### ✨ New Features
