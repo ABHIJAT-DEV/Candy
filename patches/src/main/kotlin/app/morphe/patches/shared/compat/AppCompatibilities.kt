@@ -23,6 +23,17 @@ internal object AppCompatibilities {
         targets = listOf(AppTarget(version = "1.340.0.1", versionCode = 13400010, minSdk = 24)),
     )
 
+    val BENGALI_CALENDAR = Compatibility(
+        name = "Bengali Calendar (India)",
+        packageName = "com.appside.bongcal",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xE84440,
+        signatures = setOf(
+            "d06b27d0bbcec5f0a462796ae16688880cc5740ca33abc9a96f4aaaf107f2cad",
+        ),
+        targets = listOf(AppTarget(version = "4.0.05e", versionCode = 400000515, minSdk = 32)),
+    )
+
     val CANDY_CRUSH_SODA_SAGA = Compatibility(
         name = "Candy Crush Soda Saga",
         packageName = "com.king.candycrushsodasaga",
