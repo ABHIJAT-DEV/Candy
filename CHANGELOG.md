@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.12.0...v1.13.0) (2026-12-06)
+
+### ✨ New Features
+
+* **bongcal:** Add Bengali Calendar premium unlock and remove ads patches ([e4018f7](https://github.com/ABHIJAT-DEV/Candy/commit/e4018f7d8c5a82436703b1e0cb130ab6c844f302))
+
 ## [1.12.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.11.4...v1.12.0) (2026-12-02)
 
 ### ✨ New Features

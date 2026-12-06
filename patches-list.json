@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -2231,6 +2231,40 @@
       "options": []
     },
     {
+      "name": "Premium unlock",
+      "description": "Unlocks premium: enables premium features and content, and stops ads like a paid subscription.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.appside.bongcal",
+          "name": "Bengali Calendar (India)",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#E84440",
+          "signatures": [
+            "d06b27d0bbcec5f0a462796ae16688880cc5740ca33abc9a96f4aaaf107f2cad"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.05e",
+              "versionCodes": {
+                "ARM64_V8A": 400000515,
+                "ARMEABI_V7A": 400000515,
+                "X86_64": 400000515,
+                "X86": 400000515
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Recommended flags",
       "description": "Developer flags suggested by the community",
       "default": true,
@@ -2311,6 +2345,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Stops app-open ads from loading or showing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.appside.bongcal",
+          "name": "Bengali Calendar (India)",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#E84440",
+          "signatures": [
+            "d06b27d0bbcec5f0a462796ae16688880cc5740ca33abc9a96f4aaaf107f2cad"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.05e",
+              "versionCodes": {
+                "ARM64_V8A": 400000515,
+                "ARMEABI_V7A": 400000515,
+                "X86_64": 400000515,
+                "X86": 400000515
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
