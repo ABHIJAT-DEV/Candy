@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T14:01:18",
-  "description": "## [1.14.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.4...v1.14.5) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **yourwidget:** fix microG Binder/auth routing and DeviceSpoof hook ([cd5e2a2](https://github.com/ABHIJAT-DEV/Candy/commit/cd5e2a2975a9339598175ad7b3de7607699c10d9))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.5/patches-1.14.5.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.5/patches-1.14.5.mpp.asc",
-  "version": "1.14.5"
+  "created_at": "2026-12-15T14:10:41",
+  "description": "## [1.14.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.5...v1.14.6) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **yourwidget:** use real Create My Widget SHA-1 and route FacsCache service to microG ([e1ecc17](https://github.com/ABHIJAT-DEV/Candy/commit/e1ecc17018e3d7010115fef126df3b983957e1ab))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.6/patches-1.14.6.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.6/patches-1.14.6.mpp.asc",
+  "version": "1.14.6"
 }

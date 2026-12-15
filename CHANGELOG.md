@@ -1,3 +1,9 @@
+## [1.14.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.5...v1.14.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** use real Create My Widget SHA-1 and route FacsCache service to microG ([e1ecc17](https://github.com/ABHIJAT-DEV/Candy/commit/e1ecc17018e3d7010115fef126df3b983957e1ab))
+
 ## [1.14.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.4...v1.14.5) (2026-12-15)
 
 ### 🐛 Bug Fixes
