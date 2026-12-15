@@ -1,3 +1,9 @@
+## [1.15.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.4...v1.15.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** serialize ComponentVisibilityOperation (op 211) and resolve BackgroundModifierOperation colorId to RGBA ([6e156ba](https://github.com/ABHIJAT-DEV/Candy/commit/6e156baa4a1a016b440a06cc737f81dc09bac478))
+
 ## [1.15.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.3...v1.15.4) (2026-12-15)
 
 ### 🐛 Bug Fixes
