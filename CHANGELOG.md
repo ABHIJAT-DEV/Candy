@@ -1,3 +1,9 @@
+## [1.15.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.2...v1.15.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** inject v7 ID_FONT_SIZE [33], resolve CoreText colors, and initialize theme colors for Android 16 ([2159983](https://github.com/ABHIJAT-DEV/Candy/commit/21599839345d4d30fe7eba03d4ac2e4644d70206))
+
 ## [1.15.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.1...v1.15.2) (2026-12-15)
 
 ### 🐛 Bug Fixes
