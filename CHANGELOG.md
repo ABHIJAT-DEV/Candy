@@ -1,3 +1,9 @@
+## [1.15.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.6...v1.15.7) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** inline FloatExpression values into IntegerExpression so ComponentVisibilityOperation works on Android 16 ([f447c69](https://github.com/ABHIJAT-DEV/Candy/commit/f447c6938205ebe63d554d67f3ead4298227d8da))
+
 ## [1.15.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.5...v1.15.6) (2026-12-15)
 
 ### 🐛 Bug Fixes
