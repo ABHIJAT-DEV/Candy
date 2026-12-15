@@ -1,3 +1,9 @@
+## [1.14.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.0...v1.14.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** neutralise API 37 CalledFromWrongThreadListener registration crashing on Android 16 ([7347601](https://github.com/ABHIJAT-DEV/Candy/commit/73476010c055a901b88fcb0f575e1230757a035e))
+
 ## [1.14.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.13.1...v1.14.0) (2026-12-15)
 
 ### ✨ New Features

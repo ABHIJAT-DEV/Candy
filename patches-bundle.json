@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T13:11:03",
-  "description": "## [1.14.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.13.1...v1.14.0) (2026-12-15)\n\n### ✨ New Features\n\n* **yourwidget:** Create My Widget patches - Android 16 support, device spoofing, standalone app, microG support ([b95c88b](https://github.com/ABHIJAT-DEV/Candy/commit/b95c88b6d6c189e459e074a395c1951b5d01cf8e))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.0/patches-1.14.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.0/patches-1.14.0.mpp.asc",
-  "version": "1.14.0"
+  "created_at": "2026-12-15T13:18:40",
+  "description": "## [1.14.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.0...v1.14.1) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **yourwidget:** neutralise API 37 CalledFromWrongThreadListener registration crashing on Android 16 ([7347601](https://github.com/ABHIJAT-DEV/Candy/commit/73476010c055a901b88fcb0f575e1230757a035e))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.1/patches-1.14.1.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.1/patches-1.14.1.mpp.asc",
+  "version": "1.14.1"
 }
