@@ -1,3 +1,9 @@
+## [1.14.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.13.1...v1.14.0) (2026-12-15)
+
+### ✨ New Features
+
+* **yourwidget:** Create My Widget patches - Android 16 support, device spoofing, standalone app, microG support ([b95c88b](https://github.com/ABHIJAT-DEV/Candy/commit/b95c88b6d6c189e459e074a395c1951b5d01cf8e))
+
 ## [1.13.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.13.0...v1.13.1) (2026-12-06)
 
 ### 🐛 Bug Fixes

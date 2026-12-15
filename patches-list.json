@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -139,6 +139,35 @@
               "version": "452.1.0.53.64",
               "versionCodes": {
                 "ARM64_V8A": 385811006
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Android 16 support",
+      "description": "Lowers the minimum Android version from 17 (API 37) to 16 (API 36) and makes the Gemini Intelligence system feature optional, so the app installs on Android 16 phones. Runtime calls into API 37-only framework methods, if any, can still crash; this only clears the install gate.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.yourwidget",
+          "name": "Create My Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.78.1032634424.8-release",
+              "versionCodes": {
+                "ARM64_V8A": 286046
               },
               "isExperimental": false,
               "minSdk": null,
@@ -629,6 +658,35 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Device spoofing",
+      "description": "Reports a Pixel 10 Pro XL identity to Create My Widget and bypasses the Gemini Intelligence system-feature check that finishes the app on non-Pixel phones. Server-side eligibility on llmwidgets.googleapis.com can still reject the device or account.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.yourwidget",
+          "name": "Create My Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.78.1032634424.8-release",
+              "versionCodes": {
+                "ARM64_V8A": 286046
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Disable Play Store updates",
@@ -2645,6 +2703,35 @@
       "options": []
     },
     {
+      "name": "Standalone app",
+      "description": "Adds a home-screen launcher entry for the widget creator, so it opens directly without Pixel Launcher's widget picker. Generating and previewing works standalone; placing the finished widget still goes through your launcher's widget host.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.yourwidget",
+          "name": "Create My Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.78.1032634424.8-release",
+              "versionCodes": {
+                "ARM64_V8A": 286046
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Tap to pass level",
       "description": "Tap any level on the map and it counts as passed, without playing it.",
       "default": true,
@@ -3013,6 +3100,45 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "microG support",
+      "description": "Routes Google Play Services calls to microG/GmsCore instead of the real Play Services, for phones without Google services. Leave this off if your phone already has Play Services: the real one is more likely to pass Google's account and attestation checks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.yourwidget",
+          "name": "Create My Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.78.1032634424.8-release",
+              "versionCodes": {
+                "ARM64_V8A": 286046
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsPackage",
+          "title": "microG package name",
+          "description": "Package name of the installed microG/GmsCore app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced.android.gms",
+          "values": null
+        }
+      ]
     }
   ]
 }
