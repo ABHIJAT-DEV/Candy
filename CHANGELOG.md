@@ -1,3 +1,9 @@
+## [1.14.9](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.8...v1.14.9) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** wrap RemoteViews.apply in DeviceSpoof.applyAndLog for diagnostics ([854f914](https://github.com/ABHIJAT-DEV/Candy/commit/854f914d5cd4a26a0d8811374cead69afcfa145c))
+
 ## [1.14.8](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.7...v1.14.8) (2026-12-15)
 
 ### 🐛 Bug Fixes
