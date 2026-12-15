@@ -1,3 +1,9 @@
+## [1.15.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.3...v1.15.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** inline v7 ID_FONT_SIZE/ID_DENSITY in FloatExpression and pass concrete font sizes to TextLayout ([e747204](https://github.com/ABHIJAT-DEV/Candy/commit/e7472048a0913450aee15c394883140e16bda7f3))
+
 ## [1.15.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.2...v1.15.3) (2026-12-15)
 
 ### 🐛 Bug Fixes
