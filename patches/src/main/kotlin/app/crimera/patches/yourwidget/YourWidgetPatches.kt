@@ -151,6 +151,22 @@ val android16SupportPatch =
                     }
                 }
 
+
+                // As a Pixel system app it could see Play Services without
+                // declaring it. As a sideloaded app, package visibility
+                // hides com.google.android.gms and every GMS call fails
+                // with SERVICE_MISSING.
+                val queries = manifest.getElementsByTagName("queries").item(0) as Element
+                listOf(
+                    "com.google.android.gms",
+                    "com.android.vending",
+                    "com.google.android.gsf",
+                ).forEach { packageName ->
+                    val element = document.createElement("package")
+                    element.setAttribute("android:name", packageName)
+                    queries.appendChild(element)
+                }
+
                 manifest.getElementsByTagName("uses-feature").asSequence().forEach { element ->
                     (element as Element).apply {
                         if (getAttribute("android:name") == GEMINI_FEATURE) {
