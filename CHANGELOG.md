@@ -1,3 +1,9 @@
+## [1.15.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.5...v1.15.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** skip crashing ScrollModifierOperation on Android 16 and log full widget op tree + IntegerExpression diagnostics ([823865d](https://github.com/ABHIJAT-DEV/Candy/commit/823865d79550fd4a0052cb4cd9fc4586a39b96ea))
+
 ## [1.15.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.4...v1.15.5) (2026-12-15)
 
 ### 🐛 Bug Fixes
