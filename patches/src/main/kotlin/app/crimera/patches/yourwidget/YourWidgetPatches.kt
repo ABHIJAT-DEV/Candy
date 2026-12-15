@@ -295,6 +295,13 @@ val microGSupportPatch =
                             }
                         }
                     }
+
+                // Package visibility: without this the microG package is
+                // invisible to the app and GMS calls fail SERVICE_MISSING.
+                val queries = manifest.getElementsByTagName("queries").item(0) as Element
+                val packageElement = document.createElement("package")
+                packageElement.setAttribute("android:name", target)
+                queries.appendChild(packageElement)
             }
         }
     }
