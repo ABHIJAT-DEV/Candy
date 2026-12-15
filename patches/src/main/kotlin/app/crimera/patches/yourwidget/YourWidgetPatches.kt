@@ -28,6 +28,7 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi.ARM64_V8A
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -139,6 +140,44 @@ val android16SupportPatch =
                         mutableClassDefBy(reference.type).interfaces.remove(missingListener)
                     }
                 }
+            }
+
+            // API 37 / hidden AccessibilityNodeInfo APIs blocked on Android 16:
+            // ACTION_SET_EXTENDED_SELECTION throws NoSuchFieldError in
+            // AccessibilityActionCompat.<clinit> and setExtraRenderingInfo is denied.
+            val accessibilityActionType =
+                "Landroid/view/accessibility/AccessibilityNodeInfo\$AccessibilityAction;"
+            Fingerprint(
+                filters =
+                    listOf(
+                        fieldAccess(
+                            definingClass = accessibilityActionType,
+                            type = accessibilityActionType,
+                            opcode = Opcode.SGET_OBJECT,
+                        ),
+                    ),
+            ).matchAllMethodIndicesForEach(requireMatches = false) { index ->
+                val instruction = getInstruction(index)
+                val reference = instruction.getReference<FieldReference>()
+                if (reference?.name == "ACTION_SET_EXTENDED_SELECTION") {
+                    val reg = (instruction as OneRegisterInstruction).registerA
+                    replaceInstruction(
+                        index,
+                        if (reg < 16) "const/4 v$reg, 0x0" else "const/16 v$reg, 0x0",
+                    )
+                }
+            }
+
+            Fingerprint(
+                filters =
+                    listOf(
+                        methodCall(
+                            definingClass = "Landroid/view/accessibility/AccessibilityNodeInfo;",
+                            name = "setExtraRenderingInfo",
+                        ),
+                    ),
+            ).matchAllMethodIndicesForEach(requireMatches = false) { index ->
+                replaceInstruction(index, "nop")
             }
 
             document("AndroidManifest.xml").use { document ->
