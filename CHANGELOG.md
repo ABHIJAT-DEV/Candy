@@ -1,3 +1,9 @@
+## [1.14.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.3...v1.14.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** bypass GMS signature verification in microG support ([96e6bf9](https://github.com/ABHIJAT-DEV/Candy/commit/96e6bf9d12ef6b13d85907db61299896417d8c09))
+
 ## [1.14.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.2...v1.14.3) (2026-12-15)
 
 ### 🐛 Bug Fixes
