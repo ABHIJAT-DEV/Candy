@@ -271,6 +271,24 @@ val microGSupportPatch =
             val target = gmsPackage!!
             val original = "com.google.android.gms"
 
+
+            // The bundled GMS client verifies Play Services' signing
+            // certificate and reports SERVICE_INVALID against microG's
+            // certificate. Report success instead; microG is present.
+            Fingerprint(
+                returnType = "I",
+                strings =
+                    listOf(
+                        " requires Google Play services, but their signature is invalid.",
+                    ),
+            ).method.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x0
+                    return v0
+                """.trimIndent(),
+            )
+
             // Bytecode string references: service actions, provider
             // authorities and package lookups.
             transformStringReferences(listOf(string(original, StringComparisonType.CONTAINS))) { value ->
