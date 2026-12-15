@@ -51,6 +51,10 @@ public final class DeviceSpoof {
         }
     }
 
+    public static void logPreviewError(Throwable t) {
+        Log.e("YourWidgetPreview", "RemoteViews.apply failed", t);
+    }
+
     private static void set(String field, String value) throws Exception {
         Field f = Build.class.getDeclaredField(field);
         f.setAccessible(true);

@@ -247,6 +247,51 @@ val deviceSpoofingPatch =
                     return v0
                 """.trimIndent(),
             )
+
+            // Log the swallowed Throwable in gow case 14 when
+            // RemoteViews(DrawInstructions).apply(context, null) fails so
+            // Android 16 rendering failures are visible in logcat.
+            val previewApplyFingerprint =
+                Fingerprint(
+                    filters =
+                        listOf(
+                            methodCall(
+                                definingClass =
+                                    "Landroid/widget/RemoteViews\$DrawInstructions\$Builder;",
+                                name = "build",
+                            ),
+                            methodCall(
+                                definingClass = "Landroid/widget/RemoteViews;",
+                                name = "apply",
+                            ),
+                        ),
+                )
+            previewApplyFingerprint.methodOrNull?.apply {
+                val applyIndex =
+                    indexOfFirstInstructionOrThrow {
+                        val ref = (this as? ReferenceInstruction)?.reference as? MethodReference
+                        ref?.definingClass == "Landroid/widget/RemoteViews;" && ref.name == "apply"
+                    }
+                val moveExIndex =
+                    (applyIndex + 1 until instructions.size).firstOrNull { idx ->
+                        getInstruction(idx).opcode == Opcode.MOVE_EXCEPTION
+                    }
+                if (moveExIndex != null) {
+                    val exReg = (getInstruction(moveExIndex) as OneRegisterInstruction).registerA
+                    val invoke =
+                        if (exReg < 16) {
+                            "invoke-static {v$exReg}, "
+                        } else {
+                            "invoke-static/range {v$exReg .. v$exReg}, "
+                        }
+                    addInstruction(
+                        moveExIndex + 1,
+                        invoke +
+                            "Lapp/morphe/extension/yourwidget/DeviceSpoof;" +
+                            "->logPreviewError(Ljava/lang/Throwable;)V",
+                    )
+                }
+            }
         }
     }
 
