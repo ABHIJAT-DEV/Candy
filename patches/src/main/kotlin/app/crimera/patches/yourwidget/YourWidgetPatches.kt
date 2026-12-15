@@ -294,6 +294,42 @@ val deviceSpoofingPatch =
                     )
                 }
             }
+
+            // Downgrade RemoteCompose v7 DrawInstructions byte buffers to v6
+            // before every RemoteViews.DrawInstructions.Builder(List) call so
+            // both in-app previews and home-screen widgets inflate on Android 16.
+            Fingerprint(
+                filters =
+                    listOf(
+                        methodCall(
+                            definingClass =
+                                "Landroid/widget/RemoteViews\$DrawInstructions\$Builder;",
+                            name = "<init>",
+                            parameters = listOf("Ljava/util/List;"),
+                        ),
+                    ),
+            ).matchAllMethodIndicesForEach(requireMatches = false) { index ->
+                val inst = getInstruction(index)
+                val listReg =
+                    when (inst) {
+                        is FiveRegisterInstruction -> inst.registerD
+                        is RegisterRangeInstruction -> inst.startRegister + 1
+                        else -> return@matchAllMethodIndicesForEach
+                    }
+                val invoke =
+                    if (listReg < 16) {
+                        "invoke-static {v$listReg}, "
+                    } else {
+                        "invoke-static/range {v$listReg .. v$listReg}, "
+                    }
+                addInstructions(
+                    index,
+                    """
+                        ${invoke}Lapp/morphe/extension/yourwidget/DeviceSpoof;->downgradeDrawInstructions(Ljava/util/List;)Ljava/util/List;
+                        move-result-object v$listReg
+                    """.trimIndent(),
+                )
+            }
         }
     }
 
