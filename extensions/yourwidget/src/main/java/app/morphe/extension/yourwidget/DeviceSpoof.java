@@ -106,6 +106,8 @@ public final class DeviceSpoof {
             Class<?> bznClass = Class.forName("bzn", false, cl);
             Class<?> bzoClass = Class.forName("bzo", false, cl);
             Class<?> buoClass = Class.forName("buo", false, cl);
+            Class<?> buiClass = Class.forName("bui", false, cl);
+            Class<?> bxxClass = Class.forName("bxx", false, cl);
             Class<?> bxlClass = Class.forName("bxl", false, cl);
             Class<?> bxtClass = Class.forName("bxt", false, cl);
 
@@ -192,9 +194,63 @@ public final class DeviceSpoof {
 
             DisplayMetrics dm = Resources.getSystem().getDisplayMetrics();
             float fontSizeVar33 = 14.0f * dm.scaledDensity;
+            float densityVar27 = dm.density;
+
+            // Pre-pass 2: evaluate FloatConstant and FloatExpression values so
+            // CoreText->TextLayout receives concrete pixel font sizes and weights
+            // (Android 16 v6 TextLayout does not resolve NaN expression IDs).
+            Map<Integer, Float> floatMap = new HashMap<>();
+            floatMap.put(27, densityVar27);
+            floatMap.put(33, fontSizeVar33);
+            for (Object op : ops) {
+                if (buoClass.isInstance(op)) {
+                    floatMap.put(5, (float) getIntField(op, "d"));
+                    floatMap.put(6, (float) getIntField(op, "e"));
+                    break;
+                }
+            }
+            for (Object op : ops) {
+                if (op == null) {
+                    continue;
+                }
+                String s = op.toString();
+                if (s.startsWith("FloatConstant[")) {
+                    int close = s.indexOf(']');
+                    int eq = s.indexOf('=');
+                    if (close > 14 && eq > close) {
+                        try {
+                            int id = Integer.parseInt(s.substring(14, close));
+                            float val = Float.parseFloat(s.substring(eq + 1).trim());
+                            floatMap.put(id, val);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                } else if (s.startsWith("FloatExpression[")) {
+                    int close = s.indexOf(']');
+                    int openP = s.indexOf('(', close);
+                    int closeP = s.lastIndexOf(')');
+                    if (close > 16 && openP > close && closeP > openP) {
+                        try {
+                            int id = Integer.parseInt(s.substring(16, close));
+                            Float val = evalRpn(s.substring(openP + 1, closeP), floatMap);
+                            if (val != null && !Float.isNaN(val) && !Float.isInfinite(val)) {
+                                floatMap.put(id, val);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            }
+
+            boolean logDiag = !dumpedFirstWidget;
+            if (logDiag) {
+                dumpedFirstWidget = true;
+            }
 
             int convertedCoreText = 0;
+            int patchedExprVars = 0;
             int skippedV7 = 0;
+            boolean loggedBxx = false;
 
             for (Object op : ops) {
                 if (op == null) {
@@ -209,12 +265,6 @@ public final class DeviceSpoof {
                             6,
                             new short[]{5, 6},
                             new Object[]{width, height});
-                    // Inject v7 system variable [33] (ID_FONT_SIZE = 14 * scaledDensity)
-                    // as a FloatConstant (opcode 80) so v7 font-size and responsive
-                    // visibility expressions evaluate accurately on Android 16 (v6).
-                    writeOpByte.invoke(outWire, 80);
-                    writeInt.invoke(outWire, 33);
-                    writeFloat.invoke(outWire, fontSizeVar33);
                     // Initialize resolved theme color IDs at top-level as ColorConstant
                     // (opcode 138) so background/component colors never default to 0.
                     for (Map.Entry<Integer, Integer> entry : themeColors.entrySet()) {
@@ -235,15 +285,35 @@ public final class DeviceSpoof {
                         }
                     }
                     float fontSize = getFloatField(op, "F");
+                    float minFs = getFloatField(op, "G");
+                    if (Float.isNaN(fontSize)) {
+                        int fsId = Float.floatToRawIntBits(fontSize) & 0x3FFFFF;
+                        Float resolvedFs = floatMap.get(fsId);
+                        if (resolvedFs != null && resolvedFs > 0.0f) {
+                            fontSize = resolvedFs;
+                        } else if (minFs > 0.0f) {
+                            fontSize = minFs;
+                        } else {
+                            fontSize = 14.0f * dm.scaledDensity;
+                        }
+                    }
                     int fontStyle = getIntField(op, "I");
                     float fontWeight = getFloatField(op, "J");
                     if (Float.isNaN(fontWeight)) {
-                        fontWeight = 500.0f;
+                        int fwId = Float.floatToRawIntBits(fontWeight) & 0x3FFFFF;
+                        Float resolvedFw = floatMap.get(fwId);
+                        fontWeight = (resolvedFw != null && resolvedFw > 0.0f)
+                                ? resolvedFw : 500.0f;
                     }
                     int fontFamily = getIntField(op, "K");
                     int textAlign = getIntField(op, "L");
                     int overflow = getIntField(op, "M");
                     int maxLines = getIntField(op, "N");
+                    if (logDiag && convertedCoreText < 6) {
+                        Log.i("YourWidgetDiag", "CoreText[" + convertedCoreText
+                                + "] textId=" + textId + " color=0x" + Integer.toHexString(color)
+                                + " fs=" + fontSize + " fw=" + fontWeight);
+                    }
                     textLayoutWrite.invoke(
                             null,
                             outWire,
@@ -260,6 +330,13 @@ public final class DeviceSpoof {
                             maxLines);
                     convertedCoreText++;
                 } else {
+                    if (buiClass.isInstance(op)) {
+                        patchedExprVars += patchFloatExpressionSystemVars(
+                                op, fontSizeVar33, densityVar27);
+                    } else if (logDiag && !loggedBxx && bxxClass.isInstance(op)) {
+                        loggedBxx = true;
+                        logObjectFields("YourWidgetDiag", "bxx", op);
+                    }
                     int savedC = wirePosField.getInt(outWire);
                     int savedD = wireSizeField.getInt(outWire);
                     try {
@@ -284,12 +361,128 @@ public final class DeviceSpoof {
                             + "B out=" + outBytes.length
                             + "B ops=" + ops.size()
                             + " coreText->textLayout=" + convertedCoreText
+                            + " patchedVars=" + patchedExprVars
                             + " skipped=" + skippedV7);
             return outBytes;
         } catch (Throwable t) {
             Log.e("YourWidgetPreview", "Failed to downgrade RemoteCompose buffer", t);
             return raw;
         }
+    }
+
+    private static int patchFloatExpressionSystemVars(
+            Object op, float fontSizeVar33, float densityVar27) {
+        int count = 0;
+        Class<?> cls = op.getClass();
+        while (cls != null && cls != Object.class) {
+            for (Field f : cls.getDeclaredFields()) {
+                if (f.getType() == float[].class) {
+                    try {
+                        f.setAccessible(true);
+                        float[] arr = (float[]) f.get(op);
+                        if (arr != null) {
+                            for (int i = 0; i < arr.length; i++) {
+                                if (Float.isNaN(arr[i])) {
+                                    int bits = Float.floatToRawIntBits(arr[i]);
+                                    if (bits == 0xFF800021) { // [33] ID_FONT_SIZE
+                                        arr[i] = fontSizeVar33;
+                                        count++;
+                                    } else if (bits == 0xFF80001B) { // [27] ID_DENSITY
+                                        arr[i] = densityVar27;
+                                        count++;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            cls = cls.getSuperclass();
+        }
+        return count;
+    }
+
+    private static Float evalRpn(String expr, Map<Integer, Float> floatMap) {
+        String[] tokens = expr.trim().split("\\s+");
+        float[] stack = new float[64];
+        int sp = 0;
+        for (String tok : tokens) {
+            if (tok.isEmpty()) {
+                continue;
+            }
+            if (tok.startsWith("[") && tok.endsWith("]")) {
+                int id = Integer.parseInt(tok.substring(1, tok.length() - 1));
+                Float v = floatMap.get(id);
+                if (v == null) {
+                    return null;
+                }
+                stack[sp++] = v;
+            } else if ("+".equals(tok)) {
+                if (sp < 2) return null;
+                float b = stack[--sp];
+                float a = stack[--sp];
+                stack[sp++] = a + b;
+            } else if ("-".equals(tok)) {
+                if (sp < 2) return null;
+                float b = stack[--sp];
+                float a = stack[--sp];
+                stack[sp++] = a - b;
+            } else if ("*".equals(tok)) {
+                if (sp < 2) return null;
+                float b = stack[--sp];
+                float a = stack[--sp];
+                stack[sp++] = a * b;
+            } else if ("/".equals(tok)) {
+                if (sp < 2) return null;
+                float b = stack[--sp];
+                float a = stack[--sp];
+                if (b == 0.0f) return null;
+                stack[sp++] = a / b;
+            } else if ("min".equals(tok)) {
+                if (sp < 2) return null;
+                float b = stack[--sp];
+                float a = stack[--sp];
+                stack[sp++] = Math.min(a, b);
+            } else if ("max".equals(tok)) {
+                if (sp < 2) return null;
+                float b = stack[--sp];
+                float a = stack[--sp];
+                stack[sp++] = Math.max(a, b);
+            } else if ("ifElse".equals(tok)) {
+                if (sp < 3) return null;
+                float cond = stack[--sp];
+                float ifTrue = stack[--sp];
+                float ifFalse = stack[--sp];
+                stack[sp++] = cond > 0.0f ? ifTrue : ifFalse;
+            } else {
+                try {
+                    stack[sp++] = Float.parseFloat(tok);
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            }
+            if (sp >= stack.length) {
+                return null;
+            }
+        }
+        return sp == 1 ? stack[0] : null;
+    }
+
+    private static void logObjectFields(String tag, String label, Object obj) {
+        StringBuilder sb = new StringBuilder(label).append(": ");
+        Class<?> cls = obj.getClass();
+        while (cls != null && cls != Object.class) {
+            for (Field f : cls.getDeclaredFields()) {
+                try {
+                    f.setAccessible(true);
+                    sb.append(f.getName()).append('=').append(f.get(obj)).append(' ');
+                } catch (Throwable ignored) {
+                }
+            }
+            cls = cls.getSuperclass();
+        }
+        Log.i(tag, sb.toString());
     }
 
     private static Field findField(Class<?> cls, String name) throws NoSuchFieldException {
