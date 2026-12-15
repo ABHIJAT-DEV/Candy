@@ -6,8 +6,12 @@
 
 package app.morphe.extension.yourwidget;
 
+import android.content.Context;
 import android.os.Build;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.RemoteViews;
 
 import java.lang.reflect.Field;
 
@@ -51,8 +55,15 @@ public final class DeviceSpoof {
         }
     }
 
-    public static void logPreviewError(Throwable t) {
-        Log.e("YourWidgetPreview", "RemoteViews.apply failed", t);
+    public static View applyAndLog(RemoteViews rv, Context ctx, ViewGroup parent) {
+        try {
+            View v = rv.apply(ctx, parent);
+            Log.i("YourWidgetPreview", "RemoteViews.apply succeeded: " + v);
+            return v;
+        } catch (Throwable t) {
+            Log.e("YourWidgetPreview", "RemoteViews.apply failed", t);
+            throw t;
+        }
     }
 
     private static void set(String field, String value) throws Exception {

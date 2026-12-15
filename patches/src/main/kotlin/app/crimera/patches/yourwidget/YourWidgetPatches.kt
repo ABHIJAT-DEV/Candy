@@ -40,6 +40,7 @@ import app.morphe.util.findElementByAttributeValue
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import org.w3c.dom.Element
 
 private val COMPATIBILITY_YOUR_WIDGET =
@@ -248,9 +249,9 @@ val deviceSpoofingPatch =
                 """.trimIndent(),
             )
 
-            // Log the swallowed Throwable in gow case 14 when
-            // RemoteViews(DrawInstructions).apply(context, null) fails so
-            // Android 16 rendering failures are visible in logcat.
+            // Wrap RemoteViews.apply(context, null) in gow case 14 with
+            // DeviceSpoof.applyAndLog because D8 omits move-exception for
+            // unused catch (Throwable) parameters.
             val previewApplyFingerprint =
                 Fingerprint(
                     filters =
@@ -272,23 +273,24 @@ val deviceSpoofingPatch =
                         val ref = (this as? ReferenceInstruction)?.reference as? MethodReference
                         ref?.definingClass == "Landroid/widget/RemoteViews;" && ref.name == "apply"
                     }
-                val moveExIndex =
-                    (applyIndex + 1 until instructions.size).firstOrNull { idx ->
-                        getInstruction(idx).opcode == Opcode.MOVE_EXCEPTION
-                    }
-                if (moveExIndex != null) {
-                    val exReg = (getInstruction(moveExIndex) as OneRegisterInstruction).registerA
-                    val invoke =
-                        if (exReg < 16) {
-                            "invoke-static {v$exReg}, "
-                        } else {
-                            "invoke-static/range {v$exReg .. v$exReg}, "
+                val applyInst = getInstruction(applyIndex)
+                val replacement =
+                    when (applyInst) {
+                        is FiveRegisterInstruction ->
+                            "invoke-static {v${applyInst.registerC}, v${applyInst.registerD}, v${applyInst.registerE}}, "
+                        is RegisterRangeInstruction -> {
+                            val start = applyInst.startRegister
+                            val end = start + applyInst.registerCount - 1
+                            "invoke-static/range {v$start .. v$end}, "
                         }
-                    addInstruction(
-                        moveExIndex + 1,
-                        invoke +
+                        else -> null
+                    }
+                if (replacement != null) {
+                    replaceInstruction(
+                        applyIndex,
+                        replacement +
                             "Lapp/morphe/extension/yourwidget/DeviceSpoof;" +
-                            "->logPreviewError(Ljava/lang/Throwable;)V",
+                            "->applyAndLog(Landroid/widget/RemoteViews;Landroid/content/Context;Landroid/view/ViewGroup;)Landroid/view/View;",
                     )
                 }
             }
