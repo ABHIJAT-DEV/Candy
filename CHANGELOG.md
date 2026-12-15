@@ -1,3 +1,9 @@
+## [1.14.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.4...v1.14.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** fix microG Binder/auth routing and DeviceSpoof hook ([cd5e2a2](https://github.com/ABHIJAT-DEV/Candy/commit/cd5e2a2975a9339598175ad7b3de7607699c10d9))
+
 ## [1.14.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.3...v1.14.4) (2026-12-15)
 
 ### 🐛 Bug Fixes

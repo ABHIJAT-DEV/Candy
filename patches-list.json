@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.4",
+  "version": "1.14.5",
   "patches": [
     {
       "name": "Add boosters",
@@ -3136,6 +3136,15 @@
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced.android.gms",
+          "values": null
+        },
+        {
+          "key": "spoofedSignature",
+          "title": "Spoofed package signature (SHA-1)",
+          "description": "SHA-1 digest declared to microG via SPOOFED_PACKAGE_SIGNATURE so microG grants extended account access.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "24bb24c05e47e0aefa68a58a766179d9b613a600",
           "values": null
         }
       ]
