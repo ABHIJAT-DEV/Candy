@@ -267,10 +267,10 @@ val microGSupportPatch =
 
         val spoofedSignature by stringOption(
             key = "spoofedSignature",
-            default = "24bb24c05e47e0aefa68a58a766179d9b613a600",
+            default = "3a23ca98a73597dcbbd4de524f41227c5e36a7c9",
             title = "Spoofed package signature (SHA-1)",
-            description = "SHA-1 digest declared to microG via SPOOFED_PACKAGE_SIGNATURE " +
-                "so microG grants extended account access.",
+            description = "Real SHA-1 certificate digest of Create My Widget declared to " +
+                "microG via SPOOFED_PACKAGE_SIGNATURE so Google OAuth2 accepts token requests.",
             required = true,
         )
 
@@ -452,13 +452,23 @@ private val GMS_ACTIONS =
         "com.google.android.gms.common.telemetry.service.START",
         "com.google.android.gms.config.START",
         "com.google.android.gms.credential.manager.service.firstparty.START",
+        "com.google.android.gms.audit.service.START",
         "com.google.android.gms.droidguard.service.INIT",
         "com.google.android.gms.droidguard.service.PING",
         "com.google.android.gms.droidguard.service.START",
+        "com.google.android.gms.facs.cache.service.START",
+        "com.google.android.gms.facs.internal.service.START",
         "com.google.android.gms.feedback.internal.IFeedbackService",
+        "com.google.android.gms.fonts.service.START",
         "com.google.android.gms.gmscompliance.service.START",
         "com.google.android.gms.googlehelp.HELP",
         "com.google.android.gms.googlehelp.service.GoogleHelpService.START",
+        "com.google.android.gms.growth.service.START",
+        "com.google.android.gms.inappreach.service.START",
+        "com.google.android.gms.languageprofile.service.START",
+        "com.google.android.gms.lockbox.service.START",
+        "com.google.android.gms.measurement.START",
+        "com.google.android.gms.notifications.service.START",
         "com.google.android.gms.people.contactssync.service.START",
         "com.google.android.gms.people.service.START",
         "com.google.android.gms.phenotype.service.START",
