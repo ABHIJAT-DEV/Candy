@@ -1,3 +1,9 @@
+## [1.14.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.1...v1.14.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** declare Play Services in manifest queries for package visibility ([8c99f89](https://github.com/ABHIJAT-DEV/Candy/commit/8c99f89d6be3418ec09588afc00e204b8a6f3456))
+
 ## [1.14.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.0...v1.14.1) (2026-12-15)
 
 ### 🐛 Bug Fixes
