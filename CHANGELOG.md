@@ -1,3 +1,9 @@
+## [1.15.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.0...v1.15.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** downgrade RemoteCompose Header (buo) to v6 (1.0.0, capabilities=0) ([d100cf0](https://github.com/ABHIJAT-DEV/Candy/commit/d100cf0b54aea0139a23d8f8bc9e15675c41a737))
+
 ## [1.15.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.9...v1.15.0) (2026-12-15)
 
 ### ✨ New Features
