@@ -1,3 +1,9 @@
+## [1.14.8](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.7...v1.14.8) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** log swallowed RemoteViews.apply exception in preview renderer ([1959db6](https://github.com/ABHIJAT-DEV/Candy/commit/1959db633a68113689b0374a8ed3a1f1f1a5d268))
+
 ## [1.14.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.6...v1.14.7) (2026-12-15)
 
 ### 🐛 Bug Fixes
