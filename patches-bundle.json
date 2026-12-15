@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T14:10:41",
-  "description": "## [1.14.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.5...v1.14.6) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **yourwidget:** use real Create My Widget SHA-1 and route FacsCache service to microG ([e1ecc17](https://github.com/ABHIJAT-DEV/Candy/commit/e1ecc17018e3d7010115fef126df3b983957e1ab))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.6/patches-1.14.6.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.6/patches-1.14.6.mpp.asc",
-  "version": "1.14.6"
+  "created_at": "2026-12-15T14:37:46",
+  "description": "## [1.14.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.6...v1.14.7) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **yourwidget:** guard API 37 accessibility APIs on Android 16 ([2032307](https://github.com/ABHIJAT-DEV/Candy/commit/2032307c697c13ea7a31c8d17ee51413b3c838d8))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.7/patches-1.14.7.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.14.7/patches-1.14.7.mpp.asc",
+  "version": "1.14.7"
 }

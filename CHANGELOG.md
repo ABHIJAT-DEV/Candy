@@ -1,3 +1,9 @@
+## [1.14.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.6...v1.14.7) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** guard API 37 accessibility APIs on Android 16 ([2032307](https://github.com/ABHIJAT-DEV/Candy/commit/2032307c697c13ea7a31c8d17ee51413b3c838d8))
+
 ## [1.14.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.5...v1.14.6) (2026-12-15)
 
 ### 🐛 Bug Fixes
