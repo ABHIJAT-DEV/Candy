@@ -191,16 +191,14 @@ val deviceSpoofingPatch =
         compatibleWith(COMPATIBILITY_YOUR_WIDGET)
 
         execute {
-            // Rewrite Build identity in Application.onCreate, right after
-            // super, before the app reads it.
-            applicationOnCreateFingerprint.method.apply {
-                val superIndex = instructions.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
-                addInstruction(
-                    superIndex + 1,
-                    "invoke-static {}, " +
-                        "Lapp/morphe/extension/yourwidget/DeviceSpoof;->applyEarly()V",
-                )
-            }
+            // Rewrite Build identity at the very start of Application.onCreate
+            // (index 0) so it runs on every branch before super.onCreate() and
+            // before Hilt/TikTok/Phenotype read Build fields.
+            applicationOnCreateFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, " +
+                    "Lapp/morphe/extension/yourwidget/DeviceSpoof;->applyEarly()V",
+            )
 
             // isSupportedDevice() always returns true.
             GeminiFeatureCheckerFingerprint.method.addInstructions(
@@ -267,10 +265,24 @@ val microGSupportPatch =
             required = true,
         )
 
+        val spoofedSignature by stringOption(
+            key = "spoofedSignature",
+            default = "24bb24c05e47e0aefa68a58a766179d9b613a600",
+            title = "Spoofed package signature (SHA-1)",
+            description = "SHA-1 digest declared to microG via SPOOFED_PACKAGE_SIGNATURE " +
+                "so microG grants extended account access.",
+            required = true,
+        )
+
         execute {
             val target = gmsPackage!!
-            val original = "com.google.android.gms"
-
+            val signature = spoofedSignature!!
+            val vendorGroup =
+                when {
+                    target.endsWith(".android.gms") -> target.removeSuffix(".android.gms")
+                    target.endsWith(".gms") -> target.removeSuffix(".gms")
+                    else -> target
+                }
 
             // The bundled GMS client verifies Play Services' signing
             // certificate and reports SERVICE_INVALID against microG's
@@ -289,40 +301,192 @@ val microGSupportPatch =
                 """.trimIndent(),
             )
 
-            // Bytecode string references: service actions, provider
-            // authorities and package lookups.
-            transformStringReferences(listOf(string(original, StringComparisonType.CONTAINS))) { value ->
-                if (value == original) target else value.replace(original, target)
+            // Exact GMS string replacements only: NEVER rewrite AIDL Binder
+            // interface descriptors (e.g. IGmsServiceBroker), service class
+            // names (e.g. com.google.android.gms.auth.GetToken), or Phenotype
+            // config package names, otherwise Binder throws SecurityException
+            // and GoogleAuthUtil fails to bind.
+            val exactReplacements: Map<String, String> =
+                buildMap {
+                    put("com.google", vendorGroup)
+                    put("com.google.android.gms", target)
+                    (GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES).forEach { from ->
+                        put(from, from.replaceFirst("com.google", vendorGroup))
+                    }
+                }
+
+            val authorityUriPrefixes =
+                GMS_AUTHORITIES.map { authority ->
+                    "content://$authority" to
+                        "content://${authority.replaceFirst("com.google", vendorGroup)}"
+                }
+
+            transformStringReferences(
+                listOf(string("com.google", StringComparisonType.STARTS_WITH)),
+            ) { value ->
+                exactReplacements[value]
             }
 
-            // Manifest: permissions and meta-data names that point at GMS.
+            transformStringReferences(
+                listOf(string("content://com.google", StringComparisonType.STARTS_WITH)),
+            ) { value ->
+                authorityUriPrefixes
+                    .firstOrNull { (prefix, _) -> value.startsWith(prefix) }
+                    ?.let { (prefix, replacement) -> replacement + value.removePrefix(prefix) }
+            }
+
+            // Manifest: rewrite GMS/GSF permissions (leave meta-data like
+            // com.google.android.gms.version and phenotype registrations intact),
+            // add microG spoofing metadata, account permissions, and <queries>.
             document("AndroidManifest.xml").use { document ->
                 val manifest = document.documentElement
-                listOf("uses-permission", "permission", "meta-data", "receiver", "service")
+                val application =
+                    manifest.getElementsByTagName("application").item(0) as Element
+
+                listOf("uses-permission", "permission", "receiver", "service")
                     .forEach { tag ->
                         manifest.getElementsByTagName(tag).asSequence().forEach { node ->
                             val element = node as Element
                             listOf("android:name", "android:permission").forEach { attribute ->
                                 val value = element.getAttribute(attribute)
-                                if (value.contains(original)) {
-                                    element.setAttribute(
-                                        attribute,
-                                        value.replace(original, target),
-                                    )
+                                val replaced = exactReplacements[value]
+                                if (replaced != null) {
+                                    element.setAttribute(attribute, replaced)
                                 }
                             }
                         }
                     }
 
+                // Declare GET_ACCOUNTS and microG EXTENDED_ACCESS permissions.
+                val existingPerms =
+                    manifest.getElementsByTagName("uses-permission").asSequence()
+                        .map { (it as Element).getAttribute("android:name") }
+                        .toSet()
+                listOf(
+                    "android.permission.GET_ACCOUNTS",
+                    "$vendorGroup.gms.EXTENDED_ACCESS",
+                ).forEach { perm ->
+                    if (perm !in existingPerms) {
+                        val permEl = document.createElement("uses-permission")
+                        permEl.setAttribute("android:name", perm)
+                        manifest.insertBefore(permEl, application)
+                    }
+                }
+
+                // Spoofed identity metadata read by MicroG RE's PackageSpoofUtils
+                // so callerHasExtendedAccess() succeeds for AccountContentProvider.
+                listOf(
+                    "$target.SPOOFED_PACKAGE_NAME" to "com.google.android.apps.yourwidget",
+                    "$target.SPOOFED_PACKAGE_SIGNATURE" to signature,
+                    "app.revanced.MICROG_PACKAGE_NAME" to target,
+                ).forEach { (metaName, metaValue) ->
+                    val meta = document.createElement("meta-data")
+                    meta.setAttribute("android:name", metaName)
+                    meta.setAttribute("android:value", metaValue)
+                    application.appendChild(meta)
+                }
+
                 // Package visibility: without this the microG package is
                 // invisible to the app and GMS calls fail SERVICE_MISSING.
                 val queries = manifest.getElementsByTagName("queries").item(0) as Element
-                val packageElement = document.createElement("package")
-                packageElement.setAttribute("android:name", target)
-                queries.appendChild(packageElement)
+                val existingQueries =
+                    queries.getElementsByTagName("package").asSequence()
+                        .map { (it as Element).getAttribute("android:name") }
+                        .toSet()
+                if (target !in existingQueries) {
+                    val packageElement = document.createElement("package")
+                    packageElement.setAttribute("android:name", target)
+                    queries.appendChild(packageElement)
+                }
             }
         }
     }
+
+private val GMS_PERMISSIONS =
+    setOf(
+        "com.google.android.c2dm.permission.RECEIVE",
+        "com.google.android.c2dm.permission.SEND",
+        "com.google.android.gms.auth.api.phone.permission.SEND",
+        "com.google.android.gms.permission.AD_ID",
+        "com.google.android.gms.permission.AD_ID_NOTIFICATION",
+        "com.google.android.googleapps.permission.GOOGLE_AUTH",
+        "com.google.android.googleapps.permission.GOOGLE_AUTH.cp",
+        "com.google.android.googleapps.permission.GOOGLE_AUTH.local",
+        "com.google.android.googleapps.permission.GOOGLE_AUTH.mail",
+        "com.google.android.googleapps.permission.GOOGLE_AUTH.writely",
+        "com.google.android.gtalkservice.permission.GTALK_SERVICE",
+        "com.google.android.providers.gsf.permission.READ_GSERVICES",
+    )
+
+private val GMS_ACTIONS =
+    setOf(
+        "com.google.android.c2dm.intent.RECEIVE",
+        "com.google.android.c2dm.intent.REGISTER",
+        "com.google.android.c2dm.intent.UNREGISTER",
+        "com.google.android.gcm.intent.SEND",
+        "com.google.android.gms.accounts.ACCOUNT_SERVICE",
+        "com.google.android.gms.accountsettings.ACCOUNT_PREFERENCES_SETTINGS",
+        "com.google.android.gms.accountsettings.action.BROWSE_SETTINGS",
+        "com.google.android.gms.accountsettings.action.VIEW_SETTINGS",
+        "com.google.android.gms.accountsettings.MY_ACCOUNT",
+        "com.google.android.gms.accountsettings.PRIVACY_SETTINGS",
+        "com.google.android.gms.accountsettings.SECURITY_SETTINGS",
+        "com.google.android.gms.auth.account.authapi.START",
+        "com.google.android.gms.auth.account.data.service.START",
+        "com.google.android.gms.auth.api.credentials.PICKER",
+        "com.google.android.gms.auth.api.credentials.service.START",
+        "com.google.android.gms.auth.api.identity.service.authorization.START",
+        "com.google.android.gms.auth.api.identity.service.credentialsaving.START",
+        "com.google.android.gms.auth.api.identity.service.signin.START",
+        "com.google.android.gms.auth.api.signin.service.START",
+        "com.google.android.gms.auth.be.appcert.AppCertService",
+        "com.google.android.gms.auth.blockstore.service.START",
+        "com.google.android.gms.auth.config.service.START",
+        "com.google.android.gms.auth.GOOGLE_SIGN_IN",
+        "com.google.android.gms.auth.login.LOGIN",
+        "com.google.android.gms.auth.service.START",
+        "com.google.android.gms.checkin.BIND_TO_SERVICE",
+        "com.google.android.gms.clearcut.service.START",
+        "com.google.android.gms.common.account.CHOOSE_ACCOUNT",
+        "com.google.android.gms.common.service.START",
+        "com.google.android.gms.common.telemetry.service.START",
+        "com.google.android.gms.config.START",
+        "com.google.android.gms.credential.manager.service.firstparty.START",
+        "com.google.android.gms.droidguard.service.INIT",
+        "com.google.android.gms.droidguard.service.PING",
+        "com.google.android.gms.droidguard.service.START",
+        "com.google.android.gms.feedback.internal.IFeedbackService",
+        "com.google.android.gms.gmscompliance.service.START",
+        "com.google.android.gms.googlehelp.HELP",
+        "com.google.android.gms.googlehelp.service.GoogleHelpService.START",
+        "com.google.android.gms.people.contactssync.service.START",
+        "com.google.android.gms.people.service.START",
+        "com.google.android.gms.phenotype.service.START",
+        "com.google.android.gms.playlog.service.START",
+        "com.google.android.gms.potokens.service.START",
+        "com.google.android.gms.pseudonymous.service.START",
+        "com.google.android.gms.safetynet.service.START",
+        "com.google.android.gms.signin.service.START",
+        "com.google.android.gms.udc.service.START",
+        "com.google.android.gms.usagereporting.service.START",
+        "com.google.android.gsf.action.GET_GLS",
+        "com.google.android.mdd.service.START",
+        "com.google.android.mdh.service.listener.START",
+        "com.google.android.mdh.service.START",
+        "com.google.android.mobstore.service.START",
+        "com.google.iid.TOKEN_REQUEST",
+    )
+
+private val GMS_AUTHORITIES =
+    setOf(
+        "com.google.android.gms.auth.accounts",
+        "com.google.android.gms.chimera",
+        "com.google.android.gms.fonts",
+        "com.google.android.gms.phenotype",
+        "com.google.android.gsf.gservices",
+        "com.google.android.gsf.subscribedfeeds",
+        "com.google.settings",
+    )
 
 private fun transformStringReferences(
     targetStrings: List<StringFilter>,
