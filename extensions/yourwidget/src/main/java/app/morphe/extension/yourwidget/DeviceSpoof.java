@@ -10,8 +10,10 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import java.util.Arrays;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RemoteViews;
@@ -40,7 +42,7 @@ public final class DeviceSpoof {
     private static final String TAG = "Piko";
 
     private static boolean applied;
-    private static boolean dumpedFirstWidget;
+    private static long lastDiagDumpMs;
 
     private DeviceSpoof() {
     }
@@ -107,6 +109,7 @@ public final class DeviceSpoof {
             Class<?> bzoClass = Class.forName("bzo", false, cl);
             Class<?> buoClass = Class.forName("buo", false, cl);
             Class<?> buiClass = Class.forName("bui", false, cl);
+            Class<?> busClass = Class.forName("bus", false, cl);
             Class<?> bxxClass = Class.forName("bxx", false, cl);
             Class<?> bycClass = Class.forName("byc", false, cl);
             Class<?> bxlClass = Class.forName("bxl", false, cl);
@@ -249,9 +252,33 @@ public final class DeviceSpoof {
                 }
             }
 
-            boolean logDiag = !dumpedFirstWidget;
+            long nowMs = SystemClock.elapsedRealtime();
+            boolean logDiag = (nowMs - lastDiagDumpMs) > 30_000L;
             if (logDiag) {
-                dumpedFirstWidget = true;
+                lastDiagDumpMs = nowMs;
+                Log.i("YourWidgetDiag", "=== DUMP ops=" + ops.size()
+                        + " in=" + raw.length + "B isDark=" + isDark
+                        + " density=" + densityVar27 + " scaled=" + dm.scaledDensity + " ===");
+                for (int idx = 0; idx < ops.size(); idx++) {
+                    Object o = ops.get(idx);
+                    if (o == null) continue;
+                    if (busClass.isInstance(o)) {
+                        try {
+                            int id = getIntField(o, "a");
+                            int mask = getIntField(o, "c");
+                            int[] arr = (int[]) getFieldValue(o, "b");
+                            Log.i("YourWidgetDiag", "op[" + idx + "] bus IntExpr[" + id
+                                    + "] mask=0x" + Integer.toHexString(mask)
+                                    + " arr=" + Arrays.toString(arr));
+                        } catch (Throwable ignored) {
+                        }
+                    } else if (idx >= 90 || bxxClass.isInstance(o) || bycClass.isInstance(o)) {
+                        String str = o.toString();
+                        if (str.length() > 140) str = str.substring(0, 140) + "...";
+                        Log.i("YourWidgetDiag", "op[" + idx + "] "
+                                + o.getClass().getSimpleName() + ": " + str);
+                    }
+                }
             }
 
             int convertedCoreText = 0;
@@ -367,6 +394,13 @@ public final class DeviceSpoof {
                     bgWrite.invoke(null, outWire, 0, 0, r, g, b, a, shapeType);
                     convertedBg++;
                 } else {
+                    String opStr = op.toString();
+                    if (opStr != null && opStr.startsWith("ScrollModifierOperation")) {
+                        // Avoid Android 16 RemoteComposeCanvas ScrollModifierOperation.onTouchUp
+                        // ArrayIndexOutOfBoundsException (-1) crash in launcher.
+                        skippedV7++;
+                        continue;
+                    }
                     if (buiClass.isInstance(op)) {
                         patchedExprVars += patchFloatExpressionSystemVars(
                                 op, fontSizeVar33, densityVar27);
