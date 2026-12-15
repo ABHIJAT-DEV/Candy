@@ -99,6 +99,7 @@ public final class DeviceSpoof {
             Class<?> bsfClass = Class.forName("bsf", false, cl);
             Class<?> bznClass = Class.forName("bzn", false, cl);
             Class<?> bzoClass = Class.forName("bzo", false, cl);
+            Class<?> buoClass = Class.forName("buo", false, cl);
             Class<?> bxlClass = Class.forName("bxl", false, cl);
             Class<?> bxtClass = Class.forName("bxt", false, cl);
 
@@ -119,6 +120,9 @@ public final class DeviceSpoof {
 
             Field wirePosField = findField(bsfClass, "c");
             Field wireSizeField = findField(bsfClass, "d");
+            Method headerWrite = buoClass.getMethod(
+                    "g",
+                    bsfClass, int.class, short[].class, Object[].class);
             Method textLayoutWrite = bxtClass.getMethod(
                     "h",
                     bsfClass,
@@ -133,7 +137,16 @@ public final class DeviceSpoof {
                 if (op == null) {
                     continue;
                 }
-                if (bxlClass.isInstance(op)) {
+                if (buoClass.isInstance(op)) {
+                    int width = getIntField(op, "d");
+                    int height = getIntField(op, "e");
+                    headerWrite.invoke(
+                            null,
+                            outWire,
+                            6,
+                            new short[]{5, 6},
+                            new Object[]{width, height});
+                } else if (bxlClass.isInstance(op)) {
                     textLayoutWrite.invoke(
                             null,
                             outWire,
