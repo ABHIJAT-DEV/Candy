@@ -108,6 +108,7 @@ public final class DeviceSpoof {
             Class<?> buoClass = Class.forName("buo", false, cl);
             Class<?> buiClass = Class.forName("bui", false, cl);
             Class<?> bxxClass = Class.forName("bxx", false, cl);
+            Class<?> bycClass = Class.forName("byc", false, cl);
             Class<?> bxlClass = Class.forName("bxl", false, cl);
             Class<?> bxtClass = Class.forName("bxt", false, cl);
 
@@ -137,6 +138,12 @@ public final class DeviceSpoof {
                     int.class, int.class, int.class, int.class,
                     float.class, int.class, float.class,
                     int.class, int.class, int.class, int.class);
+            Method bgWrite = bxxClass.getMethod(
+                    "d",
+                    bsfClass,
+                    int.class, int.class,
+                    float.class, float.class, float.class, float.class,
+                    int.class);
 
             Method writeOpByte = bsfClass.getMethod("q", int.class);
             Method writeInt = bsfClass.getMethod("w", int.class);
@@ -248,9 +255,11 @@ public final class DeviceSpoof {
             }
 
             int convertedCoreText = 0;
+            int convertedBg = 0;
+            int emittedVis = 0;
             int patchedExprVars = 0;
             int skippedV7 = 0;
-            boolean loggedBxx = false;
+            int zeroByteOps = 0;
 
             for (Object op : ops) {
                 if (op == null) {
@@ -329,19 +338,51 @@ public final class DeviceSpoof {
                             overflow,
                             maxLines);
                     convertedCoreText++;
+                } else if (bycClass.isInstance(op)) {
+                    // byc.a(bsf) is an empty no-op in the APK; write opcode 211 + visId
+                    // explicitly so responsive layout visibility switching works.
+                    int visId = getIntField(op, "a");
+                    writeOpByte.invoke(outWire, 211);
+                    writeInt.invoke(outWire, visId);
+                    emittedVis++;
+                } else if (bxxClass.isInstance(op)) {
+                    // Android 16 (v6) BackgroundModifierOperation only reads static RGBA;
+                    // resolve v7 colorId (flags=2) into r,g,b,a and write flags=0.
+                    boolean useColorId = getBooleanField(op, "e");
+                    int colorId = getIntField(op, "f");
+                    float r = getFloatField(op, "a");
+                    float g = getFloatField(op, "b");
+                    float b = getFloatField(op, "c");
+                    float a = getFloatField(op, "d");
+                    int shapeType = getIntField(op, "g");
+                    if (useColorId) {
+                        Integer argb = colorMap.get(colorId);
+                        if (argb != null) {
+                            a = ((argb >>> 24) & 0xFF) / 255.0f;
+                            r = ((argb >>> 16) & 0xFF) / 255.0f;
+                            g = ((argb >>> 8) & 0xFF) / 255.0f;
+                            b = (argb & 0xFF) / 255.0f;
+                        }
+                    }
+                    bgWrite.invoke(null, outWire, 0, 0, r, g, b, a, shapeType);
+                    convertedBg++;
                 } else {
                     if (buiClass.isInstance(op)) {
                         patchedExprVars += patchFloatExpressionSystemVars(
                                 op, fontSizeVar33, densityVar27);
-                    } else if (logDiag && !loggedBxx && bxxClass.isInstance(op)) {
-                        loggedBxx = true;
-                        logObjectFields("YourWidgetDiag", "bxx", op);
                     }
                     int savedC = wirePosField.getInt(outWire);
                     int savedD = wireSizeField.getInt(outWire);
                     try {
                         Method writeOp = op.getClass().getMethod("a", bsfClass);
                         writeOp.invoke(op, outWire);
+                        if (wirePosField.getInt(outWire) == savedC) {
+                            zeroByteOps++;
+                            if (logDiag && zeroByteOps <= 15) {
+                                Log.w("YourWidgetDiag", "Zero-byte op: "
+                                        + op.getClass().getName() + " -> " + op);
+                            }
+                        }
                     } catch (Throwable writeErr) {
                         wirePosField.setInt(outWire, savedC);
                         wireSizeField.setInt(outWire, savedD);
@@ -361,7 +402,10 @@ public final class DeviceSpoof {
                             + "B out=" + outBytes.length
                             + "B ops=" + ops.size()
                             + " coreText->textLayout=" + convertedCoreText
+                            + " bg=" + convertedBg
+                            + " vis=" + emittedVis
                             + " patchedVars=" + patchedExprVars
+                            + " zeroOps=" + zeroByteOps
                             + " skipped=" + skippedV7);
             return outBytes;
         } catch (Throwable t) {
@@ -509,6 +553,10 @@ public final class DeviceSpoof {
 
     private static float getFloatField(Object obj, String name) throws Exception {
         return findField(obj.getClass(), name).getFloat(obj);
+    }
+
+    private static boolean getBooleanField(Object obj, String name) throws Exception {
+        return findField(obj.getClass(), name).getBoolean(obj);
     }
 
     private static void set(String field, String value) throws Exception {
