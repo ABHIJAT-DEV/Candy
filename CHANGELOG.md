@@ -1,3 +1,9 @@
+## [1.15.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.1...v1.15.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** emit diagnostic RemoteCompose dump in release build ([61fa209](https://github.com/ABHIJAT-DEV/Candy/commit/61fa209497c13427a7275fb2f79b295cacba5a2a))
+
 ## [1.15.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.0...v1.15.1) (2026-12-15)
 
 ### 🐛 Bug Fixes
