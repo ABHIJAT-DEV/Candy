@@ -147,6 +147,10 @@ public final class DeviceSpoof {
                     int.class, int.class,
                     float.class, float.class, float.class, float.class,
                     int.class);
+            Method intExprWrite = busClass.getMethod(
+                    "d",
+                    bsfClass,
+                    int.class, int.class, int[].class);
 
             Method writeOpByte = bsfClass.getMethod("q", int.class);
             Method writeInt = bsfClass.getMethod("w", int.class);
@@ -285,6 +289,7 @@ public final class DeviceSpoof {
             int convertedBg = 0;
             int emittedVis = 0;
             int patchedExprVars = 0;
+            int patchedIntRefs = 0;
             int skippedV7 = 0;
             int zeroByteOps = 0;
 
@@ -393,6 +398,28 @@ public final class DeviceSpoof {
                     }
                     bgWrite.invoke(null, outWire, 0, 0, r, g, b, a, shapeType);
                     convertedBg++;
+                } else if (busClass.isInstance(op)) {
+                    // Android 16 (v6) IntegerExpression cannot read FloatExpression IDs
+                    // from mFloatMap (returns 0). Inline evaluated FloatExpression values
+                    // as integer literals and clear their mask bits.
+                    int id = getIntField(op, "a");
+                    int mask = getIntField(op, "c");
+                    int[] origArr = (int[]) getFieldValue(op, "b");
+                    int[] arr = origArr != null ? Arrays.copyOf(origArr, origArr.length) : new int[0];
+                    for (int i = 0; i < arr.length && i < 32; i++) {
+                        if (((mask >>> i) & 1) != 0) {
+                            int refId = arr[i];
+                            if (refId >= 0 && refId < 65536) {
+                                Float fv = floatMap.get(refId);
+                                if (fv != null) {
+                                    arr[i] = Math.round(fv);
+                                    mask &= ~(1 << i);
+                                    patchedIntRefs++;
+                                }
+                            }
+                        }
+                    }
+                    intExprWrite.invoke(null, outWire, id, mask, arr);
                 } else {
                     String opStr = op.toString();
                     if (opStr != null && opStr.startsWith("ScrollModifierOperation")) {
@@ -439,6 +466,7 @@ public final class DeviceSpoof {
                             + " bg=" + convertedBg
                             + " vis=" + emittedVis
                             + " patchedVars=" + patchedExprVars
+                            + " patchedIntRefs=" + patchedIntRefs
                             + " zeroOps=" + zeroByteOps
                             + " skipped=" + skippedV7);
             return outBytes;
