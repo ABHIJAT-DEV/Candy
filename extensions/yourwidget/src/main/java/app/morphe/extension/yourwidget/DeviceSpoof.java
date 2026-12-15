@@ -35,6 +35,7 @@ public final class DeviceSpoof {
     private static final String TAG = "Piko";
 
     private static boolean applied;
+    private static boolean dumpedFirstWidget;
 
     private DeviceSpoof() {
     }
@@ -132,14 +133,26 @@ public final class DeviceSpoof {
 
             int convertedCoreText = 0;
             int skippedV7 = 0;
+            boolean shouldDump = !dumpedFirstWidget && ops.size() > 20;
+            if (shouldDump) {
+                dumpedFirstWidget = true;
+            }
+            int opIndex = 0;
 
             for (Object op : ops) {
                 if (op == null) {
                     continue;
                 }
+                if (shouldDump && opIndex < 80) {
+                    Log.i("YourWidgetDump", "op[" + opIndex + "] "
+                            + op.getClass().getName() + ": " + op);
+                }
                 if (buoClass.isInstance(op)) {
                     int width = getIntField(op, "d");
                     int height = getIntField(op, "e");
+                    if (shouldDump) {
+                        Log.i("YourWidgetDump", "HEADER raw=" + op);
+                    }
                     headerWrite.invoke(
                             null,
                             outWire,
@@ -147,20 +160,47 @@ public final class DeviceSpoof {
                             new short[]{5, 6},
                             new Object[]{width, height});
                 } else if (bxlClass.isInstance(op)) {
+                    int aVal = getIntField(op, "a");
+                    int eVal = getIntField(op, "e");
+                    int textId = getIntField(op, "C");
+                    int color = getIntField(op, "D");
+                    int colorId = getIntField(op, "E");
+                    float fontSize = getFloatField(op, "F");
+                    float minFs = getFloatField(op, "G");
+                    float maxFs = getFloatField(op, "H");
+                    int fontStyle = getIntField(op, "I");
+                    float fontWeight = getFloatField(op, "J");
+                    int fontFamily = getIntField(op, "K");
+                    int textAlign = getIntField(op, "L");
+                    int overflow = getIntField(op, "M");
+                    int maxLines = getIntField(op, "N");
+                    if (shouldDump) {
+                        Log.i("YourWidgetDump", "CORETEXT[" + convertedCoreText + "] "
+                                + "id=" + aVal + " anim=" + eVal + " textId=" + textId
+                                + " color=0x" + Integer.toHexString(color)
+                                + " colorId=" + colorId
+                                + " fontSize=" + fontSize
+                                + "(nan=" + Float.isNaN(fontSize)
+                                + ",bits=0x" + Integer.toHexString(Float.floatToRawIntBits(fontSize)) + ")"
+                                + " minFs=" + minFs + " maxFs=" + maxFs
+                                + " style=" + fontStyle + " weight=" + fontWeight
+                                + " family=" + fontFamily + " align=" + textAlign
+                                + " overflow=" + overflow + " maxLines=" + maxLines);
+                    }
                     textLayoutWrite.invoke(
                             null,
                             outWire,
-                            getIntField(op, "a"),
-                            getIntField(op, "e"),
-                            getIntField(op, "C"),
-                            getIntField(op, "D"),
-                            getFloatField(op, "F"),
-                            getIntField(op, "I"),
-                            getFloatField(op, "J"),
-                            getIntField(op, "K"),
-                            getIntField(op, "L"),
-                            getIntField(op, "M"),
-                            getIntField(op, "N"));
+                            aVal,
+                            eVal,
+                            textId,
+                            color,
+                            fontSize,
+                            fontStyle,
+                            fontWeight,
+                            fontFamily,
+                            textAlign,
+                            overflow,
+                            maxLines);
                     convertedCoreText++;
                 } else {
                     int savedC = wirePosField.getInt(outWire);
@@ -178,6 +218,7 @@ public final class DeviceSpoof {
                                         + ": " + cause.getMessage());
                     }
                 }
+                opIndex++;
             }
 
             Method toBytes = bsfClass.getMethod("C");
