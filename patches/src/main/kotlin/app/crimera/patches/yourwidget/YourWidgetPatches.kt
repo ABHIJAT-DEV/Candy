@@ -15,7 +15,11 @@ import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -24,7 +28,9 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi.ARM64_V8A
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.string
@@ -93,6 +99,48 @@ val android16SupportPatch =
         compatibleWith(COMPATIBILITY_YOUR_WIDGET)
 
         execute {
+
+            // API 37 added View.CalledFromWrongThreadListener; Primes'
+            // AppLifecycleTracker registers one unconditionally and the
+            // field access crashes on Android 16 with NoClassDefFoundError.
+            // Neutralise the registration and the field accesses, and drop
+            // the missing interface from the listener class.
+            val missingListener = "Landroid/view/View\$CalledFromWrongThreadListener;"
+            val registerFingerprint =
+                Fingerprint(
+                    filters =
+                        listOf(
+                            methodCall(
+                                definingClass = "Landroid/view/View;",
+                                name = "registerCalledFromWrongThreadListener",
+                            ),
+                        ),
+                )
+            registerFingerprint.method.apply {
+                instructions.toList().forEachIndexed { index, instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference
+                    if (reference is MethodReference &&
+                        reference.name == "registerCalledFromWrongThreadListener"
+                    ) {
+                        replaceInstruction(index, "nop")
+                    }
+                    if (reference is FieldReference && reference.type == missingListener) {
+                        when (instruction.opcode) {
+                            Opcode.IGET_OBJECT ->
+                                replaceInstruction(
+                                    index,
+                                    "const/4 v${(instruction as OneRegisterInstruction).registerA}, 0x0",
+                                )
+                            Opcode.IPUT_OBJECT -> replaceInstruction(index, "nop")
+                            else -> Unit
+                        }
+                    }
+                    if (instruction.opcode == Opcode.NEW_INSTANCE && reference is TypeReference) {
+                        mutableClassDefBy(reference.type).interfaces.remove(missingListener)
+                    }
+                }
+            }
+
             document("AndroidManifest.xml").use { document ->
                 val manifest = document.documentElement
 
@@ -103,9 +151,6 @@ val android16SupportPatch =
                     }
                 }
 
-                // The feature is declared required=true, which blocks install
-                // on every non-Pixel. The runtime check is bypassed by the
-                // Device spoofing patch.
                 manifest.getElementsByTagName("uses-feature").asSequence().forEach { element ->
                     (element as Element).apply {
                         if (getAttribute("android:name") == GEMINI_FEATURE) {
