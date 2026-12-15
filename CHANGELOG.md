@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.9...v1.15.0) (2026-12-15)
+
+### ✨ New Features
+
+* **yourwidget:** transpile RemoteCompose v7 DrawInstructions to v6 for Android 16 ([3d192b1](https://github.com/ABHIJAT-DEV/Candy/commit/3d192b1476a1a2f6c9b2c466955e3352f1a0cd53))
+
 ## [1.14.9](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.8...v1.14.9) (2026-12-15)
 
 ### 🐛 Bug Fixes
