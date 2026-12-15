@@ -143,7 +143,7 @@ public final class DeviceSpoof {
                 if (op == null) {
                     continue;
                 }
-                if (shouldDump && opIndex < 80) {
+                if (shouldDump && opIndex < 120) {
                     Log.i("YourWidgetDump", "op[" + opIndex + "] "
                             + op.getClass().getName() + ": " + op);
                 }
