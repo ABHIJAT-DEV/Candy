@@ -1,3 +1,9 @@
+## [1.14.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.2...v1.14.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** declare microG package in manifest queries ([09564fc](https://github.com/ABHIJAT-DEV/Candy/commit/09564fc54f87ddbf63bc153a5f27f1f74bc52de1))
+
 ## [1.14.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.14.1...v1.14.2) (2026-12-15)
 
 ### 🐛 Bug Fixes
