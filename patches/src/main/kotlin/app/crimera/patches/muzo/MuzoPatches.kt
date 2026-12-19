@@ -56,6 +56,8 @@ private val COMPATIBILITY_MUZO =
 
 private const val DOWNLOAD_SERVICE = "Lcom/shashwat/muzo/downloads/DownloadService;"
 private const val EXTENSION = "Lapp/morphe/extension/muzo/MuzoDownloads;"
+private const val ARTIST_EXTENSION =
+    "Lapp/morphe/extension/muzo/MuzoArtistDownload;"
 
 private val muzoExtensionPatch =
     patch(
@@ -284,11 +286,31 @@ val downloadLosslessPatch =
             "small m4a even when it plays as FLAC. This makes downloads " +
             "request the lossless stream too, falling back to the normal " +
             "sources when no FLAC is available, and saves it with a " +
-            ".flac extension.",
+            ".flac extension. During album downloads the lossless source " +
+            "starts refusing requests and refused songs silently landed " +
+            "as lossy .ogg, so downloads also retry the lossless resolve " +
+            "with backoff, pause briefly between tracks, and re-queue " +
+            "songs that still landed lossy a bounded number of times.",
     ) {
+        dependsOn(muzoExtensionPatch)
         compatibleWith(COMPATIBILITY_MUZO)
 
         execute {
+            // Start the watcher (lossy-song recovery) with downloads.
+            val serviceMethod = onStartCommandFingerprint.method
+            val serviceThisReg = thisRegister(serviceMethod)
+            val serviceInvoke =
+                if (serviceThisReg < 16) {
+                    "invoke-static {v$serviceThisReg}, "
+                } else {
+                    "invoke-static/range {v$serviceThisReg .. v$serviceThisReg}, "
+                }
+            serviceMethod.addInstruction(
+                0,
+                serviceInvoke + EXTENSION +
+                    "->onServiceStartLossless(Landroid/app/Service;)V",
+            )
+
             // DownloadService.g(Song, ContinuationImpl) is the per-song
             // download coroutine in 9.0.0. It resolves the stream with
             // ln6.q0(id, true, false, continuation, 28): the second
@@ -390,6 +412,84 @@ val downloadLosslessPatch =
                 resolverIndex,
                 "const/4 v$losslessRegister, 0x1",
             )
+
+            // Mark download resolves and throttle bulk queues. The
+            // song parameter is v(registerCount - 2); resume
+            // re-entries pass null there, which the extension
+            // handles. Verified in the 9.0.0 dex: g has 29
+            // registers, this/song/continuation at v26/v27/v28.
+            val songRegister = (method.implementation?.registerCount
+                ?: error("DownloadService.g has no implementation")) - 2
+            method.addInstruction(
+                0,
+                "invoke-static/range {v$songRegister .. v$songRegister}, " +
+                    EXTENSION + "->onDownloadSongStart(Ljava/lang/Object;)V",
+            )
+
+            // Retry the lossless resolve during downloads instead of
+            // falling back to the lossy race on the first refusal.
+            // u64.invokeSuspend is the resolver lambda; its single
+            // a74.a(id, true, set) call (verified in the 9.0.0 dex:
+            // invoke-static {v13, v2, v4}, La74;->a) is redirected
+            // to the extension, which retries with backoff only
+            // while a download is active and otherwise makes the
+            // stock single attempt, so playback is unchanged.
+            val resolverLambda = Fingerprint(
+                definingClass = "Lu64;",
+                name = "invokeSuspend",
+                returnType = "Ljava/lang/Object;",
+                parameters = listOf("Ljava/lang/Object;"),
+                strings = listOf("no Muzo Data FLAC; racing the lossy sources"),
+            ).method
+            var redirected = 0
+            resolverLambda.instructions.toList().forEachIndexed { index, instruction ->
+                val reference = (instruction as? ReferenceInstruction)
+                    ?.reference as? MethodReference
+                if (reference != null &&
+                    reference.definingClass == "La74;" &&
+                    reference.name == "a" &&
+                    reference.parameterTypes.map { it.toString() } ==
+                        listOf("Ljava/lang/String;", "Z", "Ljava/util/Set;")
+                ) {
+                    val registers = when (instruction) {
+                        is com.android.tools.smali.dexlib2.iface.instruction
+                            .formats.Instruction35c ->
+                            listOf(
+                                instruction.registerC,
+                                instruction.registerD,
+                                instruction.registerE,
+                            )
+                        is com.android.tools.smali.dexlib2.iface.instruction
+                            .formats.Instruction3rc ->
+                            (instruction.startRegister until
+                                instruction.startRegister + instruction.registerCount)
+                                .toList()
+                        else -> error("Unexpected a74.a invoke format: $instruction")
+                    }
+                    check(registers.size == 3) { "a74.a invoke registers: $registers" }
+                    val invoke = if (registers.all { it < 16 }) {
+                        "invoke-static {v${registers[0]}, v${registers[1]}, " +
+                            "v${registers[2]}}, "
+                    } else {
+                        check(
+                            registers[1] == registers[0] + 1 &&
+                                registers[2] == registers[0] + 2,
+                        ) { "a74.a registers not contiguous: $registers" }
+                        "invoke-static/range {v${registers[0]} .. v${registers[2]}}, "
+                    }
+                    resolverLambda.replaceInstruction(
+                        index,
+                        invoke + EXTENSION +
+                            "->resolveLosslessWithRetry(Ljava/lang/String;Z" +
+                            "Ljava/util/Set;)Ljava/lang/Object;",
+                    )
+                    redirected++
+                }
+            }
+            check(redirected == 1) {
+                "Lossless resolve a74.a not found exactly once in u64 " +
+                    "(found $redirected)"
+            }
         }
     }
 
@@ -785,5 +885,64 @@ val microGSupportPatch =
                     queries.appendChild(packageElement)
                 }
             }
+        }
+    }
+
+
+@Suppress("unused")
+val downloadArtistPatch =
+    patch(
+        name = "Download artist",
+        description = "Adds a Download Artist item to the artist menu " +
+            "(overflow and long-press), which downloads the artist's " +
+            "top songs plus their albums, singles and EPs through " +
+            "Muzo's normal download queue, grouped per album. Songs " +
+            "are queued once even when they appear in both top songs " +
+            "and an album.",
+    ) {
+        dependsOn(muzoExtensionPatch)
+        compatibleWith(COMPATIBILITY_MUZO)
+
+        execute {
+            // gg0.invoke builds the artist menu in its e == 1 case
+            // (About / Search / Share Artist). Append the download
+            // item after Share Artist, before that case returns.
+            // Register layout verified in the 9.0.0 dex: invoke has
+            // 25 registers (this v23, list v24); at the Share Artist
+            // return v15 is the menu list, v10 the yf5 menu
+            // controller, v13 the Artist, v12 the Context and v14
+            // the stripped channel id.
+            val method = Fingerprint(
+                definingClass = "Lgg0;",
+                name = "invoke",
+                returnType = "Ljava/lang/Object;",
+                parameters = listOf("Ljava/lang/Object;"),
+                strings = listOf("About", "Search", "Share Artist"),
+            ).method
+            val registerCount = method.implementation?.registerCount
+                ?: error("gg0.invoke has no implementation")
+            check(registerCount == 25) {
+                "gg0.invoke register count $registerCount, expected 25"
+            }
+            val instructions = method.instructions.toList()
+            val shareIndex = instructions.indexOfFirst { instruction ->
+                instruction is com.android.tools.smali.dexlib2.iface
+                    .instruction.formats.Instruction21c &&
+                    instruction.opcode == Opcode.CONST_STRING &&
+                    (instruction.reference as? StringReference)?.string ==
+                        "Share Artist"
+            }
+            check(shareIndex >= 0) { "Share Artist menu item not found in gg0" }
+            val returnIndex = (shareIndex until instructions.size).firstOrNull {
+                instructions[it].opcode == Opcode.RETURN_OBJECT
+            } ?: error("Artist menu return not found in gg0")
+            method.addInstruction(
+                returnIndex,
+                "invoke-static {v15, v10, v13, v12, v14}, " +
+                    ARTIST_EXTENSION +
+                    "->addDownloadArtistItem(Ljava/util/List;" +
+                    "Ljava/lang/Object;Ljava/lang/Object;" +
+                    "Landroid/content/Context;Ljava/lang/String;)V",
+            )
         }
     }

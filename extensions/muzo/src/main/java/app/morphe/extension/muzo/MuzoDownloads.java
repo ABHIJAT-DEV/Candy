@@ -31,11 +31,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Download reliability + public-folder export for Muzo 9.0.0.
@@ -83,6 +85,13 @@ public final class MuzoDownloads {
 
     private static volatile boolean fixEnabled;
     private static volatile boolean exportEnabled;
+    private static volatile boolean losslessEnabled;
+
+    // Lossless retry state: set by the DownloadService.g hook while a
+    // download is resolving, so playback resolves are never delayed.
+    private static volatile long lastDownloadMarkAt;
+    private static String lastDownloadSongId;
+    private static Method losslessResolveMethod;
     private static volatile boolean watcherRunning;
     private static WeakReference<Service> serviceRef = new WeakReference<>(null);
     private static PowerManager.WakeLock wakeLock;
@@ -100,6 +109,118 @@ public final class MuzoDownloads {
     public static void onServiceStartExport(Service service) {
         exportEnabled = true;
         onServiceStart(service);
+    }
+
+    /** Hooked at the top of DownloadService.onStartCommand (lossless patch). */
+    public static void onServiceStartLossless(Service service) {
+        losslessEnabled = true;
+        onServiceStart(service);
+    }
+
+    /**
+     * Hooked at the top of DownloadService.g(Song, ContinuationImpl),
+     * the per-song download coroutine. Marks that a download is
+     * resolving (so the lossless resolver retries instead of falling
+     * back to lossy on the first refusal) and throttles bulk queues:
+     * a short pause between tracks, because the lossless source starts
+     * refusing requests under unthrottled album downloads and the
+     * refused songs silently landed as .ogg. Resume re-entries pass a
+     * null song and only refresh the mark.
+     */
+    public static void onDownloadSongStart(Object song) {
+        String id = null;
+        if (song != null) {
+            try {
+                Object value = song.getClass().getMethod("getId").invoke(song);
+                if (value instanceof String) id = (String) value;
+            } catch (Throwable ignored) {
+            }
+        }
+        long now = System.currentTimeMillis();
+        boolean throttle = false;
+        synchronized (MuzoDownloads.class) {
+            if (id != null && !id.equals(lastDownloadSongId)
+                    && lastDownloadSongId != null
+                    && now - lastDownloadMarkAt < 10 * 60_000L) {
+                throttle = true;
+            }
+            if (id != null) lastDownloadSongId = id;
+            lastDownloadMarkAt = now;
+        }
+        if (throttle) {
+            try {
+                Thread.sleep(2_000L);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            lastDownloadMarkAt = System.currentTimeMillis();
+        }
+    }
+
+    /**
+     * Replacement for a74.a(id, lossless, set) in u64.invokeSuspend,
+     * the single lossless resolve site. Stock code makes one attempt
+     * and races the lossy sources on any failure (HTTP error, no
+     * candidates, all mirrors failing their probe), so a transient
+     * refusal during a bulk album download permanently saves that
+     * song as lossy .ogg with no retry. While a download is active
+     * this retries with backoff before giving up; playback resolves
+     * (no recent download mark) keep the stock single attempt.
+     * Total added delay is capped well under the watcher's
+     * three-minute stall restart.
+     */
+    public static Object resolveLosslessWithRetry(String id, boolean lossless, Set<?> set) {
+        boolean downloadActive = lossless
+                && System.currentTimeMillis() - lastDownloadMarkAt < 10 * 60_000L;
+        if (!downloadActive) {
+            return invokeLosslessResolve(id, lossless, set);
+        }
+        long[] backoffMs = {5_000L, 15_000L, 30_000L};
+        long deadline = System.currentTimeMillis() + 150_000L;
+        for (int attempt = 0; ; attempt++) {
+            lastDownloadMarkAt = System.currentTimeMillis();
+            Object result = null;
+            try {
+                result = invokeLosslessResolve(id, true, set);
+            } catch (Throwable t) {
+                Log.w(TAG, "Lossless resolve attempt " + (attempt + 1)
+                        + " failed for " + id, t);
+            }
+            if (result != null) return result;
+            if (attempt >= backoffMs.length
+                    || System.currentTimeMillis() + backoffMs[attempt] > deadline) {
+                Log.w(TAG, "No lossless stream for " + id + " after "
+                        + (attempt + 1) + " attempts, falling back to lossy");
+                return null;
+            }
+            Log.i(TAG, "Lossless resolve refused for " + id + ", retrying in "
+                    + (backoffMs[attempt] / 1000) + "s");
+            try {
+                Thread.sleep(backoffMs[attempt]);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+    }
+
+    private static Object invokeLosslessResolve(String id, boolean lossless, Set<?> set) {
+        try {
+            Method method = losslessResolveMethod;
+            if (method == null) {
+                method = Class.forName("a74").getMethod(
+                        "a", String.class, boolean.class, Set.class);
+                method.setAccessible(true);
+                losslessResolveMethod = method;
+            }
+            return method.invoke(null, id, lossless, set);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            throw new RuntimeException(cause);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
     }
 
     private static synchronized void onServiceStart(Service service) {
@@ -291,6 +412,60 @@ public final class MuzoDownloads {
 
                         if (queueActive) acquireWakeLock(context);
                     }
+
+                    // Lossy recovery (lossless patch): a completed
+                    // song saved as .webm/.ogg means the lossless
+                    // resolve was refused and the lossy race won.
+                    // Once the queue drains, re-queue those songs a
+                    // bounded number of times so a transient refusal
+                    // during a bulk download does not permanently
+                    // leave .ogg files in an album. The attempt cap
+                    // keeps genuinely FLAC-less songs from looping.
+                    if (losslessEnabled && !queueActive) {
+                        long now = System.currentTimeMillis();
+                        SharedPreferences prefs = context.getSharedPreferences(
+                                PREFS, Context.MODE_PRIVATE);
+                        boolean requeued = false;
+                        try (Cursor cursor = db.query(
+                                "songs", new String[]{"id", "download_path"},
+                                "download_state = ? AND (download_path LIKE ?"
+                                        + " OR download_path LIKE ?)",
+                                new String[]{String.valueOf(STATE_COMPLETED),
+                                        "%.webm", "%.ogg"},
+                                null, null, null)) {
+                            int batch = 0;
+                            while (cursor.moveToNext() && batch < 50) {
+                                String id = cursor.getString(0);
+                                int attempts = prefs.getInt("lossy_retry_" + id, 0);
+                                if (attempts >= 2) continue;
+                                long lastAt = prefs.getLong("lossy_retry_at_" + id, 0);
+                                if (attempts > 0 && now - lastAt < 60_000L) {
+                                    retryPending = true;
+                                    continue;
+                                }
+                                ContentValues values = new ContentValues();
+                                values.put("download_state", STATE_QUEUED);
+                                values.put("download_bytes", 0);
+                                db.update("songs", values, "id = ?",
+                                        new String[]{id});
+                                prefs.edit()
+                                        .putInt("lossy_retry_" + id, attempts + 1)
+                                        .putLong("lossy_retry_at_" + id, now)
+                                        .remove("exported3_" + id)
+                                        .commit();
+                                clearCancelled(id);
+                                batch++;
+                                requeued = true;
+                                Log.i(TAG, "Re-queued lossy download " + id
+                                        + " for lossless retry (attempt "
+                                        + (attempts + 1) + ")");
+                            }
+                        }
+                        if (requeued) {
+                            queueActive = true;
+                            kickService(context);
+                        }
+                    }
                 } catch (Throwable t) {
                     Log.w(TAG, "watcher cycle failed", t);
                     failedCycles++;
@@ -380,6 +555,33 @@ public final class MuzoDownloads {
         }
     }
 
+    /** DownloadService.j is the cancelled-song set; jd1.a clears it on enqueue. */
+    private static void clearCancelled(String id) {
+        try {
+            Field field = Class.forName(DOWNLOAD_SERVICE).getField("j");
+            Object set = field.get(null);
+            if (set instanceof Set) ((Set<?>) set).remove(id);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void kickService(Context context) {
+        // startForegroundService is only legal with the fix patch's
+        // foreground declaration + promotion; otherwise a plain start
+        // (which may be refused in background, hence the catch).
+        if (fixEnabled) {
+            startService(context);
+            return;
+        }
+        try {
+            Intent intent = new Intent();
+            intent.setClassName(context, DOWNLOAD_SERVICE);
+            context.startService(intent);
+        } catch (Throwable t) {
+            Log.w(TAG, "startService failed", t);
+        }
+    }
+
     // ---- Public Music/Muzo export -------------------------------------
 
     private static int exportCompleted(Context context, SQLiteDatabase db) {
@@ -452,12 +654,18 @@ public final class MuzoDownloads {
                     if (cursor == null || !cursor.moveToFirst()) continue;
                     if (legacyName.equals(displayName)) return true;
                     long size = cursor.getLong(1);
-                    if (size == file.length()) {
+                    boolean lossyLegacy = "flac".equals(extension)
+                            && ("ogg".equals(legacy) || "webm".equals(legacy)
+                                    || "webm.oga".equals(legacy)
+                                    || "opus".equals(legacy));
+                    if (size == file.length() || lossyLegacy) {
                         Uri stale = Uri.withAppendedPath(
                                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                                 String.valueOf(cursor.getLong(0)));
                         context.getContentResolver().delete(stale, null, null);
-                        Log.i(TAG, "Removed misnamed export " + legacyName
+                        Log.i(TAG, "Removed "
+                                + (lossyLegacy ? "lossy" : "misnamed")
+                                + " export " + legacyName
                                 + ", re-exporting as " + displayName);
                     } else {
                         // Different size: not provably our copy of this
@@ -519,6 +727,14 @@ public final class MuzoDownloads {
             }
             Log.i(TAG, "Exported " + displayName + " to " + relativePath
                     + (tagged != null ? " (tagged)" : ""));
+            if ("flac".equals(extension) && file.getParentFile() != null) {
+                // A lossless retry landed: drop the private lossy copy
+                // it replaced so it cannot resurface.
+                for (String lossy : new String[]{"webm", "ogg"}) {
+                    File sibling = new File(file.getParentFile(), id + "." + lossy);
+                    if (sibling.isFile() && !sibling.equals(file)) sibling.delete();
+                }
+            }
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "exportFile failed for " + displayName, t);
