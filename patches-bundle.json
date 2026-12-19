@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T11:02:50",
-  "description": "## [1.19.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.5...v1.19.6) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** exact leading-space string in u64 resolver fingerprint ([cb1d65a](https://github.com/ABHIJAT-DEV/Candy/commit/cb1d65af96630d977e61749e275c918e4c7bbc1d))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.6/patches-1.19.6.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.6/patches-1.19.6.mpp.asc",
-  "version": "1.19.6"
+  "created_at": "2026-12-19T11:20:24",
+  "description": "## [1.20.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.6...v1.20.0) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** list Download Center inner classes in extension payload ([0bce84e](https://github.com/ABHIJAT-DEV/Candy/commit/0bce84e4ea9533393eaaaa81118eae6d153cf2f8))\n\n### ✨ New Features\n\n* **muzo:** Download Center page with pause/resume, history, failed retry ([f1b794d](https://github.com/ABHIJAT-DEV/Candy/commit/f1b794deed8a37974e86b6ebb2a2b49517d87869))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.20.0/patches-1.20.0.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.20.0/patches-1.20.0.mpp.asc",
+  "version": "1.20.0"
 }

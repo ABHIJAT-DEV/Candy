@@ -1,3 +1,13 @@
+## [1.20.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.6...v1.20.0) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** list Download Center inner classes in extension payload ([0bce84e](https://github.com/ABHIJAT-DEV/Candy/commit/0bce84e4ea9533393eaaaa81118eae6d153cf2f8))
+
+### ✨ New Features
+
+* **muzo:** Download Center page with pause/resume, history, failed retry ([f1b794d](https://github.com/ABHIJAT-DEV/Candy/commit/f1b794deed8a37974e86b6ebb2a2b49517d87869))
+
 ## [1.19.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.5...v1.19.6) (2026-12-19)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.6",
+  "version": "1.20.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -1342,6 +1342,35 @@
     {
       "name": "Download artist",
       "description": "Adds a Download Artist item to the artist menu (overflow and long-press), which downloads the artist's top songs plus their albums, singles and EPs through Muzo's normal download queue, grouped per album. Songs are queued once even when they appear in both top songs and an album.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Shashwat.Muzo",
+          "name": "Muzo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Download center",
+      "description": "Adds a Download Center page (second launcher icon, and tapping the download notification opens it): downloading songs with progress and speed, pause/resume per song and for all, cancel, full downloaded history with format, size, date and Music/Muzo path, and failed songs with retry. Pausing the in-flight song stops its transfer; resuming re-queues it and that song restarts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
