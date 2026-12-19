@@ -24,12 +24,17 @@ import android.provider.MediaStore;
 import android.util.Log;
 
 import java.io.File;
+import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -396,7 +401,7 @@ public final class MuzoDownloads {
                 if (path == null) continue;
                 File file = new File(path);
                 if (!file.isFile() || file.length() == 0) continue;
-                if (!exportFile(context, file, title, artist, album)) {
+                if (!exportFile(context, id, file, title, artist, album)) {
                     remaining++;
                 } else {
                     prefs.edit().putBoolean("exported3_" + id, true).apply();
@@ -410,7 +415,8 @@ public final class MuzoDownloads {
     }
 
     private static boolean exportFile(
-            Context context, File file, String title, String artist, String album) {
+            Context context, String id, File file,
+            String title, String artist, String album) {
         // Trust the file bytes, not Muzo's private filename: a FLAC
         // stream whose mime contains "mp4" is saved privately as .m4a,
         // and exporting that name makes other players label lossless
@@ -483,8 +489,14 @@ public final class MuzoDownloads {
                 Log.w(TAG, "MediaStore insert returned null for " + displayName);
                 return false;
             }
+            File exportSource = file;
+            File tagged = null;
+            if ("flac".equals(extension)) {
+                tagged = tagFlac(context, id, file, title, artist, album);
+                if (tagged != null) exportSource = tagged;
+            }
             try {
-                try (InputStream in = new FileInputStream(file);
+                try (InputStream in = new FileInputStream(exportSource);
                      OutputStream out = context.getContentResolver().openOutputStream(uri)) {
                     if (out == null) throw new IllegalStateException("openOutputStream null");
                     byte[] buffer = new byte[64 * 1024];
@@ -505,11 +517,19 @@ public final class MuzoDownloads {
                 }
                 throw t;
             }
-            Log.i(TAG, "Exported " + displayName + " to " + relativePath);
+            Log.i(TAG, "Exported " + displayName + " to " + relativePath
+                    + (tagged != null ? " (tagged)" : ""));
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "exportFile failed for " + displayName, t);
             return false;
+        } finally {
+            // tagged temp is recreated per export; never keep it
+            try {
+                File tmp = new File(context.getCacheDir(), "muzo_tagged.flac");
+                if (tmp.exists()) tmp.delete();
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -608,6 +628,271 @@ public final class MuzoDownloads {
             case "m4a":
             default:
                 return "audio/mp4";
+        }
+    }
+
+
+    // ---- FLAC tagging -------------------------------------------------
+    // Muzo downloads carry no embedded metadata, so exported files show
+    // as "Unknown Artist" with no cover in other players. Muzo itself
+    // caches everything needed next to the download: artwork at
+    // files/downloads/artwork/<id>.jpg and lyrics at
+    // files/downloads/lyrics/<id>.json ({"plain":..., "lines":
+    // [{"time":ms,"text":...}]}). Rewrite the FLAC metadata blocks
+    // with a Vorbis comment + PICTURE block, audio frames untouched.
+    // Any failure returns null and the export proceeds untagged.
+
+    private static File tagFlac(
+            Context context, String id, File file,
+            String title, String artist, String album) {
+        try {
+            byte[] head = new byte[4];
+            try (InputStream in = new FileInputStream(file)) {
+                if (in.read(head) != 4 || !startsWith(head, "fLaC")) {
+                    // FLAC-in-MP4 or unknown container: do not touch.
+                    return null;
+                }
+            }
+            List<byte[]> keptBlocks = new ArrayList<>();
+            long audioOffset;
+            try (InputStream in = new FileInputStream(file)) {
+                byte[] magic = new byte[4];
+                if (in.read(magic) != 4) return null;
+                long offset = 4;
+                boolean last = false;
+                while (!last) {
+                    byte[] header = new byte[4];
+                    if (readFully(in, header) != 4) return null;
+                    last = (header[0] & 0x80) != 0;
+                    int type = header[0] & 0x7F;
+                    int length = ((header[1] & 0xFF) << 16)
+                            | ((header[2] & 0xFF) << 8) | (header[3] & 0xFF);
+                    if (length < 0 || length > 64 * 1024 * 1024) return null;
+                    byte[] body = new byte[length];
+                    if (readFully(in, body) != length) return null;
+                    offset += 4L + length;
+                    // Drop old comment/picture/padding; keep STREAMINFO
+                    // and everything else (seektable, cuesheet, ...).
+                    if (type != 1 && type != 4 && type != 6) {
+                        keptBlocks.add(body);
+                        keptBlocks.add(new byte[]{(byte) type});
+                    }
+                }
+                audioOffset = offset;
+            }
+            if (keptBlocks.isEmpty()) return null;
+
+            List<String> comments = new ArrayList<>();
+            if (title != null && !title.trim().isEmpty()) {
+                comments.add("TITLE=" + title.trim());
+            }
+            if (artist != null && !artist.trim().isEmpty()) {
+                comments.add("ARTIST=" + artist.trim());
+            }
+            if (album != null && !album.trim().isEmpty()) {
+                comments.add("ALBUM=" + album.trim());
+            }
+            String lyrics = readLyrics(context, id);
+            if (lyrics != null && !lyrics.trim().isEmpty()) {
+                comments.add("LYRICS=" + lyrics);
+                comments.add("UNSYNCEDLYRICS=" + lyrics);
+            }
+            byte[] picture = readPictureBlock(context, id);
+            if (comments.isEmpty() && picture == null) return null;
+
+            File tmp = new File(context.getCacheDir(), "muzo_tagged.flac");
+            try (OutputStream out = new FileOutputStream(tmp)) {
+                out.write(new byte[]{'f', 'L', 'a', 'C'});
+                // Kept blocks first (STREAMINFO must stay first).
+                for (int i = 0; i < keptBlocks.size(); i += 2) {
+                    writeBlock(out, keptBlocks.get(i + 1)[0], keptBlocks.get(i), false);
+                }
+                if (!comments.isEmpty()) {
+                    writeBlock(out, 4, vorbisComment(comments), picture == null);
+                }
+                if (picture != null) {
+                    writeBlock(out, 6, picture, false);
+                }
+                writeBlock(out, 1, new byte[4096], true);
+                try (InputStream in = new FileInputStream(file)) {
+                    skipFully(in, audioOffset);
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                }
+            }
+            if (!validateFlac(tmp)) {
+                tmp.delete();
+                return null;
+            }
+            return tmp;
+        } catch (Throwable t) {
+            Log.w(TAG, "tagFlac failed, exporting untagged", t);
+            return null;
+        }
+    }
+
+    private static byte[] vorbisComment(List<String> comments) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] vendor = "Muzo".getBytes(StandardCharsets.UTF_8);
+        writeLe32(out, vendor.length);
+        out.write(vendor);
+        writeLe32(out, comments.size());
+        for (String comment : comments) {
+            byte[] bytes = comment.getBytes(StandardCharsets.UTF_8);
+            writeLe32(out, bytes.length);
+            out.write(bytes);
+        }
+        return out.toByteArray();
+    }
+
+    private static byte[] readPictureBlock(Context context, String id) {
+        try {
+            File art = new File(context.getFilesDir(),
+                    "downloads/artwork/" + id + ".jpg");
+            if (!art.isFile() || art.length() == 0 || art.length() > 8 * 1024 * 1024) {
+                return null;
+            }
+            byte[] image = readAll(art);
+            String mime = "image/jpeg";
+            if (image.length >= 8 && (image[0] & 0xFF) == 0x89
+                    && image[1] == 'P' && image[2] == 'N' && image[3] == 'G') {
+                mime = "image/png";
+            }
+            android.graphics.BitmapFactory.Options options =
+                    new android.graphics.BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeByteArray(image, 0, image.length, options);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            writeBe32(out, 3); // front cover
+            byte[] mimeBytes = mime.getBytes(StandardCharsets.UTF_8);
+            writeBe32(out, mimeBytes.length);
+            out.write(mimeBytes);
+            writeBe32(out, 0); // description
+            writeBe32(out, Math.max(options.outWidth, 0));
+            writeBe32(out, Math.max(options.outHeight, 0));
+            writeBe32(out, 24); // colour depth
+            writeBe32(out, 0); // colours used
+            writeBe32(out, image.length);
+            out.write(image);
+            return out.toByteArray();
+        } catch (Throwable t) {
+            Log.w(TAG, "readPictureBlock failed", t);
+            return null;
+        }
+    }
+
+    private static String readLyrics(Context context, String id) {
+        try {
+            File lyricsFile = new File(context.getFilesDir(),
+                    "downloads/lyrics/" + id + ".json");
+            if (!lyricsFile.isFile() || lyricsFile.length() == 0) return null;
+            org.json.JSONObject json = new org.json.JSONObject(
+                    new String(readAll(lyricsFile), StandardCharsets.UTF_8));
+            org.json.JSONArray lines = json.optJSONArray("lines");
+            if (lines != null && lines.length() > 0) {
+                StringBuilder lrc = new StringBuilder();
+                for (int i = 0; i < lines.length(); i++) {
+                    org.json.JSONObject line = lines.optJSONObject(i);
+                    if (line == null) continue;
+                    long time = line.optLong("time", -1);
+                    String text = line.optString("text", "");
+                    if (time >= 0) {
+                        long minutes = time / 60000;
+                        long seconds = (time % 60000) / 1000;
+                        long centis = (time % 1000) / 10;
+                        lrc.append(String.format(
+                                "[%02d:%02d.%02d]", minutes, seconds, centis));
+                    }
+                    lrc.append(text).append('\n');
+                }
+                if (lrc.length() > 0) return lrc.toString();
+            }
+            String plain = json.optString("plain", "");
+            return plain.isEmpty() ? null : plain;
+        } catch (Throwable t) {
+            Log.w(TAG, "readLyrics failed", t);
+            return null;
+        }
+    }
+
+    private static boolean validateFlac(File file) {
+        try (InputStream in = new FileInputStream(file)) {
+            byte[] magic = new byte[4];
+            if (readFully(in, magic) != 4 || !startsWith(magic, "fLaC")) return false;
+            boolean last = false;
+            boolean first = true;
+            while (!last) {
+                byte[] header = new byte[4];
+                if (readFully(in, header) != 4) return false;
+                last = (header[0] & 0x80) != 0;
+                int type = header[0] & 0x7F;
+                if (first && type != 0) return false; // STREAMINFO first
+                first = false;
+                int length = ((header[1] & 0xFF) << 16)
+                        | ((header[2] & 0xFF) << 8) | (header[3] & 0xFF);
+                skipFully(in, length);
+            }
+            return in.read() != -1; // audio frames follow
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void writeBlock(
+            OutputStream out, int type, byte[] body, boolean last) throws Exception {
+        out.write((last ? 0x80 : 0) | (type & 0x7F));
+        out.write((body.length >> 16) & 0xFF);
+        out.write((body.length >> 8) & 0xFF);
+        out.write(body.length & 0xFF);
+        out.write(body);
+    }
+
+    private static void writeLe32(ByteArrayOutputStream out, int value) {
+        out.write(value & 0xFF);
+        out.write((value >> 8) & 0xFF);
+        out.write((value >> 16) & 0xFF);
+        out.write((value >> 24) & 0xFF);
+    }
+
+    private static void writeBe32(ByteArrayOutputStream out, int value) {
+        out.write((value >> 24) & 0xFF);
+        out.write((value >> 16) & 0xFF);
+        out.write((value >> 8) & 0xFF);
+        out.write(value & 0xFF);
+    }
+
+    private static byte[] readAll(File file) throws Exception {
+        try (InputStream in = new FileInputStream(file);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+            return out.toByteArray();
+        }
+    }
+
+    private static int readFully(InputStream in, byte[] buffer) throws Exception {
+        int total = 0;
+        while (total < buffer.length) {
+            int read = in.read(buffer, total, buffer.length - total);
+            if (read == -1) break;
+            total += read;
+        }
+        return total;
+    }
+
+    private static void skipFully(InputStream in, long count) throws Exception {
+        long remaining = count;
+        while (remaining > 0) {
+            long skipped = in.skip(remaining);
+            if (skipped <= 0) {
+                if (in.read() == -1) break;
+                skipped = 1;
+            }
+            remaining -= skipped;
         }
     }
 
