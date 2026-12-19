@@ -439,7 +439,7 @@ val downloadLosslessPatch =
                 name = "invokeSuspend",
                 returnType = "Ljava/lang/Object;",
                 parameters = listOf("Ljava/lang/Object;"),
-                strings = listOf("no Muzo Data FLAC; racing the lossy sources"),
+                strings = listOf(" no Muzo Data FLAC; racing the lossy sources"),
             ).method
             var redirected = 0
             resolverLambda.instructions.toList().forEachIndexed { index, instruction ->
