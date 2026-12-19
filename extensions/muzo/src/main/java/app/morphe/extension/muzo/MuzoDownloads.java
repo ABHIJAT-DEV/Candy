@@ -1,0 +1,461 @@
+/*
+ * Copyright (C) 2026 piko <https://github.com/crimera/piko>
+ *
+ * See the included NOTICE file for GPLv3 §7(b) terms that apply to this code.
+ */
+
+package app.morphe.extension.muzo;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.MediaStore;
+import android.util.Log;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Download reliability + public-folder export for Muzo 9.0.0.
+ *
+ * Stock behaviour being fixed: DownloadService is a plain background
+ * service (no startForeground, START_NOT_STICKY, no wakelock), so Android
+ * or the OEM battery manager kills it a few minutes after the app leaves
+ * the foreground and the queue stops midway. Songs that fail (the source
+ * starts answering 403/429 after ~10 songs of unthrottled parallel chunk
+ * requests) are marked Failed and never retried, and a hung song blocks
+ * the serial queue forever because there is no watchdog.
+ *
+ * This extension is hooked at the top of DownloadService.onStartCommand.
+ * Depending on which patches are applied it:
+ *  - promotes the service to a dataSync foreground service and holds a
+ *    partial wakelock while the queue is non-empty,
+ *  - watches carmen.db: re-queues Failed songs with backoff (max 3
+ *    attempts), restarts the service if it died with songs still queued,
+ *    and restarts it if the downloading song makes no byte progress for
+ *    three minutes,
+ *  - copies every completed download into the public Music/Muzo folder
+ *    via MediaStore so other music apps can play it. Muzo's own copy in
+ *    its private downloads folder is left untouched.
+ */
+public final class MuzoDownloads {
+
+    private static final String TAG = "MuzoDownloads";
+    private static final String CHANNEL_ID = "muzo_downloads_patch";
+    private static final int NOTIFICATION_ID = 4211;
+    private static final String DB_NAME = "carmen.db";
+    private static final String DOWNLOAD_SERVICE = "com.shashwat.muzo.downloads.DownloadService";
+    private static final String PREFS = "muzo_downloads_patch";
+
+    // download_state values in the songs table.
+    private static final int STATE_QUEUED = 1;
+    private static final int STATE_DOWNLOADING = 2;
+    private static final int STATE_COMPLETED = 3;
+    private static final int STATE_FAILED = 4;
+
+    private static final int MAX_RETRIES = 3;
+    private static final long[] RETRY_BACKOFF_MS = {30_000L, 60_000L, 120_000L};
+    private static final long STUCK_MS = 180_000L;
+    private static final int MAX_STUCK_RESTARTS = 3;
+    private static final long POLL_MS = 5_000L;
+
+    private static volatile boolean fixEnabled;
+    private static volatile boolean exportEnabled;
+    private static volatile boolean watcherRunning;
+    private static WeakReference<Service> serviceRef = new WeakReference<>(null);
+    private static PowerManager.WakeLock wakeLock;
+
+    private MuzoDownloads() {
+    }
+
+    /** Hooked at the top of DownloadService.onStartCommand (fix patch). */
+    public static void onServiceStartFix(Service service) {
+        fixEnabled = true;
+        onServiceStart(service);
+    }
+
+    /** Hooked at the top of DownloadService.onStartCommand (export patch). */
+    public static void onServiceStartExport(Service service) {
+        exportEnabled = true;
+        onServiceStart(service);
+    }
+
+    private static synchronized void onServiceStart(Service service) {
+        try {
+            serviceRef = new WeakReference<>(service);
+            if (fixEnabled) {
+                promoteToForeground(service);
+                acquireWakeLock(service);
+            }
+            if (!watcherRunning) {
+                watcherRunning = true;
+                Thread thread = new Thread(
+                        () -> watchLoop(service.getApplicationContext()),
+                        "muzo-downloads-watcher");
+                thread.setDaemon(true);
+                thread.start();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "onServiceStart failed", t);
+        }
+    }
+
+    private static void promoteToForeground(Service service) {
+        try {
+            NotificationManager manager =
+                    (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null && manager.getNotificationChannel(CHANNEL_ID) == null) {
+                NotificationChannel channel = new NotificationChannel(
+                        CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_LOW);
+                channel.setShowBadge(false);
+                manager.createNotificationChannel(channel);
+            }
+            Notification notification = new Notification.Builder(service, CHANNEL_ID)
+                    .setContentTitle("Muzo")
+                    .setContentText("Downloading songs")
+                    .setSmallIcon(android.R.drawable.stat_sys_download)
+                    .setOngoing(true)
+                    .build();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                service.startForeground(
+                        NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                service.startForeground(NOTIFICATION_ID, notification);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "startForeground failed", t);
+        }
+    }
+
+    private static void acquireWakeLock(Context context) {
+        try {
+            if (wakeLock == null) {
+                PowerManager power =
+                        (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                if (power == null) return;
+                wakeLock = power.newWakeLock(
+                        PowerManager.PARTIAL_WAKE_LOCK, "muzo:downloads-patch");
+                wakeLock.setReferenceCounted(false);
+            }
+            // Refreshed by the watcher while the queue is non-empty.
+            wakeLock.acquire(10 * 60 * 1000L);
+        } catch (Throwable t) {
+            Log.w(TAG, "wakelock failed", t);
+        }
+    }
+
+    private static void releaseWakeLock() {
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void watchLoop(Context context) {
+        Map<String, Integer> retryAttempts = new HashMap<>();
+        Map<String, Long> retryDueAt = new HashMap<>();
+        Map<String, Integer> stuckRestarts = new HashMap<>();
+        String stuckId = null;
+        long stuckBytes = -1;
+        long stuckSince = 0;
+        long lastRestartAt = 0;
+
+        try {
+            while (true) {
+                boolean queueActive = false;
+                boolean retryPending = false;
+                SQLiteDatabase db = null;
+                try {
+                    File dbFile = context.getDatabasePath(DB_NAME);
+                    if (!dbFile.exists()) {
+                        Thread.sleep(POLL_MS);
+                        continue;
+                    }
+                    db = SQLiteDatabase.openDatabase(
+                            dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READWRITE);
+                    db.execSQL("PRAGMA busy_timeout = 5000");
+
+                    if (exportEnabled) exportCompleted(context, db);
+
+                    if (fixEnabled) {
+                        int queued = countState(db, STATE_QUEUED);
+                        int downloading = countState(db, STATE_DOWNLOADING);
+                        queueActive = queued + downloading > 0;
+
+                        // Re-queue failed songs with backoff instead of
+                        // leaving them Failed forever after a 403/429 burst.
+                        long now = System.currentTimeMillis();
+                        try (Cursor cursor = db.query(
+                                "songs", new String[]{"id"},
+                                "download_state = ?", new String[]{String.valueOf(STATE_FAILED)},
+                                null, null, null)) {
+                            while (cursor.moveToNext()) {
+                                String id = cursor.getString(0);
+                                int attempts = retryAttempts.getOrDefault(id, 0);
+                                if (attempts >= MAX_RETRIES) continue;
+                                Long due = retryDueAt.get(id);
+                                if (due == null) {
+                                    retryDueAt.put(id, now + RETRY_BACKOFF_MS[attempts]);
+                                    retryPending = true;
+                                } else if (now >= due) {
+                                    ContentValues values = new ContentValues();
+                                    values.put("download_state", STATE_QUEUED);
+                                    db.update("songs", values, "id = ?", new String[]{id});
+                                    retryAttempts.put(id, attempts + 1);
+                                    retryDueAt.remove(id);
+                                    queueActive = true;
+                                    Log.i(TAG, "Re-queued failed song " + id
+                                            + " (attempt " + (attempts + 1) + ")");
+                                } else {
+                                    retryPending = true;
+                                }
+                            }
+                        }
+
+                        // Watchdog: a downloading song whose byte count has
+                        // not moved for STUCK_MS is hung; restart the
+                        // service so the queue moves again. The song stays
+                        // in Downloading state and is picked up again.
+                        String currentId = null;
+                        long currentBytes = -1;
+                        try (Cursor cursor = db.query(
+                                "songs", new String[]{"id", "download_bytes"},
+                                "download_state = ?", new String[]{String.valueOf(STATE_DOWNLOADING)},
+                                null, null, null, "1")) {
+                            if (cursor.moveToFirst()) {
+                                currentId = cursor.getString(0);
+                                currentBytes = cursor.getLong(1);
+                            }
+                        }
+                        if (currentId == null) {
+                            stuckId = null;
+                        } else if (!currentId.equals(stuckId) || currentBytes != stuckBytes) {
+                            stuckId = currentId;
+                            stuckBytes = currentBytes;
+                            stuckSince = now;
+                        } else if (now - stuckSince > STUCK_MS
+                                && stuckRestarts.getOrDefault(currentId, 0) < MAX_STUCK_RESTARTS
+                                && now - lastRestartAt > 30_000L) {
+                            stuckRestarts.put(currentId,
+                                    stuckRestarts.getOrDefault(currentId, 0) + 1);
+                            stuckSince = now;
+                            lastRestartAt = now;
+                            Log.w(TAG, "Song " + currentId + " stuck at " + currentBytes
+                                    + " bytes, restarting download service");
+                            restartService(context);
+                        }
+
+                        // Service died (killed in background) with songs
+                        // still queued: bring it back.
+                        if (queueActive && !isServiceRunning()
+                                && now - lastRestartAt > 20_000L) {
+                            lastRestartAt = now;
+                            Log.i(TAG, "Download service not running with "
+                                    + (queued + downloading) + " songs left, restarting");
+                            startService(context);
+                        }
+
+                        if (queueActive) acquireWakeLock(context);
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "watcher cycle failed", t);
+                } finally {
+                    if (db != null) {
+                        try {
+                            db.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+
+                if (!queueActive && !retryPending) {
+                    // Queue drained. Detach the foreground notification so
+                    // Muzo's own completion notification stays, then stop
+                    // watching until the next download starts the service.
+                    Service service = serviceRef.get();
+                    if (service != null && fixEnabled) {
+                        try {
+                            service.stopForeground(Service.STOP_FOREGROUND_DETACH);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    releaseWakeLock();
+                    break;
+                }
+                Thread.sleep(POLL_MS);
+            }
+        } catch (InterruptedException ignored) {
+        } finally {
+            watcherRunning = false;
+        }
+    }
+
+    private static int countState(SQLiteDatabase db, int state) {
+        try (Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM songs WHERE download_state = ?",
+                new String[]{String.valueOf(state)})) {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        }
+    }
+
+    /** DownloadService.i is the stock "queue loop running" flag. */
+    private static boolean isServiceRunning() {
+        try {
+            Field field = Class.forName(DOWNLOAD_SERVICE).getField("i");
+            return field.getBoolean(null);
+        } catch (Throwable t) {
+            return true; // Unknown: do not fight the stock service.
+        }
+    }
+
+    private static void startService(Context context) {
+        try {
+            Intent intent = new Intent();
+            intent.setClassName(context, DOWNLOAD_SERVICE);
+            context.startForegroundService(intent);
+        } catch (Throwable t) {
+            Log.w(TAG, "startForegroundService failed", t);
+        }
+    }
+
+    private static void restartService(Context context) {
+        try {
+            Intent intent = new Intent();
+            intent.setClassName(context, DOWNLOAD_SERVICE);
+            context.stopService(intent);
+            Thread.sleep(1_000L);
+            context.startForegroundService(intent);
+        } catch (Throwable t) {
+            Log.w(TAG, "restartService failed", t);
+        }
+    }
+
+    // ---- Public Music/Muzo export -------------------------------------
+
+    private static void exportCompleted(Context context, SQLiteDatabase db) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        try (Cursor cursor = db.query(
+                "songs",
+                new String[]{"id", "title", "artist", "album", "download_path"},
+                "download_state = ? AND download_path IS NOT NULL",
+                new String[]{String.valueOf(STATE_COMPLETED)},
+                null, null, null)) {
+            while (cursor.moveToNext()) {
+                String id = cursor.getString(0);
+                if (prefs.getBoolean("exported_" + id, false)) continue;
+                String title = cursor.getString(1);
+                String artist = cursor.getString(2);
+                String album = cursor.getString(3);
+                String path = cursor.getString(4);
+                if (path == null) continue;
+                File file = new File(path);
+                if (!file.isFile() || file.length() == 0) continue;
+                if (exportFile(context, file, title, artist, album)) {
+                    prefs.edit().putBoolean("exported_" + id, true).apply();
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "exportCompleted failed", t);
+        }
+    }
+
+    private static boolean exportFile(
+            Context context, File file, String title, String artist, String album) {
+        String extension = extensionOf(file.getName());
+        String baseName = sanitize(
+                (artist != null && !artist.trim().isEmpty() ? artist.trim() + " - " : "")
+                        + (title != null && !title.trim().isEmpty() ? title.trim() : file.getName()));
+        String displayName = baseName + "." + extension;
+        String relativePath = "Music/Muzo";
+
+        try {
+            // Already exported (e.g. prefs were cleared): do not duplicate.
+            try (Cursor cursor = context.getContentResolver().query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    new String[]{MediaStore.Audio.Media._ID},
+                    MediaStore.Audio.Media.RELATIVE_PATH + " = ? AND "
+                            + MediaStore.Audio.Media.DISPLAY_NAME + " = ?",
+                    new String[]{relativePath + "/", displayName},
+                    null)) {
+                if (cursor != null && cursor.moveToFirst()) return true;
+            }
+
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Audio.Media.DISPLAY_NAME, displayName);
+            values.put(MediaStore.Audio.Media.MIME_TYPE, mimeOf(extension));
+            values.put(MediaStore.Audio.Media.RELATIVE_PATH, relativePath);
+            if (title != null) values.put(MediaStore.Audio.Media.TITLE, title);
+            if (artist != null) values.put(MediaStore.Audio.Media.ARTIST, artist);
+            if (album != null) values.put(MediaStore.Audio.Media.ALBUM, album);
+            values.put(MediaStore.Audio.Media.IS_PENDING, 1);
+
+            Uri uri = context.getContentResolver().insert(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) return false;
+            try (InputStream in = new FileInputStream(file);
+                 OutputStream out = context.getContentResolver().openOutputStream(uri)) {
+                if (out == null) return false;
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+            }
+            ContentValues done = new ContentValues();
+            done.put(MediaStore.Audio.Media.IS_PENDING, 0);
+            context.getContentResolver().update(uri, done, null, null);
+            Log.i(TAG, "Exported " + displayName + " to " + relativePath);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "exportFile failed for " + displayName, t);
+            return false;
+        }
+    }
+
+    private static String extensionOf(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot >= 0 && dot < name.length() - 1
+                ? name.substring(dot + 1).toLowerCase()
+                : "m4a";
+    }
+
+    private static String mimeOf(String extension) {
+        switch (extension) {
+            case "mp3":
+                return "audio/mpeg";
+            case "webm":
+                return "audio/webm";
+            case "ogg":
+            case "opus":
+                return "audio/ogg";
+            case "flac":
+                return "audio/flac";
+            case "m4a":
+            default:
+                return "audio/mp4";
+        }
+    }
+
+    private static String sanitize(String name) {
+        String cleaned = name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (cleaned.length() > 120) cleaned = cleaned.substring(0, 120).trim();
+        return cleaned.isEmpty() ? "song" : cleaned;
+    }
+}
