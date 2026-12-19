@@ -1,3 +1,9 @@
+## [1.19.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.2...v1.19.0) (2026-12-19)
+
+### ✨ New Features
+
+* **muzo:** download lossless FLAC instead of lossy m4a ([ac61430](https://github.com/ABHIJAT-DEV/Candy/commit/ac614303864c5d560e7b8bd1cd816f76650afa7b))
+
 ## [1.18.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.1...v1.18.2) (2026-12-19)
 
 ### 🐛 Bug Fixes
