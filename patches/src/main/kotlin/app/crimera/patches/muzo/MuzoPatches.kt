@@ -946,3 +946,78 @@ val downloadArtistPatch =
             )
         }
     }
+
+@Suppress("unused")
+val downloadCenterPatch =
+    patch(
+        name = "Download center",
+        description = "Adds a Download Center page (second launcher " +
+            "icon, and tapping the download notification opens it): " +
+            "downloading songs with progress and speed, pause/resume " +
+            "per song and for all, cancel, full downloaded history " +
+            "with format, size, date and Music/Muzo path, and failed " +
+            "songs with retry. Pausing the in-flight song stops its " +
+            "transfer; resuming re-queues it and that song restarts.",
+    ) {
+        dependsOn(muzoExtensionPatch)
+        compatibleWith(COMPATIBILITY_MUZO)
+
+        execute {
+            // Manifest: declare the Download Center activity with its
+            // own launcher entry, the least invasive entry point (no
+            // Compose UI hook to break). The download notification
+            // also opens it via content intent.
+            document("AndroidManifest.xml").use { document ->
+                val manifest = document.documentElement
+                val application =
+                    manifest.getElementsByTagName("application").item(0)
+                        as Element
+                val activity = document.createElement("activity")
+                activity.setAttribute(
+                    "android:name",
+                    "app.morphe.extension.muzo.MuzoDownloadCenterActivity",
+                )
+                activity.setAttribute("android:label", "Download Center")
+                activity.setAttribute("android:exported", "true")
+                activity.setAttribute(
+                    "android:theme",
+                    "@android:style/Theme.Material.NoActionBar",
+                )
+                activity.setAttribute(
+                    "android:configChanges",
+                    "keyboardHidden|orientation|screenSize",
+                )
+                val intentFilter = document.createElement("intent-filter")
+                val action = document.createElement("action")
+                action.setAttribute(
+                    "android:name",
+                    "android.intent.action.MAIN",
+                )
+                intentFilter.appendChild(action)
+                val category = document.createElement("category")
+                category.setAttribute(
+                    "android:name",
+                    "android.intent.category.LAUNCHER",
+                )
+                intentFilter.appendChild(category)
+                activity.appendChild(intentFilter)
+                application.appendChild(activity)
+            }
+
+            // Hook the top of onStartCommand so the watcher enforces
+            // paused state even without the other download patches.
+            val method = onStartCommandFingerprint.method
+            val thisReg = thisRegister(method)
+            val invoke =
+                if (thisReg < 16) {
+                    "invoke-static {v$thisReg}, "
+                } else {
+                    "invoke-static/range {v$thisReg .. v$thisReg}, "
+                }
+            method.addInstruction(
+                0,
+                invoke + EXTENSION +
+                    "->onServiceStartCenter(Landroid/app/Service;)V",
+            )
+        }
+    }

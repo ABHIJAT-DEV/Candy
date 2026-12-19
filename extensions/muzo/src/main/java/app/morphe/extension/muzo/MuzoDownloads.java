@@ -7,6 +7,7 @@
 package app.morphe.extension.muzo;
 
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
@@ -76,6 +77,10 @@ public final class MuzoDownloads {
     private static final int STATE_DOWNLOADING = 2;
     private static final int STATE_COMPLETED = 3;
     private static final int STATE_FAILED = 4;
+    // Paused by the Download Center. Stock states are 0-4 and the
+    // queue loop only picks up STATE_QUEUED, so a paused song is
+    // never started until resume puts it back to queued.
+    public static final int STATE_PAUSED = 5;
 
     private static final int MAX_RETRIES = 3;
     private static final long[] RETRY_BACKOFF_MS = {30_000L, 60_000L, 120_000L};
@@ -86,6 +91,7 @@ public final class MuzoDownloads {
     private static volatile boolean fixEnabled;
     private static volatile boolean exportEnabled;
     private static volatile boolean losslessEnabled;
+    private static volatile boolean centerEnabled;
 
     // Lossless retry state: set by the DownloadService.g hook while a
     // download is resolving, so playback resolves are never delayed.
@@ -108,6 +114,12 @@ public final class MuzoDownloads {
     /** Hooked at the top of DownloadService.onStartCommand (export patch). */
     public static void onServiceStartExport(Service service) {
         exportEnabled = true;
+        onServiceStart(service);
+    }
+
+    /** Hooked at the top of DownloadService.onStartCommand (center patch). */
+    public static void onServiceStartCenter(Service service) {
+        centerEnabled = true;
         onServiceStart(service);
     }
 
@@ -253,11 +265,29 @@ public final class MuzoDownloads {
                 channel.setShowBadge(false);
                 manager.createNotificationChannel(channel);
             }
-            Notification notification = new Notification.Builder(service, CHANNEL_ID)
+            Notification.Builder builder =
+                    new Notification.Builder(service, CHANNEL_ID)
                     .setContentTitle("Muzo")
                     .setContentText("Downloading songs")
                     .setSmallIcon(android.R.drawable.stat_sys_download)
-                    .setOngoing(true)
+                    .setOngoing(true);
+            // Tapping the notification opens the Download Center when
+            // that patch declared the activity; without it the intent
+            // would not resolve, so only attach it when it does.
+            try {
+                Intent centerIntent = new Intent();
+                centerIntent.setClassName(service,
+                        "app.morphe.extension.muzo.MuzoDownloadCenterActivity");
+                if (service.getPackageManager().resolveActivity(
+                        centerIntent, 0) != null) {
+                    builder.setContentIntent(PendingIntent.getActivity(
+                            service, 0, centerIntent,
+                            PendingIntent.FLAG_UPDATE_CURRENT
+                                    | PendingIntent.FLAG_IMMUTABLE));
+                }
+            } catch (Throwable ignored) {
+            }
+            Notification notification = builder
                     .build();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 service.startForeground(
@@ -328,6 +358,33 @@ public final class MuzoDownloads {
                     int downloading = countState(db, STATE_DOWNLOADING);
                     queueActive = queued + downloading > 0;
 
+                    // Download Center: a paused in-flight song aborts
+                    // into Failed/Downloading; park it as paused.
+                    if (centerEnabled) {
+                        SharedPreferences centerPrefs =
+                                context.getSharedPreferences(
+                                        PREFS, Context.MODE_PRIVATE);
+                        try (Cursor cursor = db.query(
+                                "songs", new String[]{"id"},
+                                "download_state IN (?, ?)",
+                                new String[]{String.valueOf(STATE_FAILED),
+                                        String.valueOf(STATE_DOWNLOADING)},
+                                null, null, null)) {
+                            while (cursor.moveToNext()) {
+                                String id = cursor.getString(0);
+                                if (centerPrefs.getBoolean(
+                                        "paused_" + id, false)) {
+                                    ContentValues paused =
+                                            new ContentValues();
+                                    paused.put("download_state",
+                                            STATE_PAUSED);
+                                    db.update("songs", paused, "id = ?",
+                                            new String[]{id});
+                                }
+                            }
+                        }
+                    }
+
                     // Export after counting, in the same cycle that sees
                     // the queue empty, so a song that just completed is
                     // copied before the watcher decides to stop. This
@@ -346,6 +403,15 @@ public final class MuzoDownloads {
                                 null, null, null)) {
                             while (cursor.moveToNext()) {
                                 String id = cursor.getString(0);
+                                if (isPaused(context, id)) {
+                                    // Paused in-flight song aborted into
+                                    // Failed; park it as paused, no retry.
+                                    ContentValues paused = new ContentValues();
+                                    paused.put("download_state", STATE_PAUSED);
+                                    db.update("songs", paused, "id = ?",
+                                            new String[]{id});
+                                    continue;
+                                }
                                 int attempts = retryAttempts.getOrDefault(id, 0);
                                 if (attempts >= MAX_RETRIES) continue;
                                 Long due = retryDueAt.get(id);
@@ -436,6 +502,7 @@ public final class MuzoDownloads {
                             int batch = 0;
                             while (cursor.moveToNext() && batch < 50) {
                                 String id = cursor.getString(0);
+                                if (isPaused(context, id)) continue;
                                 int attempts = prefs.getInt("lossy_retry_" + id, 0);
                                 if (attempts >= 2) continue;
                                 long lastAt = prefs.getLong("lossy_retry_at_" + id, 0);
@@ -582,6 +649,183 @@ public final class MuzoDownloads {
         }
     }
 
+    // ---- Download Center pause/resume/cancel ---------------------------
+
+    private static void recordExportName(Context context, String id,
+                                         String displayName) {
+        try {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString("exported_name_" + id, displayName)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean isPaused(Context context, String id) {
+        try {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getBoolean("paused_" + id, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void setPausedFlag(Context context, String id,
+                                      boolean paused) {
+        SharedPreferences.Editor editor = context
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+        if (paused) editor.putBoolean("paused_" + id, true);
+        else editor.remove("paused_" + id);
+        editor.apply();
+    }
+
+    private static SQLiteDatabase openDb(Context context) {
+        File dbFile = context.getDatabasePath(DB_NAME);
+        if (!dbFile.exists()) return null;
+        SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                dbFile.getAbsolutePath(), null,
+                SQLiteDatabase.OPEN_READWRITE);
+        try (Cursor pragma = db.rawQuery(
+                "PRAGMA busy_timeout = 5000", null)) {
+            pragma.moveToFirst();
+        }
+        return db;
+    }
+
+    private static void setState(SQLiteDatabase db, String id, int state) {
+        ContentValues values = new ContentValues();
+        values.put("download_state", state);
+        db.update("songs", values, "id = ?", new String[]{id});
+    }
+
+    /** DownloadService.j is the cancelled-song set the chunk loop polls. */
+    private static void addCancelled(String id) {
+        try {
+            Field field = Class.forName(DOWNLOAD_SERVICE).getField("j");
+            Object set = field.get(null);
+            if (set instanceof Set) ((Set<String>) set).add(id);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Pause one song. Queued: parked in STATE_PAUSED, never picked up.
+     * In-flight: added to Muzo's cancelled set so the chunk loop aborts
+     * the transfer, then parked; resume re-queues and the song's
+     * transfer restarts (Muzo's downloader does not resume .part files).
+     */
+    public static void pauseSong(Context context, String id) {
+        try {
+            setPausedFlag(context, id, true);
+            addCancelled(id);
+            SQLiteDatabase db = openDb(context);
+            if (db != null) {
+                try {
+                    setState(db, id, STATE_PAUSED);
+                } finally {
+                    db.close();
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "pauseSong failed", t);
+        }
+    }
+
+    public static void resumeSong(Context context, String id) {
+        try {
+            setPausedFlag(context, id, false);
+            clearCancelled(id);
+            SQLiteDatabase db = openDb(context);
+            if (db != null) {
+                try {
+                    ContentValues values = new ContentValues();
+                    values.put("download_state", STATE_QUEUED);
+                    values.put("download_bytes", 0);
+                    db.update("songs", values, "id = ?", new String[]{id});
+                } finally {
+                    db.close();
+                }
+            }
+            kickService(context);
+        } catch (Throwable t) {
+            Log.w(TAG, "resumeSong failed", t);
+        }
+    }
+
+    public static void cancelSong(Context context, String id) {
+        try {
+            setPausedFlag(context, id, false);
+            addCancelled(id);
+            SQLiteDatabase db = openDb(context);
+            if (db != null) {
+                try {
+                    setState(db, id, 0);
+                } finally {
+                    db.close();
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "cancelSong failed", t);
+        }
+    }
+
+    public static void retrySong(Context context, String id) {
+        resumeSong(context, id);
+    }
+
+    public static void pauseAll(Context context) {
+        try {
+            SQLiteDatabase db = openDb(context);
+            if (db == null) return;
+            try (Cursor cursor = db.query(
+                    "songs", new String[]{"id"},
+                    "download_state IN (?, ?)",
+                    new String[]{String.valueOf(STATE_QUEUED),
+                            String.valueOf(STATE_DOWNLOADING)},
+                    null, null, null)) {
+                while (cursor.moveToNext()) {
+                    String id = cursor.getString(0);
+                    setPausedFlag(context, id, true);
+                    addCancelled(id);
+                    setState(db, id, STATE_PAUSED);
+                }
+            } finally {
+                db.close();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "pauseAll failed", t);
+        }
+    }
+
+    public static void resumeAll(Context context) {
+        try {
+            SQLiteDatabase db = openDb(context);
+            if (db == null) return;
+            boolean any = false;
+            try (Cursor cursor = db.query(
+                    "songs", new String[]{"id"},
+                    "download_state = ?",
+                    new String[]{String.valueOf(STATE_PAUSED)},
+                    null, null, null)) {
+                while (cursor.moveToNext()) {
+                    String id = cursor.getString(0);
+                    setPausedFlag(context, id, false);
+                    clearCancelled(id);
+                    ContentValues values = new ContentValues();
+                    values.put("download_state", STATE_QUEUED);
+                    values.put("download_bytes", 0);
+                    db.update("songs", values, "id = ?", new String[]{id});
+                    any = true;
+                }
+            } finally {
+                db.close();
+            }
+            if (any) kickService(context);
+        } catch (Throwable t) {
+            Log.w(TAG, "resumeAll failed", t);
+        }
+    }
+
     // ---- Public Music/Muzo export -------------------------------------
 
     private static int exportCompleted(Context context, SQLiteDatabase db) {
@@ -652,7 +896,10 @@ public final class MuzoDownloads {
                         new String[]{relativePath + "/", legacyName},
                         null)) {
                     if (cursor == null || !cursor.moveToFirst()) continue;
-                    if (legacyName.equals(displayName)) return true;
+                    if (legacyName.equals(displayName)) {
+                        recordExportName(context, id, displayName);
+                        return true;
+                    }
                     long size = cursor.getLong(1);
                     boolean lossyLegacy = "flac".equals(extension)
                             && ("ogg".equals(legacy) || "webm".equals(legacy)
@@ -725,6 +972,7 @@ public final class MuzoDownloads {
                 }
                 throw t;
             }
+            recordExportName(context, id, displayName);
             Log.i(TAG, "Exported " + displayName + " to " + relativePath
                     + (tagged != null ? " (tagged)" : ""));
             if ("flac".equals(extension) && file.getParentFile() != null) {
