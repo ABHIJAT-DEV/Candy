@@ -81,6 +81,13 @@ public final class MuzoDownloads {
     // queue loop only picks up STATE_QUEUED, so a paused song is
     // never started until resume puts it back to queued.
     public static final int STATE_PAUSED = 5;
+    // Waiting for FLAC: lossless resolve refused and lossy fallback is
+    // forbidden for downloads, so the song parks here until its next
+    // lossless retry instead of completing as .ogg/.webm.
+    public static final int STATE_WAITING_FLAC = 6;
+    private static final long[] FLAC_RETRY_BACKOFF_MS = {
+            60_000L, 120_000L, 300_000L, 600_000L, 900_000L, 1_800_000L};
+    private static final int MAX_FLAC_RETRY_CYCLES = 24;
 
     private static final int MAX_RETRIES = 3;
     private static final long[] RETRY_BACKOFF_MS = {30_000L, 60_000L, 120_000L};
@@ -198,11 +205,15 @@ public final class MuzoDownloads {
                 Log.w(TAG, "Lossless resolve attempt " + (attempt + 1)
                         + " failed for " + id, t);
             }
-            if (result != null) return result;
+            if (result != null) {
+                clearWaitingFlac(id);
+                return result;
+            }
             if (attempt >= backoffMs.length
                     || System.currentTimeMillis() + backoffMs[attempt] > deadline) {
                 Log.w(TAG, "No lossless stream for " + id + " after "
-                        + (attempt + 1) + " attempts, falling back to lossy");
+                        + (attempt + 1) + " attempts; lossy fallback "
+                        + "is blocked, song will wait for FLAC");
                 return null;
             }
             Log.i(TAG, "Lossless resolve refused for " + id + ", retrying in "
@@ -232,6 +243,143 @@ public final class MuzoDownloads {
             throw new RuntimeException(cause);
         } catch (Throwable t) {
             throw new RuntimeException(t);
+        }
+    }
+
+
+    /**
+     * Replacement for a74.b(...) in u64.invokeSuspend, the lossy race
+     * Muzo falls into when no FLAC was found. Hard rule for downloads:
+     * never save lossy. If this resolve is the active download song,
+     * mark it waiting-for-FLAC and throw, so the download fails into
+     * the watcher's lossless retry cycle instead of completing as
+     * .ogg/.webm/.m4a. Playback (any other song, or lossless off)
+     * keeps the stock lossy race untouched.
+     */
+    public static Object resolveLossyRaceOrThrow(
+            String id, String str2, boolean z, boolean lossless,
+            Set<?> set, Set<?> set2, Object continuation) {
+        boolean activeDownload = lossless && id != null
+                && id.equals(lastDownloadSongId)
+                && System.currentTimeMillis() - lastDownloadMarkAt < 10 * 60_000L;
+        if (activeDownload) {
+            markWaitingFlac(id);
+            throw new IllegalStateException(
+                    "Waiting for FLAC: lossless unavailable for " + id);
+        }
+        try {
+            Class<?> continuationClass = Class.forName(
+                    "kotlin.coroutines.jvm.internal.ContinuationImpl");
+            Method method = Class.forName("a74").getMethod("b",
+                    String.class, String.class, boolean.class,
+                    boolean.class, Set.class, Set.class, continuationClass);
+            method.setAccessible(true);
+            return method.invoke(null, id, str2, z, lossless, set, set2,
+                    continuation);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            throw new RuntimeException(cause);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    private static Context appContext() {
+        Service service = serviceRef.get();
+        return service != null ? service.getApplicationContext() : null;
+    }
+
+    private static void markWaitingFlac(String id) {
+        Context context = appContext();
+        if (context == null) return;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean("waiting_flac_" + id, true).apply();
+    }
+
+    public static boolean isWaitingFlac(Context context, String id) {
+        try {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getBoolean("waiting_flac_" + id, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static long flacRetryDueAt(Context context, String id) {
+        try {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getLong("waiting_flac_due_" + id, 0);
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static void clearWaitingFlac(String id) {
+        Context context = appContext();
+        if (context == null) return;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove("waiting_flac_" + id)
+                .remove("waiting_flac_due_" + id)
+                .remove("waiting_flac_attempts_" + id).apply();
+    }
+
+    private static void clearWaitingFlac(Context context, String id) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove("waiting_flac_" + id)
+                .remove("waiting_flac_due_" + id)
+                .remove("waiting_flac_attempts_" + id).apply();
+    }
+
+    /**
+     * Adds a "Download Center" row to Muzo's profile menu, right after
+     * Settings. Called from inside the menu's Compose lambda with its
+     * composer; reuses Muzo's own menu-row composable ys2.f with the
+     * same changed/default flags as the Settings row, so the row
+     * matches the app UI exactly. Click opens the Download Center.
+     */
+    public static void addDownloadCenterMenuItem(Object composer) {
+        try {
+            Class<?> by1 = Class.forName("by1");
+            Object onClick = java.lang.reflect.Proxy.newProxyInstance(
+                    by1.getClassLoader(), new Class<?>[]{by1},
+                    (proxy, method, args) -> {
+                        if ("invoke".equals(method.getName())) {
+                            openDownloadCenter();
+                        }
+                        return null;
+                    });
+            Object icon = Class.forName("pk2").getField("g").get(null);
+            Method row = Class.forName("ys2").getMethod("f",
+                    String.class, by1, String.class, boolean.class,
+                    boolean.class, Class.forName("ry1"),
+                    Class.forName("ry1"), Class.forName("jq0"),
+                    int.class, int.class);
+            row.setAccessible(true);
+            row.invoke(null, "Download Center", onClick, null, false,
+                    false, icon, null, composer, 1572870, 188);
+        } catch (Throwable t) {
+            Log.w(TAG, "addDownloadCenterMenuItem failed", t);
+        }
+    }
+
+    private static void openDownloadCenter() {
+        try {
+            Context context = null;
+            try {
+                Object value = Class.forName("pk2").getField("a").get(null);
+                if (value instanceof Context) context = (Context) value;
+            } catch (Throwable ignored) {
+            }
+            if (context == null) context = appContext();
+            if (context == null) return;
+            Intent intent = new Intent();
+            intent.setClassName(context,
+                    "app.morphe.extension.muzo.MuzoDownloadCenterActivity");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Throwable t) {
+            Log.w(TAG, "openDownloadCenter failed", t);
         }
     }
 
@@ -392,6 +540,98 @@ public final class MuzoDownloads {
                     if (exportEnabled) exportRemaining = exportCompleted(context, db);
                     cycleOk = true;
 
+                    if (losslessEnabled) {
+                        // Waiting-for-FLAC cycle: a download whose
+                        // lossless resolve was refused failed into
+                        // STATE_FAILED with the waiting flag set (the
+                        // lossy race is blocked). Park it in
+                        // STATE_WAITING_FLAC and re-queue it for a
+                        // lossless retry with growing backoff
+                        // (1/2/5/10/15/30 min, capped), up to
+                        // MAX_FLAC_RETRY_CYCLES, then leave it Failed
+                        // for manual retry in the Download Center.
+                        long nowMs = System.currentTimeMillis();
+                        SharedPreferences waitPrefs =
+                                context.getSharedPreferences(
+                                        PREFS, Context.MODE_PRIVATE);
+                        try (Cursor cursor = db.query(
+                                "songs", new String[]{"id", "download_state"},
+                                "download_state IN (?, ?)",
+                                new String[]{String.valueOf(STATE_FAILED),
+                                        String.valueOf(STATE_WAITING_FLAC)},
+                                null, null, null)) {
+                            while (cursor.moveToNext()) {
+                                String id = cursor.getString(0);
+                                int state = cursor.getInt(1);
+                                if (!waitPrefs.getBoolean(
+                                        "waiting_flac_" + id, false)) {
+                                    continue;
+                                }
+                                if (isPaused(context, id)) continue;
+                                int attempts = waitPrefs.getInt(
+                                        "waiting_flac_attempts_" + id, 0);
+                                if (state == STATE_FAILED) {
+                                    if (attempts >= MAX_FLAC_RETRY_CYCLES) {
+                                        clearWaitingFlac(context, id);
+                                        Log.w(TAG, "Giving up FLAC retry for "
+                                                + id + " after " + attempts
+                                                + " cycles; left Failed");
+                                        continue;
+                                    }
+                                    long backoff = FLAC_RETRY_BACKOFF_MS[
+                                            Math.min(attempts,
+                                                    FLAC_RETRY_BACKOFF_MS.length - 1)];
+                                    waitPrefs.edit()
+                                            .putInt("waiting_flac_attempts_" + id,
+                                                    attempts + 1)
+                                            .putLong("waiting_flac_due_" + id,
+                                                    nowMs + backoff)
+                                            .apply();
+                                    setState(db, id, STATE_WAITING_FLAC);
+                                    retryPending = true;
+                                    Log.i(TAG, "Waiting for FLAC: " + id
+                                            + " retry in " + (backoff / 60000)
+                                            + " min (cycle " + (attempts + 1)
+                                            + ")");
+                                } else {
+                                    long due = waitPrefs.getLong(
+                                            "waiting_flac_due_" + id, 0);
+                                    if (nowMs >= due) {
+                                        ContentValues values =
+                                                new ContentValues();
+                                        values.put("download_state",
+                                                STATE_QUEUED);
+                                        values.put("download_bytes", 0);
+                                        db.update("songs", values, "id = ?",
+                                                new String[]{id});
+                                        clearCancelled(id);
+                                        queueActive = true;
+                                        kickService(context);
+                                        Log.i(TAG, "FLAC retry due, re-queued "
+                                                + id);
+                                    } else {
+                                        retryPending = true;
+                                    }
+                                }
+                            }
+                        }
+                        // Completed FLAC clears any waiting state.
+                        try (Cursor cursor = db.query(
+                                "songs", new String[]{"id", "download_path"},
+                                "download_state = ? AND download_path LIKE ?",
+                                new String[]{String.valueOf(STATE_COMPLETED),
+                                        "%.flac"},
+                                null, null, null)) {
+                            while (cursor.moveToNext()) {
+                                String id = cursor.getString(0);
+                                if (waitPrefs.getBoolean(
+                                        "waiting_flac_" + id, false)) {
+                                    clearWaitingFlac(context, id);
+                                }
+                            }
+                        }
+                    }
+
                     if (fixEnabled) {
 
                         // Re-queue failed songs with backoff instead of
@@ -403,6 +643,11 @@ public final class MuzoDownloads {
                                 null, null, null)) {
                             while (cursor.moveToNext()) {
                                 String id = cursor.getString(0);
+                                if (isWaitingFlac(context, id)) {
+                                    // Handled by the waiting-for-FLAC
+                                    // cycle above, not generic retry.
+                                    continue;
+                                }
                                 if (isPaused(context, id)) {
                                     // Paused in-flight song aborted into
                                     // Failed; park it as paused, no retry.
@@ -495,18 +740,22 @@ public final class MuzoDownloads {
                         try (Cursor cursor = db.query(
                                 "songs", new String[]{"id", "download_path"},
                                 "download_state = ? AND (download_path LIKE ?"
+                                        + " OR download_path LIKE ?"
                                         + " OR download_path LIKE ?)",
                                 new String[]{String.valueOf(STATE_COMPLETED),
-                                        "%.webm", "%.ogg"},
+                                        "%.webm", "%.ogg", "%.mp3"},
                                 null, null, null)) {
                             int batch = 0;
                             while (cursor.moveToNext() && batch < 50) {
                                 String id = cursor.getString(0);
                                 if (isPaused(context, id)) continue;
                                 int attempts = prefs.getInt("lossy_retry_" + id, 0);
-                                if (attempts >= 2) continue;
+                                if (attempts >= MAX_FLAC_RETRY_CYCLES) continue;
                                 long lastAt = prefs.getLong("lossy_retry_at_" + id, 0);
-                                if (attempts > 0 && now - lastAt < 60_000L) {
+                                long backoff = FLAC_RETRY_BACKOFF_MS[
+                                        Math.min(attempts,
+                                                FLAC_RETRY_BACKOFF_MS.length - 1)];
+                                if (attempts > 0 && now - lastAt < backoff) {
                                     retryPending = true;
                                     continue;
                                 }
@@ -716,6 +965,7 @@ public final class MuzoDownloads {
      */
     public static void pauseSong(Context context, String id) {
         try {
+            clearWaitingFlac(context, id);
             setPausedFlag(context, id, true);
             addCancelled(id);
             SQLiteDatabase db = openDb(context);
@@ -733,6 +983,7 @@ public final class MuzoDownloads {
 
     public static void resumeSong(Context context, String id) {
         try {
+            clearWaitingFlac(context, id);
             setPausedFlag(context, id, false);
             clearCancelled(id);
             SQLiteDatabase db = openDb(context);
@@ -753,6 +1004,7 @@ public final class MuzoDownloads {
     }
 
     public static void cancelSong(Context context, String id) {
+            clearWaitingFlac(context, id);
         try {
             setPausedFlag(context, id, false);
             addCancelled(id);
@@ -773,18 +1025,44 @@ public final class MuzoDownloads {
         resumeSong(context, id);
     }
 
+    /** Clear all failed songs (state back to none) from the Center. */
+    public static void clearFailed(Context context) {
+        try {
+            SQLiteDatabase db = openDb(context);
+            if (db == null) return;
+            try (Cursor cursor = db.query(
+                    "songs", new String[]{"id"},
+                    "download_state = ?",
+                    new String[]{String.valueOf(STATE_FAILED)},
+                    null, null, null)) {
+                while (cursor.moveToNext()) {
+                    clearWaitingFlac(context, cursor.getString(0));
+                }
+            }
+            ContentValues values = new ContentValues();
+            values.put("download_state", 0);
+            db.update("songs", values, "download_state = ?",
+                    new String[]{String.valueOf(STATE_FAILED)});
+            db.close();
+        } catch (Throwable t) {
+            Log.w(TAG, "clearFailed failed", t);
+        }
+    }
+
     public static void pauseAll(Context context) {
         try {
             SQLiteDatabase db = openDb(context);
             if (db == null) return;
             try (Cursor cursor = db.query(
                     "songs", new String[]{"id"},
-                    "download_state IN (?, ?)",
+                    "download_state IN (?, ?, ?)",
                     new String[]{String.valueOf(STATE_QUEUED),
-                            String.valueOf(STATE_DOWNLOADING)},
+                            String.valueOf(STATE_DOWNLOADING),
+                            String.valueOf(STATE_WAITING_FLAC)},
                     null, null, null)) {
                 while (cursor.moveToNext()) {
                     String id = cursor.getString(0);
+                    clearWaitingFlac(context, id);
                     setPausedFlag(context, id, true);
                     addCancelled(id);
                     setState(db, id, STATE_PAUSED);
@@ -847,6 +1125,12 @@ public final class MuzoDownloads {
                 if (path == null) continue;
                 File file = new File(path);
                 if (!file.isFile() || file.length() == 0) continue;
+                if (losslessEnabled && !"flac".equals(sniffExtension(file))) {
+                    // Hard rule: no lossy file in Music/Muzo. The
+                    // song stays for FLAC recovery; its old lossy
+                    // export (if any) is replaced only when FLAC lands.
+                    continue;
+                }
                 if (!exportFile(context, id, file, title, artist, album)) {
                     remaining++;
                 } else {

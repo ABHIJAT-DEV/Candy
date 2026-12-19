@@ -290,7 +290,10 @@ val downloadLosslessPatch =
             "starts refusing requests and refused songs silently landed " +
             "as lossy .ogg, so downloads also retry the lossless resolve " +
             "with backoff, pause briefly between tracks, and re-queue " +
-            "songs that still landed lossy a bounded number of times.",
+            "songs that still landed lossy. Lossy downloads are " +
+            "never saved: if FLAC is unavailable the song waits and " +
+            "retries lossless with backoff instead of completing as " +
+            ".ogg/.webm.",
     ) {
         dependsOn(muzoExtensionPatch)
         compatibleWith(COMPATIBILITY_MUZO)
@@ -489,6 +492,47 @@ val downloadLosslessPatch =
             check(redirected == 1) {
                 "Lossless resolve a74.a not found exactly once in u64 " +
                     "(found $redirected)"
+            }
+
+            // Block the lossy fallback for downloads. When a74.a
+            // finds no FLAC, u64 races the lossy sources via
+            // a74.b(id, str, z, lossless, set, set, continuation)
+            // (verified in the 9.0.0 decompile/dex, classes2.dex).
+            // Redirect it to the extension: for the active download
+            // song it throws, so the song waits and retries lossless
+            // instead of saving .ogg; playback keeps the stock race.
+            var lossyRedirected = 0
+            resolverLambda.instructions.toList().forEachIndexed { index, instruction ->
+                val reference = (instruction as? ReferenceInstruction)
+                    ?.reference as? MethodReference
+                if (reference != null &&
+                    reference.definingClass == "La74;" &&
+                    reference.name == "b" &&
+                    reference.parameterTypes.size == 7
+                ) {
+                    val range = instruction as?
+                        com.android.tools.smali.dexlib2.iface.instruction
+                            .formats.Instruction3rc
+                        ?: error("Unexpected a74.b invoke format: $instruction")
+                    check(range.registerCount == 7) {
+                        "a74.b register count ${range.registerCount}"
+                    }
+                    val start = range.startRegister
+                    resolverLambda.replaceInstruction(
+                        index,
+                        "invoke-static/range {v$start .. v${start + 6}}, " +
+                            EXTENSION +
+                            "->resolveLossyRaceOrThrow(Ljava/lang/String;" +
+                            "Ljava/lang/String;ZZLjava/util/Set;" +
+                            "Ljava/util/Set;Ljava/lang/Object;)" +
+                            "Ljava/lang/Object;",
+                    )
+                    lossyRedirected++
+                }
+            }
+            check(lossyRedirected == 1) {
+                "Lossy race a74.b not found exactly once in u64 " +
+                    "(found $lossyRedirected)"
             }
         }
     }
@@ -951,8 +995,9 @@ val downloadArtistPatch =
 val downloadCenterPatch =
     patch(
         name = "Download center",
-        description = "Adds a Download Center page (second launcher " +
-            "icon, and tapping the download notification opens it): " +
+        description = "Adds a Download Center page (profile menu " +
+            "button, second launcher icon, and tapping the download " +
+            "notification opens it), styled like Muzo: " +
             "downloading songs with progress and speed, pause/resume " +
             "per song and for all, cancel, full downloaded history " +
             "with format, size, date and Music/Muzo path, and failed " +
@@ -981,7 +1026,7 @@ val downloadCenterPatch =
                 activity.setAttribute("android:exported", "true")
                 activity.setAttribute(
                     "android:theme",
-                    "@android:style/Theme.Material.NoActionBar",
+                    "@android:style/Theme.Material.Light.NoActionBar",
                 )
                 activity.setAttribute(
                     "android:configChanges",
@@ -1018,6 +1063,70 @@ val downloadCenterPatch =
                 0,
                 invoke + EXTENSION +
                     "->onServiceStartCenter(Landroid/app/Service;)V",
+            )
+
+            // Profile menu button: the menu lambda is the only method
+            // holding the exact strings "Friends & messages",
+            // "Notifications" and "Settings" (verified unique in
+            // classes2.dex of the 9.0.0 APK). Its rows are built with
+            // ys2.f(label, onClick, subtitle, bool, bool, icon,
+            // trailing, composer, changed, default). Insert a call
+            // to the extension right after the Settings row, passing
+            // the composer register that row received, so the
+            // extension adds a matching "Download Center" row below
+            // Settings.
+            val menuMethod = Fingerprint(
+                strings = listOf(
+                    "Friends & messages", "Notifications", "Settings",
+                ),
+            ).method
+            val menuInstructions = menuMethod.instructions.toList()
+            val settingsIndex = menuInstructions.indexOfFirst { instruction ->
+                instruction is com.android.tools.smali.dexlib2.iface
+                    .instruction.formats.Instruction21c &&
+                    instruction.opcode == Opcode.CONST_STRING &&
+                    (instruction.reference as? StringReference)?.string ==
+                        "Settings"
+            }
+            check(settingsIndex >= 0) {
+                "Settings profile-menu row not found"
+            }
+            var rowIndex = -1
+            var composerRegister = -1
+            for (i in settingsIndex until menuInstructions.size) {
+                val instruction = menuInstructions[i]
+                val reference = (instruction as? ReferenceInstruction)
+                    ?.reference as? MethodReference
+                if (reference != null &&
+                    reference.definingClass == "Lys2;" &&
+                    reference.name == "f" &&
+                    reference.parameterTypes.size == 10
+                ) {
+                    rowIndex = i
+                    val range = instruction as?
+                        com.android.tools.smali.dexlib2.iface.instruction
+                            .formats.Instruction3rc
+                        ?: error("Unexpected ys2.f invoke format: $instruction")
+                    check(range.registerCount == 10) {
+                        "ys2.f register count ${range.registerCount}"
+                    }
+                    // Composer is parameter 8 (index 7), all single
+                    // registers.
+                    composerRegister = range.startRegister + 7
+                    break
+                }
+            }
+            check(rowIndex >= 0) { "ys2.f Settings row call not found" }
+            val menuInvoke = if (composerRegister < 16) {
+                "invoke-static {v$composerRegister}, "
+            } else {
+                "invoke-static/range " +
+                    "{v$composerRegister .. v$composerRegister}, "
+            }
+            menuMethod.addInstruction(
+                rowIndex + 1,
+                menuInvoke + EXTENSION +
+                    "->addDownloadCenterMenuItem(Ljava/lang/Object;)V",
             )
         }
     }
