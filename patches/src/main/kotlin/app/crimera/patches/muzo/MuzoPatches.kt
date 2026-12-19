@@ -7,6 +7,8 @@
 package app.crimera.patches.muzo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -18,13 +20,22 @@ import app.morphe.patcher.patch.SupportedAbi.ARM64_V8A
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.string
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.util.asSequence
 import com.android.tools.smali.dexlib2.Opcode
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21s
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
+import org.w3c.dom.Node
 
 private val COMPATIBILITY_MUZO =
     Compatibility(
@@ -93,7 +104,9 @@ val downloadFullAlbumPatch =
             var replaced = 0
             paginationClass.methods.forEach { method ->
                 method.instructions.toList().forEachIndexed { index, instruction ->
-                    if (instruction is Instruction11n &&
+                    // const/16 is format 21s in dexlib2, not 11n
+                    // (verified in the 9.0.0 APK: const/16 v7, 400).
+                    if (instruction is Instruction21s &&
                         instruction.opcode == Opcode.CONST_16 &&
                         instruction.narrowLiteral == 400
                     ) {
