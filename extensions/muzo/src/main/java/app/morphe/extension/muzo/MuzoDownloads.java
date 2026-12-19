@@ -430,6 +430,18 @@ public final class MuzoDownloads {
                     null)) {
                 if (cursor != null && cursor.moveToFirst()) return true;
             }
+            if ("webm".equals(extension)) {
+                try (Cursor cursor = context.getContentResolver().query(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        new String[]{MediaStore.Audio.Media._ID},
+                        MediaStore.Audio.Media.RELATIVE_PATH + " = ? AND "
+                                + MediaStore.Audio.Media.DISPLAY_NAME + " = ? AND "
+                                + MediaStore.Audio.Media.IS_PENDING + " = 0",
+                        new String[]{relativePath + "/", baseName + ".ogg"},
+                        null)) {
+                    if (cursor != null && cursor.moveToFirst()) return true;
+                }
+            }
 
             ContentValues values = new ContentValues();
             values.put(MediaStore.Audio.Media.DISPLAY_NAME, displayName);
@@ -440,8 +452,24 @@ public final class MuzoDownloads {
             if (album != null) values.put(MediaStore.Audio.Media.ALBUM, album);
             values.put(MediaStore.Audio.Media.IS_PENDING, 1);
 
-            Uri uri = context.getContentResolver().insert(
-                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
+            Uri uri;
+            try {
+                uri = context.getContentResolver().insert(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
+            } catch (IllegalArgumentException e) {
+                // Some MediaStore builds also reject a display-name
+                // extension that does not match the MIME type (e.g.
+                // .webm with audio/ogg). Retry once with the
+                // extension matching the MIME type; the audio stream
+                // itself is unchanged and still playable.
+                if (!"webm".equals(extension)) throw e;
+                Log.w(TAG, "MediaStore rejected " + displayName
+                        + ", retrying as .ogg", e);
+                displayName = baseName + ".ogg";
+                values.put(MediaStore.Audio.Media.DISPLAY_NAME, displayName);
+                uri = context.getContentResolver().insert(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
+            }
             if (uri == null) {
                 Log.w(TAG, "MediaStore insert returned null for " + displayName);
                 return false;
@@ -488,7 +516,11 @@ public final class MuzoDownloads {
             case "mp3":
                 return "audio/mpeg";
             case "webm":
-                return "audio/webm";
+                // MediaStore Audio rejects "audio/webm" (Unsupported
+                // MIME type) even though the file is Opus audio.
+                // "audio/ogg" is accepted and scanners/players sniff
+                // the Opus stream, so the .webm file still plays.
+                return "audio/ogg";
             case "ogg":
             case "opus":
                 return "audio/ogg";

@@ -1,1 +1,3 @@
 app/morphe/extension/muzo/MuzoDownloads
+app/morphe/extension/muzo/MuzoGoogleAuth
+app/morphe/extension/muzo/MuzoGoogleAuthActivity

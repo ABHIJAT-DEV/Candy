@@ -501,14 +501,16 @@ val microGSupportPatch =
         name = "microG support",
         description = "Routes Google Play Services calls to microG/GmsCore " +
             "instead of the real Play Services, so Continue with Google " +
-            "can use the account signed into microG. On Android 14+ also " +
-            "select microG as an additional credential provider in system " +
-            "settings, otherwise Credential Manager still asks Play " +
-            "Services and reports no Google account. Email and password " +
-            "sign-in is unaffected. Leave this off if your phone already " +
-            "has Play Services with your account.",
+            "uses the account signed into microG. Sign-in bypasses " +
+            "Android Credential Manager (which only asks Play Services " +
+            "unless microG is selected as a credential provider, a " +
+            "setting some phones hide) and opens microG's account " +
+            "picker directly. Email and password sign-in is " +
+            "unaffected. Leave this off if your phone already has " +
+            "Play Services with your account.",
         default = false,
     ) {
+        dependsOn(muzoExtensionPatch)
         compatibleWith(COMPATIBILITY_MUZO)
 
         val gmsPackage by stringOption(
@@ -610,6 +612,78 @@ val microGSupportPatch =
                     }
             }
 
+
+            // Bypass Credential Manager for Google sign-in. Muzo's
+            // auth lambda kv.invokeSuspend calls
+            // sj.q(Context, a12, kv) - the Credential Manager
+            // getCredential suspend call (verified in the 9.0.0 dex:
+            // Lsj;->q(Landroid/content/Context;La12;Lkv;)
+            // Ljava/lang/Object;). Credential Manager only queries
+            // providers selected in system settings; vivo/OriginOS
+            // hides that screen and reverts the secure setting, so
+            // it only ever asks Play Services and fails with "No
+            // credentials available". Redirect the call to the
+            // extension, which launches microG's assisted sign-in
+            // account picker directly and resumes the coroutine with
+            // the same credential response shape.
+            val authMethod = Fingerprint(
+                definingClass = "Lkv;",
+                name = "invokeSuspend",
+                returnType = "Ljava/lang/Object;",
+                parameters = listOf("Ljava/lang/Object;"),
+            ).method
+            var redirected = 0
+            authMethod.instructions.toList().forEachIndexed { index, instruction ->
+                val reference = (instruction as? ReferenceInstruction)
+                    ?.reference as? MethodReference
+                if (reference != null &&
+                    reference.definingClass == "Lsj;" &&
+                    reference.name == "q" &&
+                    reference.parameterTypes.map { it.toString() } ==
+                        listOf("Landroid/content/Context;", "La12;", "Lkv;")
+                ) {
+                    val registers = when (instruction) {
+                        is com.android.tools.smali.dexlib2.iface.instruction
+                            .formats.Instruction35c ->
+                            listOf(
+                                instruction.registerC,
+                                instruction.registerD,
+                                instruction.registerE,
+                            )
+                        is com.android.tools.smali.dexlib2.iface.instruction
+                            .formats.Instruction3rc ->
+                            (instruction.startRegister until
+                                instruction.startRegister + instruction.registerCount)
+                                .toList()
+                        else -> error("Unexpected sj.q invoke format: $instruction")
+                    }
+                    check(registers.size == 3) { "sj.q invoke registers: $registers" }
+                    val invoke = if (registers.all { it < 16 }) {
+                        "invoke-static {v${registers[0]}, v${registers[1]}, " +
+                            "v${registers[2]}}, "
+                    } else {
+                        check(
+                            registers[1] == registers[0] + 1 &&
+                                registers[2] == registers[0] + 2,
+                        ) { "sj.q registers not contiguous: $registers" }
+                        "invoke-static/range {v${registers[0]} .. v${registers[2]}}, "
+                    }
+                    authMethod.replaceInstruction(
+                        index,
+                        invoke +
+                            "Lapp/morphe/extension/muzo/MuzoGoogleAuth;" +
+                            "->getCredential(Landroid/content/Context;" +
+                            "Ljava/lang/Object;Ljava/lang/Object;)" +
+                            "Ljava/lang/Object;",
+                    )
+                    redirected++
+                }
+            }
+            check(redirected == 1) {
+                "Credential Manager call sj.q not found exactly once in kv " +
+                    "(found $redirected)"
+            }
+
             document("AndroidManifest.xml").use { document ->
                 val manifest = document.documentElement
                 val application =
@@ -656,6 +730,25 @@ val microGSupportPatch =
                     meta.setAttribute("android:value", metaValue)
                     application.appendChild(meta)
                 }
+
+
+                // Trampoline activity the extension launches to show
+                // microG's account picker for Google sign-in.
+                val authActivity = document.createElement("activity")
+                authActivity.setAttribute(
+                    "android:name",
+                    "app.morphe.extension.muzo.MuzoGoogleAuthActivity",
+                )
+                authActivity.setAttribute("android:exported", "false")
+                authActivity.setAttribute(
+                    "android:theme",
+                    "@android:style/Theme.Translucent.NoTitleBar",
+                )
+                authActivity.setAttribute(
+                    "android:configChanges",
+                    "keyboardHidden|orientation|screenSize",
+                )
+                application.appendChild(authActivity)
 
                 // Package visibility: without this microG is invisible to
                 // the app and GMS calls fail SERVICE_MISSING.
