@@ -275,6 +275,106 @@ val downloadToPublicMusicPatch =
     }
 
 
+@Suppress("unused")
+val downloadLosslessPatch =
+    patch(
+        name = "Download lossless (FLAC)",
+        description = "Songs can play in Lossless quality but downloads " +
+            "always resolve the lossy stream, so a downloaded song is a " +
+            "small m4a even when it plays as FLAC. This makes downloads " +
+            "request the lossless stream too, falling back to the normal " +
+            "sources when no FLAC is available, and saves it with a " +
+            ".flac extension.",
+    ) {
+        compatibleWith(COMPATIBILITY_MUZO)
+
+        execute {
+            // DownloadService.g(Song, ContinuationImpl) is the per-song
+            // download coroutine in 9.0.0. It resolves the stream with
+            // ln6.q0(id, true, false, continuation, 28): the second
+            // boolean is the lossless flag (it reaches u64.h, which
+            // gates the cached/Muzo Data FLAC lookup; false goes
+            // straight to the Saavn m4a cache and the lossy race).
+            // Playback passes true there when Lossless quality is
+            // selected, downloads hardcode false. Verified in the
+            // 9.0.0 APK dex: invoke-static {v4, v11, v0, v8, v2},
+            // Lln6;->q0 with v11 = 1 and v0 = 0.
+            val method = Fingerprint(
+                definingClass = DOWNLOAD_SERVICE,
+                name = "g",
+                returnType = "Ljava/lang/Object;",
+                parameters = listOf(
+                    "Lcom/shashwat/muzo/yt/Song;",
+                    "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+                ),
+            ).method
+
+            var resolverIndex = -1
+            var losslessRegister = -1
+            var defaultExtensionIndex = -1
+            var defaultExtensionRegister = -1
+            method.instructions.toList().forEachIndexed { index, instruction ->
+                val reference =
+                    (instruction as? ReferenceInstruction)?.reference
+                if (reference is MethodReference &&
+                    reference.definingClass == "Lln6;" &&
+                    reference.name == "q0"
+                ) {
+                    resolverIndex = index
+                    losslessRegister =
+                        (instruction as com.android.tools.smali.dexlib2.iface
+                            .instruction.FiveRegisterInstruction).registerE
+                }
+                if (instruction is com.android.tools.smali.dexlib2.iface
+                        .instruction.formats.Instruction21c &&
+                    instruction.opcode == Opcode.CONST_STRING &&
+                    (instruction.reference as? StringReference)?.string == "m4a"
+                ) {
+                    defaultExtensionIndex = index
+                    defaultExtensionRegister = instruction.registerA
+                }
+            }
+            check(resolverIndex >= 0) { "ln6.q0 resolver call not found in DownloadService.g" }
+            check(defaultExtensionIndex >= 0) { "m4a default extension not found in DownloadService.g" }
+
+            // Extension selection after the resolver returns: the
+            // default extension is "m4a", replaced by "webm"/"mp3"
+            // when the mime type contains those, and the mp4 branch
+            // six instructions after the default just moves the
+            // default register into the result. A FLAC stream
+            // (mime audio/flac) matches none of them, so it would be
+            // saved as .m4a. Make "flac" the default and give the
+            // mp4 branch its own explicit "m4a".
+            val mp4Branch = method.instructions[defaultExtensionIndex + 6]
+            check(
+                mp4Branch.opcode == Opcode.MOVE_OBJECT &&
+                    (mp4Branch as com.android.tools.smali.dexlib2.iface
+                        .instruction.TwoRegisterInstruction)
+                        .registerB == defaultExtensionRegister,
+            ) { "mp4 extension branch not found in DownloadService.g" }
+            val extensionRegister =
+                (mp4Branch as com.android.tools.smali.dexlib2.iface
+                    .instruction.TwoRegisterInstruction).registerA
+            method.replaceInstruction(
+                defaultExtensionIndex,
+                "const-string v$defaultExtensionRegister, \"flac\"",
+            )
+            method.replaceInstruction(
+                defaultExtensionIndex + 6,
+                "const-string v$extensionRegister, \"m4a\"",
+            )
+
+            // Request the lossless stream for downloads. The register
+            // is reused as the ignoreCase flag of the mime checks
+            // below, where true is harmless.
+            method.addInstruction(
+                resolverIndex,
+                "const/4 v$losslessRegister, 0x1",
+            )
+        }
+    }
+
+
 private const val ORIGINAL_PACKAGE_NAME = "com.Shashwat.Muzo"
 
 @Suppress("unused")
