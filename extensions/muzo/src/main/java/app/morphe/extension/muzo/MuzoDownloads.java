@@ -388,7 +388,7 @@ public final class MuzoDownloads {
                 null, null, null)) {
             while (cursor.moveToNext()) {
                 String id = cursor.getString(0);
-                if (prefs.getBoolean("exported2_" + id, false)) continue;
+                if (prefs.getBoolean("exported3_" + id, false)) continue;
                 String title = cursor.getString(1);
                 String artist = cursor.getString(2);
                 String album = cursor.getString(3);
@@ -399,7 +399,7 @@ public final class MuzoDownloads {
                 if (!exportFile(context, file, title, artist, album)) {
                     remaining++;
                 } else {
-                    prefs.edit().putBoolean("exported2_" + id, true).apply();
+                    prefs.edit().putBoolean("exported3_" + id, true).apply();
                 }
             }
         } catch (Throwable t) {
@@ -411,7 +411,12 @@ public final class MuzoDownloads {
 
     private static boolean exportFile(
             Context context, File file, String title, String artist, String album) {
-        String extension = extensionOf(file.getName());
+        // Trust the file bytes, not Muzo's private filename: a FLAC
+        // stream whose mime contains "mp4" is saved privately as .m4a,
+        // and exporting that name makes other players label lossless
+        // audio as AAC. Sniff the container and name the export after
+        // what the file actually is.
+        String extension = sniffExtension(file);
         String baseName = sanitize(
                 (artist != null && !artist.trim().isEmpty() ? artist.trim() + " - " : "")
                         + (title != null && !title.trim().isEmpty() ? title.trim() : file.getName()));
@@ -419,27 +424,42 @@ public final class MuzoDownloads {
         String relativePath = "Music/Muzo";
 
         try {
-            // Already exported (e.g. prefs were cleared): do not duplicate.
-            try (Cursor cursor = context.getContentResolver().query(
-                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                    new String[]{MediaStore.Audio.Media._ID},
-                    MediaStore.Audio.Media.RELATIVE_PATH + " = ? AND "
-                            + MediaStore.Audio.Media.DISPLAY_NAME + " = ? AND "
-                            + MediaStore.Audio.Media.IS_PENDING + " = 0",
-                    new String[]{relativePath + "/", displayName},
-                    null)) {
-                if (cursor != null && cursor.moveToFirst()) return true;
-            }
-            if ("webm".equals(extension)) {
+            // Dedupe across every name this song may already have in
+            // Music/Muzo, including misnamed exports from older
+            // versions (.m4a holding FLAC, .webm.oga from MediaStore
+            // appending an extension). A same-size row under a wrong
+            // name is our own earlier export: remove it and re-export
+            // under the correct name instead of leaving a duplicate.
+            String[] legacyExtensions =
+                    {"flac", "m4a", "mp3", "ogg", "opus", "webm", "webm.oga"};
+            for (String legacy : legacyExtensions) {
+                String legacyName = baseName + "." + legacy;
                 try (Cursor cursor = context.getContentResolver().query(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                        new String[]{MediaStore.Audio.Media._ID},
+                        new String[]{MediaStore.Audio.Media._ID,
+                                MediaStore.Audio.Media.SIZE},
                         MediaStore.Audio.Media.RELATIVE_PATH + " = ? AND "
                                 + MediaStore.Audio.Media.DISPLAY_NAME + " = ? AND "
                                 + MediaStore.Audio.Media.IS_PENDING + " = 0",
-                        new String[]{relativePath + "/", baseName + ".ogg"},
+                        new String[]{relativePath + "/", legacyName},
                         null)) {
-                    if (cursor != null && cursor.moveToFirst()) return true;
+                    if (cursor == null || !cursor.moveToFirst()) continue;
+                    if (legacyName.equals(displayName)) return true;
+                    long size = cursor.getLong(1);
+                    if (size == file.length()) {
+                        Uri stale = Uri.withAppendedPath(
+                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                                String.valueOf(cursor.getLong(0)));
+                        context.getContentResolver().delete(stale, null, null);
+                        Log.i(TAG, "Removed misnamed export " + legacyName
+                                + ", re-exporting as " + displayName);
+                    } else {
+                        // Different size: not provably our copy of this
+                        // download; leave it and skip to avoid duplicates.
+                        Log.w(TAG, "Existing " + legacyName + " has different"
+                                + " size, skipping export of " + displayName);
+                        return true;
+                    }
                 }
             }
 
@@ -452,24 +472,13 @@ public final class MuzoDownloads {
             if (album != null) values.put(MediaStore.Audio.Media.ALBUM, album);
             values.put(MediaStore.Audio.Media.IS_PENDING, 1);
 
-            Uri uri;
-            try {
-                uri = context.getContentResolver().insert(
-                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
-            } catch (IllegalArgumentException e) {
-                // Some MediaStore builds also reject a display-name
-                // extension that does not match the MIME type (e.g.
-                // .webm with audio/ogg). Retry once with the
-                // extension matching the MIME type; the audio stream
-                // itself is unchanged and still playable.
-                if (!"webm".equals(extension)) throw e;
-                Log.w(TAG, "MediaStore rejected " + displayName
-                        + ", retrying as .ogg", e);
-                displayName = baseName + ".ogg";
-                values.put(MediaStore.Audio.Media.DISPLAY_NAME, displayName);
-                uri = context.getContentResolver().insert(
-                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
-            }
+            // Extension and MIME type always agree now (.flac with
+            // audio/flac, .ogg with audio/ogg, .m4a with audio/mp4),
+            // so MediaStore neither rejects the insert nor appends a
+            // second extension like the old .webm + audio/ogg pairing
+            // did (.webm.oga).
+            Uri uri = context.getContentResolver().insert(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
             if (uri == null) {
                 Log.w(TAG, "MediaStore insert returned null for " + displayName);
                 return false;
@@ -504,6 +513,75 @@ public final class MuzoDownloads {
         }
     }
 
+    /**
+     * True container of a downloaded file, from its magic bytes.
+     * Falls back to the private filename extension when unknown.
+     */
+    private static String sniffExtension(File file) {
+        byte[] head = new byte[64 * 1024];
+        int length = 0;
+        try (InputStream in = new FileInputStream(file)) {
+            int read;
+            while (length < head.length
+                    && (read = in.read(head, length, head.length - length)) != -1) {
+                length += read;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "sniff failed for " + file.getName(), t);
+        }
+        if (length >= 4) {
+            // Raw FLAC stream.
+            if (startsWith(head, "fLaC")) return "flac";
+            // Ogg container (Opus/Vorbis). Exported as .ogg so the
+            // name matches the audio/ogg MIME type MediaStore accepts;
+            // .opus/.webm names make it append a second extension.
+            if (startsWith(head, "OggS")) return "ogg";
+            // EBML: WebM/Matroska, here always Opus audio from YouTube.
+            // Same .ogg export naming as above; players sniff the
+            // Opus stream inside.
+            if ((head[0] & 0xFF) == 0x1A && (head[1] & 0xFF) == 0x45
+                    && (head[2] & 0xFF) == 0xDF && (head[3] & 0xFF) == 0xA3) {
+                return "ogg";
+            }
+            // MP3 with ID3 tag, or bare MPEG frame sync.
+            if (startsWith(head, "ID3")) return "mp3";
+            if ((head[0] & 0xFF) == 0xFF && (head[1] & 0xE0) == 0xE0) return "mp3";
+        }
+        if (length >= 12 && regionMatches(head, 4, "ftyp")) {
+            // MP4 container. Muzo's lossless stream can arrive as
+            // FLAC-in-MP4 (mime contains "mp4", hence the private
+            // .m4a name): an fLaC sample entry in the header boxes
+            // means the audio is FLAC, so export it as .flac.
+            if (indexOf(head, length, "fLaC") >= 0) return "flac";
+            return "m4a";
+        }
+        String fallback = extensionOf(file.getName());
+        return "webm".equals(fallback) ? "ogg" : fallback;
+    }
+
+    private static boolean startsWith(byte[] data, String prefix) {
+        return regionMatches(data, 0, prefix);
+    }
+
+    private static boolean regionMatches(byte[] data, int offset, String text) {
+        if (data.length < offset + text.length()) return false;
+        for (int i = 0; i < text.length(); i++) {
+            if (data[offset + i] != (byte) text.charAt(i)) return false;
+        }
+        return true;
+    }
+
+    private static int indexOf(byte[] data, int length, String text) {
+        outer:
+        for (int i = 0; i + text.length() <= length; i++) {
+            for (int j = 0; j < text.length(); j++) {
+                if (data[i + j] != (byte) text.charAt(j)) continue outer;
+            }
+            return i;
+        }
+        return -1;
+    }
+
     private static String extensionOf(String name) {
         int dot = name.lastIndexOf('.');
         return dot >= 0 && dot < name.length() - 1
@@ -515,14 +593,15 @@ public final class MuzoDownloads {
         switch (extension) {
             case "mp3":
                 return "audio/mpeg";
-            case "webm":
-                // MediaStore Audio rejects "audio/webm" (Unsupported
-                // MIME type) even though the file is Opus audio.
-                // "audio/ogg" is accepted and scanners/players sniff
-                // the Opus stream, so the .webm file still plays.
-                return "audio/ogg";
             case "ogg":
             case "opus":
+            case "webm":
+                // MediaStore Audio rejects "audio/webm" (Unsupported
+                // MIME type) even though the file is Opus audio, and
+                // appends ".oga" when the display name extension does
+                // not match the MIME type. Exports are therefore named
+                // .ogg with audio/ogg; scanners/players sniff the
+                // Opus stream, so the file still plays.
                 return "audio/ogg";
             case "flac":
                 return "audio/flac";
