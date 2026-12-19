@@ -176,11 +176,15 @@ public final class MuzoDownloads {
         long stuckBytes = -1;
         long stuckSince = 0;
         long lastRestartAt = 0;
+        int emptyCycles = 0;
+        int failedCycles = 0;
 
         try {
             while (true) {
                 boolean queueActive = false;
                 boolean retryPending = false;
+                boolean cycleOk = false;
+                int exportRemaining = 0;
                 SQLiteDatabase db = null;
                 try {
                     File dbFile = context.getDatabasePath(DB_NAME);
@@ -190,14 +194,22 @@ public final class MuzoDownloads {
                     }
                     db = SQLiteDatabase.openDatabase(
                             dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READWRITE);
-                    db.execSQL("PRAGMA busy_timeout = 5000");
+                    try (Cursor pragma = db.rawQuery("PRAGMA busy_timeout = 5000", null)) {
+                        pragma.moveToFirst();
+                    }
 
-                    if (exportEnabled) exportCompleted(context, db);
+                    int queued = countState(db, STATE_QUEUED);
+                    int downloading = countState(db, STATE_DOWNLOADING);
+                    queueActive = queued + downloading > 0;
+
+                    // Export after counting, in the same cycle that sees
+                    // the queue empty, so a song that just completed is
+                    // copied before the watcher decides to stop. This
+                    // also backfills downloads completed before patching.
+                    if (exportEnabled) exportRemaining = exportCompleted(context, db);
+                    cycleOk = true;
 
                     if (fixEnabled) {
-                        int queued = countState(db, STATE_QUEUED);
-                        int downloading = countState(db, STATE_DOWNLOADING);
-                        queueActive = queued + downloading > 0;
 
                         // Re-queue failed songs with backoff instead of
                         // leaving them Failed forever after a 403/429 burst.
@@ -276,6 +288,7 @@ public final class MuzoDownloads {
                     }
                 } catch (Throwable t) {
                     Log.w(TAG, "watcher cycle failed", t);
+                    failedCycles++;
                 } finally {
                     if (db != null) {
                         try {
@@ -285,7 +298,22 @@ public final class MuzoDownloads {
                     }
                 }
 
-                if (!queueActive && !retryPending) {
+                if (cycleOk) failedCycles = 0;
+                // Count consecutive drained cycles. Export ran in each,
+                // so a just-completed song gets copied before stopping.
+                // While exports are still failing, keep retrying for
+                // about a minute after the queue drains; the next
+                // download run backfills whatever is left.
+                if (cycleOk && !queueActive && !retryPending) {
+                    emptyCycles++;
+                } else if (queueActive || retryPending) {
+                    emptyCycles = 0;
+                }
+                boolean drained = emptyCycles >= 2 && exportRemaining == 0;
+                boolean exportGaveUp = emptyCycles >= 14;
+                // A failed cycle never stops the watcher; give up only
+                // after ~10 minutes of continuous failure.
+                if (drained || exportGaveUp || failedCycles >= 120) {
                     // Queue drained. Detach the foreground notification so
                     // Muzo's own completion notification stays, then stop
                     // watching until the next download starts the service.
@@ -349,7 +377,8 @@ public final class MuzoDownloads {
 
     // ---- Public Music/Muzo export -------------------------------------
 
-    private static void exportCompleted(Context context, SQLiteDatabase db) {
+    private static int exportCompleted(Context context, SQLiteDatabase db) {
+        int remaining = 0;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         try (Cursor cursor = db.query(
                 "songs",
@@ -359,7 +388,7 @@ public final class MuzoDownloads {
                 null, null, null)) {
             while (cursor.moveToNext()) {
                 String id = cursor.getString(0);
-                if (prefs.getBoolean("exported_" + id, false)) continue;
+                if (prefs.getBoolean("exported2_" + id, false)) continue;
                 String title = cursor.getString(1);
                 String artist = cursor.getString(2);
                 String album = cursor.getString(3);
@@ -367,13 +396,17 @@ public final class MuzoDownloads {
                 if (path == null) continue;
                 File file = new File(path);
                 if (!file.isFile() || file.length() == 0) continue;
-                if (exportFile(context, file, title, artist, album)) {
-                    prefs.edit().putBoolean("exported_" + id, true).apply();
+                if (!exportFile(context, file, title, artist, album)) {
+                    remaining++;
+                } else {
+                    prefs.edit().putBoolean("exported2_" + id, true).apply();
                 }
             }
         } catch (Throwable t) {
             Log.w(TAG, "exportCompleted failed", t);
+            remaining++;
         }
+        return remaining;
     }
 
     private static boolean exportFile(
@@ -391,7 +424,8 @@ public final class MuzoDownloads {
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                     new String[]{MediaStore.Audio.Media._ID},
                     MediaStore.Audio.Media.RELATIVE_PATH + " = ? AND "
-                            + MediaStore.Audio.Media.DISPLAY_NAME + " = ?",
+                            + MediaStore.Audio.Media.DISPLAY_NAME + " = ? AND "
+                            + MediaStore.Audio.Media.IS_PENDING + " = 0",
                     new String[]{relativePath + "/", displayName},
                     null)) {
                 if (cursor != null && cursor.moveToFirst()) return true;
@@ -408,19 +442,32 @@ public final class MuzoDownloads {
 
             Uri uri = context.getContentResolver().insert(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) return false;
-            try (InputStream in = new FileInputStream(file);
-                 OutputStream out = context.getContentResolver().openOutputStream(uri)) {
-                if (out == null) return false;
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    out.write(buffer, 0, read);
-                }
+            if (uri == null) {
+                Log.w(TAG, "MediaStore insert returned null for " + displayName);
+                return false;
             }
-            ContentValues done = new ContentValues();
-            done.put(MediaStore.Audio.Media.IS_PENDING, 0);
-            context.getContentResolver().update(uri, done, null, null);
+            try {
+                try (InputStream in = new FileInputStream(file);
+                     OutputStream out = context.getContentResolver().openOutputStream(uri)) {
+                    if (out == null) throw new IllegalStateException("openOutputStream null");
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.Audio.Media.IS_PENDING, 0);
+                context.getContentResolver().update(uri, done, null, null);
+            } catch (Throwable t) {
+                // Remove the pending row so it cannot be mistaken for a
+                // finished export (invisible file, never retried).
+                try {
+                    context.getContentResolver().delete(uri, null, null);
+                } catch (Throwable ignored) {
+                }
+                throw t;
+            }
             Log.i(TAG, "Exported " + displayName + " to " + relativePath);
             return true;
         } catch (Throwable t) {
@@ -459,3 +506,4 @@ public final class MuzoDownloads {
         return cleaned.isEmpty() ? "song" : cleaned;
     }
 }
+
