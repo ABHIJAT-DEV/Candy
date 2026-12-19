@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -1370,7 +1370,7 @@
     },
     {
       "name": "Download center",
-      "description": "Adds a Download Center page (second launcher icon, and tapping the download notification opens it): downloading songs with progress and speed, pause/resume per song and for all, cancel, full downloaded history with format, size, date and Music/Muzo path, and failed songs with retry. Pausing the in-flight song stops its transfer; resuming re-queues it and that song restarts.",
+      "description": "Adds a Download Center page (profile menu button, second launcher icon, and tapping the download notification opens it), styled like Muzo: downloading songs with progress and speed, pause/resume per song and for all, cancel, full downloaded history with format, size, date and Music/Muzo path, and failed songs with retry. Pausing the in-flight song stops its transfer; resuming re-queues it and that song restarts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1428,7 +1428,7 @@
     },
     {
       "name": "Download lossless (FLAC)",
-      "description": "Songs can play in Lossless quality but downloads always resolve the lossy stream, so a downloaded song is a small m4a even when it plays as FLAC. This makes downloads request the lossless stream too, falling back to the normal sources when no FLAC is available, and saves it with a .flac extension. During album downloads the lossless source starts refusing requests and refused songs silently landed as lossy .ogg, so downloads also retry the lossless resolve with backoff, pause briefly between tracks, and re-queue songs that still landed lossy a bounded number of times.",
+      "description": "Songs can play in Lossless quality but downloads always resolve the lossy stream, so a downloaded song is a small m4a even when it plays as FLAC. This makes downloads request the lossless stream too, falling back to the normal sources when no FLAC is available, and saves it with a .flac extension. During album downloads the lossless source starts refusing requests and refused songs silently landed as lossy .ogg, so downloads also retry the lossless resolve with backoff, pause briefly between tracks, and re-queue songs that still landed lossy. Lossy downloads are never saved: if FLAC is unavailable the song waits and retries lossless with backoff instead of completing as .ogg/.webm.",
       "default": true,
       "category": null,
       "compatiblePackages": [

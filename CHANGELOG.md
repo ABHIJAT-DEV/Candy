@@ -1,3 +1,15 @@
+## [1.21.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.20.0...v1.21.0) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** avoid computeIfAbsent in Download Center (dex desugar) ([7d51bad](https://github.com/ABHIJAT-DEV/Candy/commit/7d51bad96aa4a00bc8fad72105bd898f00261e96))
+* **muzo:** drop absent Download Center inner class from payload list ([83f767a](https://github.com/ABHIJAT-DEV/Candy/commit/83f767a1a8e8d126e57ec4d0273116257a41329e))
+* **muzo:** drop absent Download Center inner class from payload list ([df441b1](https://github.com/ABHIJAT-DEV/Candy/commit/df441b1d59681b431cb6e1b5e1d4039aed4c8406))
+
+### ✨ New Features
+
+* **muzo:** lossless-only downloads, profile-menu Download Center, Muzo-styled center UI ([e82f627](https://github.com/ABHIJAT-DEV/Candy/commit/e82f6270a26c77e4f06fa6ffbb84f7bcb8361f8f))
+
 ## [1.20.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.6...v1.20.0) (2026-12-19)
 
 ### 🐛 Bug Fixes
