@@ -1,3 +1,9 @@
+## [1.19.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.5...v1.19.6) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** exact leading-space string in u64 resolver fingerprint ([cb1d65a](https://github.com/ABHIJAT-DEV/Candy/commit/cb1d65af96630d977e61749e275c918e4c7bbc1d))
+
 ## [1.19.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.4...v1.19.5) (2026-12-19)
 
 ### 🐛 Bug Fixes

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T10:18:28",
-  "description": "## [1.19.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.4...v1.19.5) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** retry lossless album downloads instead of saving lossy ogg, add Download Artist menu ([264bd44](https://github.com/ABHIJAT-DEV/Candy/commit/264bd44cf89154658275df756962780a37b73033))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.5/patches-1.19.5.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.5/patches-1.19.5.mpp.asc",
-  "version": "1.19.5"
+  "created_at": "2026-12-19T11:02:50",
+  "description": "## [1.19.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.5...v1.19.6) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** exact leading-space string in u64 resolver fingerprint ([cb1d65a](https://github.com/ABHIJAT-DEV/Candy/commit/cb1d65af96630d977e61749e275c918e4c7bbc1d))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.6/patches-1.19.6.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.6/patches-1.19.6.mpp.asc",
+  "version": "1.19.6"
 }
