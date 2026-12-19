@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T08:20:58",
-  "description": "## [1.18.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.17.0...v1.18.0) (2026-12-19)\n\n### ✨ New Features\n\n* **muzo:** add microG support patch for Google sign-in ([e24b185](https://github.com/ABHIJAT-DEV/Candy/commit/e24b185ff64f476d4dd342fb31d1307804669b71))\n* **muzo:** add microG support patch for Google sign-in ([dde2010](https://github.com/ABHIJAT-DEV/Candy/commit/dde20109b67205a6dc257116e6ba49b3750aa5d8))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.0/patches-1.18.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.0/patches-1.18.0.mpp.asc",
-  "version": "1.18.0"
+  "created_at": "2026-12-19T08:27:02",
+  "description": "## [1.18.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.0...v1.18.1) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** rewrite Google ID credential type for microG provider ([048dc59](https://github.com/ABHIJAT-DEV/Candy/commit/048dc590acc8bef0bed508e0511280abbeeb480d))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.1/patches-1.18.1.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.1/patches-1.18.1.mpp.asc",
+  "version": "1.18.1"
 }

@@ -1,3 +1,9 @@
+## [1.18.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.0...v1.18.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** rewrite Google ID credential type for microG provider ([048dc59](https://github.com/ABHIJAT-DEV/Candy/commit/048dc590acc8bef0bed508e0511280abbeeb480d))
+
 ## [1.18.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.17.0...v1.18.0) (2026-12-19)
 
 ### ✨ New Features
