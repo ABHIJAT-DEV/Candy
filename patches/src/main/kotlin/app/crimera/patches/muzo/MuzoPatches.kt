@@ -393,3 +393,172 @@ val changePackageNamePatch =
             }
         }
     }
+
+
+@Suppress("unused")
+val microGSupportPatch =
+    patch(
+        name = "microG support",
+        description = "Routes Google Play Services calls to microG/GmsCore " +
+            "instead of the real Play Services, so Continue with Google " +
+            "can use the account signed into microG. On Android 14+ also " +
+            "select microG as an additional credential provider in system " +
+            "settings, otherwise Credential Manager still asks Play " +
+            "Services and reports no Google account. Email and password " +
+            "sign-in is unaffected. Leave this off if your phone already " +
+            "has Play Services with your account.",
+        default = false,
+    ) {
+        compatibleWith(COMPATIBILITY_MUZO)
+
+        val gmsPackage by stringOption(
+            key = "gmsPackage",
+            default = "app.revanced.android.gms",
+            title = "microG package name",
+            description = "Package name of the installed microG/GmsCore app.",
+            required = true,
+        )
+
+        val spoofedSignature by stringOption(
+            key = "spoofedSignature",
+            default = "dff28573046cf07263b1b316fc856d475f112a03",
+            title = "Spoofed package signature (SHA-1)",
+            description = "Real SHA-1 certificate digest of Muzo declared to " +
+                "microG via SPOOFED_PACKAGE_SIGNATURE so Google OAuth2 " +
+                "accepts token requests for the original package.",
+            required = true,
+        )
+
+        execute {
+            val target = gmsPackage!!
+            val signature = spoofedSignature!!
+            val vendorGroup =
+                when {
+                    target.endsWith(".android.gms") -> target.removeSuffix(".android.gms")
+                    target.endsWith(".gms") -> target.removeSuffix(".gms")
+                    else -> target
+                }
+
+            // The bundled GMS client verifies Play Services' signing
+            // certificate and reports SERVICE_INVALID against microG's
+            // certificate. Report success instead; microG is present.
+            Fingerprint(
+                returnType = "I",
+                strings =
+                    listOf(
+                        " requires Google Play services, but their signature is invalid.",
+                    ),
+            ).method.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x0
+                    return v0
+                """.trimIndent(),
+            )
+
+            // Exact GMS string replacements only: NEVER rewrite AIDL Binder
+            // interface descriptors, service class names, or the Google ID
+            // credential type, otherwise Binder throws SecurityException.
+            val exactReplacements: Map<String, String> =
+                listOf(
+                    "com.google",
+                    "com.google.android.gms",
+                    "com.google.android.c2dm.permission.RECEIVE",
+                    "com.google.android.c2dm.intent.RECEIVE",
+                    "com.google.android.c2dm.intent.REGISTER",
+                    "com.google.android.gms.permission.AD_ID",
+                    "com.google.android.gms.auth.api.identity.service.signin.START",
+                    "com.google.android.gms.auth.api.signin.service.START",
+                    "com.google.android.gms.credential.manager.service.firstparty.START",
+                    "com.google.android.gms.common.service.START",
+                    "com.google.android.gms.auth.service.START",
+                    "com.google.android.gms.accounts.ACCOUNT_SERVICE",
+                ).associateWith { it.replaceFirst("com.google", vendorGroup) } +
+                    mapOf("com.google.android.gms" to target)
+
+            val targets = listOf(
+                string("com.google", StringComparisonType.STARTS_WITH),
+            )
+            targets.forEach { stringFilter ->
+                Fingerprint(filters = listOf(stringFilter))
+                    .matchAllMethodIndicesForEach(requireMatches = false) { index ->
+                        val instruction = getInstruction(index)
+                        val found = instruction.getReference<StringReference>()!!.string
+                        val transformed = exactReplacements[found]
+                            ?: return@matchAllMethodIndicesForEach
+                        replaceInstruction(
+                            index,
+                            BuilderInstruction21c(
+                                Opcode.CONST_STRING,
+                                (instruction as OneRegisterInstruction).registerA,
+                                ImmutableStringReference(transformed),
+                            ),
+                        )
+                    }
+            }
+
+            document("AndroidManifest.xml").use { document ->
+                val manifest = document.documentElement
+                val application =
+                    manifest.getElementsByTagName("application").item(0) as Element
+
+                listOf("uses-permission", "permission", "receiver", "service")
+                    .forEach { tag ->
+                        manifest.getElementsByTagName(tag).asSequence().forEach { node ->
+                            val element = node as Element
+                            listOf("android:name", "android:permission").forEach { attribute ->
+                                val value = element.getAttribute(attribute)
+                                val replaced = exactReplacements[value]
+                                if (replaced != null) {
+                                    element.setAttribute(attribute, replaced)
+                                }
+                            }
+                        }
+                    }
+
+                val existingPerms =
+                    manifest.getElementsByTagName("uses-permission").asSequence()
+                        .map { (it as Element).getAttribute("android:name") }
+                        .toSet()
+                listOf(
+                    "android.permission.GET_ACCOUNTS",
+                    "$vendorGroup.gms.EXTENDED_ACCESS",
+                ).forEach { perm ->
+                    if (perm !in existingPerms) {
+                        val permEl = document.createElement("uses-permission")
+                        permEl.setAttribute("android:name", perm)
+                        manifest.insertBefore(permEl, application)
+                    }
+                }
+
+                // Spoofed identity metadata read by microG RE so OAuth2
+                // token requests are made as the original Muzo package.
+                listOf(
+                    "$target.SPOOFED_PACKAGE_NAME" to ORIGINAL_PACKAGE_NAME,
+                    "$target.SPOOFED_PACKAGE_SIGNATURE" to signature,
+                    "app.revanced.MICROG_PACKAGE_NAME" to target,
+                ).forEach { (metaName, metaValue) ->
+                    val meta = document.createElement("meta-data")
+                    meta.setAttribute("android:name", metaName)
+                    meta.setAttribute("android:value", metaValue)
+                    application.appendChild(meta)
+                }
+
+                // Package visibility: without this microG is invisible to
+                // the app and GMS calls fail SERVICE_MISSING.
+                val queries = manifest.getElementsByTagName("queries").item(0) as? Element
+                    ?: document.createElement("queries").also {
+                        manifest.insertBefore(it, application)
+                    }
+                val existingQueries =
+                    queries.getElementsByTagName("package").asSequence()
+                        .map { (it as Element).getAttribute("android:name") }
+                        .toSet()
+                if (target !in existingQueries) {
+                    val packageElement = document.createElement("package")
+                    packageElement.setAttribute("android:name", target)
+                    queries.appendChild(packageElement)
+                }
+            }
+        }
+    }
