@@ -1,3 +1,10 @@
+## [1.18.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.17.0...v1.18.0) (2026-12-19)
+
+### ✨ New Features
+
+* **muzo:** add microG support patch for Google sign-in ([e24b185](https://github.com/ABHIJAT-DEV/Candy/commit/e24b185ff64f476d4dd342fb31d1307804669b71))
+* **muzo:** add microG support patch for Google sign-in ([dde2010](https://github.com/ABHIJAT-DEV/Candy/commit/dde20109b67205a6dc257116e6ba49b3750aa5d8))
+
 ## [1.17.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.16.0...v1.17.0) (2026-12-19)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -3226,6 +3226,54 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "microG support",
+      "description": "Routes Google Play Services calls to microG/GmsCore instead of the real Play Services, so Continue with Google can use the account signed into microG. On Android 14+ also select microG as an additional credential provider in system settings, otherwise Credential Manager still asks Play Services and reports no Google account. Email and password sign-in is unaffected. Leave this off if your phone already has Play Services with your account.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Shashwat.Muzo",
+          "name": "Muzo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsPackage",
+          "title": "microG package name",
+          "description": "Package name of the installed microG/GmsCore app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced.android.gms",
+          "values": null
+        },
+        {
+          "key": "spoofedSignature",
+          "title": "Spoofed package signature (SHA-1)",
+          "description": "Real SHA-1 certificate digest of Muzo declared to microG via SPOOFED_PACKAGE_SIGNATURE so Google OAuth2 accepts token requests for the original package.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "dff28573046cf07263b1b316fc856d475f112a03",
+          "values": null
+        }
+      ]
     },
     {
       "name": "microG support",
