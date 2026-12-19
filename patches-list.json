@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0",
+  "version": "1.19.1",
   "patches": [
     {
       "name": "Add boosters",
@@ -3258,7 +3258,7 @@
     },
     {
       "name": "microG support",
-      "description": "Routes Google Play Services calls to microG/GmsCore instead of the real Play Services, so Continue with Google can use the account signed into microG. On Android 14+ also select microG as an additional credential provider in system settings, otherwise Credential Manager still asks Play Services and reports no Google account. Email and password sign-in is unaffected. Leave this off if your phone already has Play Services with your account.",
+      "description": "Routes Google Play Services calls to microG/GmsCore instead of the real Play Services, so Continue with Google uses the account signed into microG. Sign-in bypasses Android Credential Manager (which only asks Play Services unless microG is selected as a credential provider, a setting some phones hide) and opens microG's account picker directly. Email and password sign-in is unaffected. Leave this off if your phone already has Play Services with your account.",
       "default": false,
       "category": null,
       "compatiblePackages": [

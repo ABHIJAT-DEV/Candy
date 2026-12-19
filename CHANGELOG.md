@@ -1,3 +1,9 @@
+## [1.19.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.0...v1.19.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** bypass Credential Manager for microG Google sign-in, fix webm export to Music/Muzo ([f2c88d1](https://github.com/ABHIJAT-DEV/Candy/commit/f2c88d15cdf698fd382a206e216d9c1b56e7f57e))
+
 ## [1.19.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.2...v1.19.0) (2026-12-19)
 
 ### ✨ New Features
