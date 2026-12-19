@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T09:10:47",
-  "description": "## [1.19.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.1...v1.19.2) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** clear Kotlin default-mask bit forcing lossless downloads off ([b464b79](https://github.com/ABHIJAT-DEV/Candy/commit/b464b79ab35da71e2e198569adaf01b66c8b3133))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.2/patches-1.19.2.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.2/patches-1.19.2.mpp.asc",
-  "version": "1.19.2"
+  "created_at": "2026-12-19T09:34:26",
+  "description": "## [1.19.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.2...v1.19.3) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** name Music/Muzo exports by sniffed container, not private filename ([e23995c](https://github.com/ABHIJAT-DEV/Candy/commit/e23995c9dd082d8e9394f552d9026774e5259589))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.3/patches-1.19.3.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.19.3/patches-1.19.3.mpp.asc",
+  "version": "1.19.3"
 }

@@ -1,3 +1,9 @@
+## [1.19.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.2...v1.19.3) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** name Music/Muzo exports by sniffed container, not private filename ([e23995c](https://github.com/ABHIJAT-DEV/Candy/commit/e23995c9dd082d8e9394f552d9026774e5259589))
+
 ## [1.19.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.1...v1.19.2) (2026-12-19)
 
 ### 🐛 Bug Fixes
