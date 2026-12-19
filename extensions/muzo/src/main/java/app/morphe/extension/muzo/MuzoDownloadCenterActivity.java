@@ -401,7 +401,12 @@ public final class MuzoDownloadCenterActivity extends Activity {
             for (Row row : visible) {
                 String key = row.album != null && !row.album.trim().isEmpty()
                         ? row.album.trim() : "Singles";
-                groups.computeIfAbsent(key, k -> new ArrayList<>()).add(row);
+                List<Row> group = groups.get(key);
+                if (group == null) {
+                    group = new ArrayList<>();
+                    groups.put(key, group);
+                }
+                group.add(row);
             }
             for (Map.Entry<String, List<Row>> entry : groups.entrySet()) {
                 items.add(entry.getKey());
