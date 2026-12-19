@@ -1,3 +1,9 @@
+## [1.19.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.4...v1.19.5) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** retry lossless album downloads instead of saving lossy ogg, add Download Artist menu ([264bd44](https://github.com/ABHIJAT-DEV/Candy/commit/264bd44cf89154658275df756962780a37b73033))
+
 ## [1.19.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.3...v1.19.4) (2026-12-19)
 
 ### 🐛 Bug Fixes

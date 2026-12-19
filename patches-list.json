@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.4",
+  "version": "1.19.5",
   "patches": [
     {
       "name": "Add boosters",
@@ -1340,6 +1340,35 @@
       "options": []
     },
     {
+      "name": "Download artist",
+      "description": "Adds a Download Artist item to the artist menu (overflow and long-press), which downloads the artist's top songs plus their albums, singles and EPs through Muzo's normal download queue, grouped per album. Songs are queued once even when they appear in both top songs and an album.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Shashwat.Muzo",
+          "name": "Muzo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Download full album",
       "description": "Muzo already has a Download button on album and playlist pages, but it only queues the tracks loaded so far and collection pagination stops loading after 400 tracks, so long playlists can never be downloaded in full. This removes the 400-track loading cap so the whole album or playlist loads and the Download button queues every track.",
       "default": true,
@@ -1370,7 +1399,7 @@
     },
     {
       "name": "Download lossless (FLAC)",
-      "description": "Songs can play in Lossless quality but downloads always resolve the lossy stream, so a downloaded song is a small m4a even when it plays as FLAC. This makes downloads request the lossless stream too, falling back to the normal sources when no FLAC is available, and saves it with a .flac extension.",
+      "description": "Songs can play in Lossless quality but downloads always resolve the lossy stream, so a downloaded song is a small m4a even when it plays as FLAC. This makes downloads request the lossless stream too, falling back to the normal sources when no FLAC is available, and saves it with a .flac extension. During album downloads the lossless source starts refusing requests and refused songs silently landed as lossy .ogg, so downloads also retry the lossless resolve with backoff, pause briefly between tracks, and re-queue songs that still landed lossy a bounded number of times.",
       "default": true,
       "category": null,
       "compatiblePackages": [
