@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T23:05:59",
-  "description": "## [1.15.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.6...v1.15.7) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **yourwidget:** inline FloatExpression values into IntegerExpression so ComponentVisibilityOperation works on Android 16 ([f447c69](https://github.com/ABHIJAT-DEV/Candy/commit/f447c6938205ebe63d554d67f3ead4298227d8da))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.15.7/patches-1.15.7.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.15.7/patches-1.15.7.mpp.asc",
-  "version": "1.15.7"
+  "created_at": "2026-12-19T08:09:31",
+  "description": "## [1.16.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.7...v1.16.0) (2026-12-19)\n\n### ✨ New Features\n\n* **muzo:** add Muzo patches - download full album, fix downloads stopping midway, download to public Music folder ([8dfb9de](https://github.com/ABHIJAT-DEV/Candy/commit/8dfb9de0b92184fb8a63014540ab0d822986ef26))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.16.0/patches-1.16.0.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.16.0/patches-1.16.0.mpp.asc",
+  "version": "1.16.0"
 }

@@ -1,3 +1,9 @@
+## [1.16.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.7...v1.16.0) (2026-12-19)
+
+### ✨ New Features
+
+* **muzo:** add Muzo patches - download full album, fix downloads stopping midway, download to public Music folder ([8dfb9de](https://github.com/ABHIJAT-DEV/Candy/commit/8dfb9de0b92184fb8a63014540ab0d822986ef26))
+
 ## [1.15.7](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.6...v1.15.7) (2026-12-15)
 
 ### 🐛 Bug Fixes

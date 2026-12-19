@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.7",
+  "version": "1.16.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -1301,6 +1301,35 @@
       "options": []
     },
     {
+      "name": "Download full album",
+      "description": "Muzo already has a Download button on album and playlist pages, but it only queues the tracks loaded so far and collection pagination stops loading after 400 tracks, so long playlists can never be downloaded in full. This removes the 400-track loading cap so the whole album or playlist loads and the Download button queues every track.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Shashwat.Muzo",
+          "name": "Muzo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Download media",
       "description": "Adds ability to download posts, reels, stories and highlights",
       "default": true,
@@ -1319,6 +1348,35 @@
               "version": "452.1.0.53.64",
               "versionCodes": {
                 "ARM64_V8A": 385811006
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Download to public Music folder",
+      "description": "Copies every completed download into the public Music/Muzo folder with its artist and title as the file name, so other music apps can see and play the songs. Muzo keeps its own copy for offline playback. Songs downloaded before patching are copied the next time a download runs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Shashwat.Muzo",
+          "name": "Muzo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 65
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1406,6 +1464,35 @@
               "version": "452.1.0.53.64",
               "versionCodes": {
                 "ARM64_V8A": 385811006
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix downloads stopping midway",
+      "description": "Downloads stop after roughly 10 songs because DownloadService is a plain background service: Android or the battery manager kills it minutes after the app is backgrounded, failed songs are never retried when the source starts refusing requests, and a hung song blocks the queue forever. This runs the service in the foreground with a wakelock, retries failed songs with backoff, restarts the service if it dies with songs still queued, and restarts it if a song makes no progress for three minutes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Shashwat.Muzo",
+          "name": "Muzo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 65
               },
               "isExperimental": false,
               "minSdk": null,
