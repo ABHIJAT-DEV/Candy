@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "Add boosters",
@@ -284,6 +284,45 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the app package name so the renamed app installs separately with its own data, alongside the original Muzo. Google sign-in and Firebase features are bound to the original package and may not work in the renamed install.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Shashwat.Muzo",
+          "name": "Muzo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "A new package name for the patched app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.muzo.uno",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Change package name",

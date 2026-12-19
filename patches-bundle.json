@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T08:09:31",
-  "description": "## [1.16.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.7...v1.16.0) (2026-12-19)\n\n### ✨ New Features\n\n* **muzo:** add Muzo patches - download full album, fix downloads stopping midway, download to public Music folder ([8dfb9de](https://github.com/ABHIJAT-DEV/Candy/commit/8dfb9de0b92184fb8a63014540ab0d822986ef26))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.16.0/patches-1.16.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.16.0/patches-1.16.0.mpp.asc",
-  "version": "1.16.0"
+  "created_at": "2026-12-19T08:17:43",
+  "description": "## [1.17.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.16.0...v1.17.0) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** restore Instruction11n import for const/4 START_STICKY rewrite ([43cab47](https://github.com/ABHIJAT-DEV/Candy/commit/43cab4797b2fc551ed7795e7024b48e35f0ba034))\n\n### ✨ New Features\n\n* **muzo:** add Change package name patch (default com.muzo.uno), fix 400-track cap match (const/16 is Instruction21s, not 11n) ([37cc050](https://github.com/ABHIJAT-DEV/Candy/commit/37cc05032afe21bb720cc3a3bbc84fd61af5e59a))\n* **muzo:** add Change package name patch, default com.muzo.uno ([77bd89a](https://github.com/ABHIJAT-DEV/Candy/commit/77bd89a4eb9ae3bd4b3ce1ee0e489b6f237b084c))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.17.0/patches-1.17.0.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.17.0/patches-1.17.0.mpp.asc",
+  "version": "1.17.0"
 }

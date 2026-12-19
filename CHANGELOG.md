@@ -1,3 +1,14 @@
+## [1.17.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.16.0...v1.17.0) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** restore Instruction11n import for const/4 START_STICKY rewrite ([43cab47](https://github.com/ABHIJAT-DEV/Candy/commit/43cab4797b2fc551ed7795e7024b48e35f0ba034))
+
+### ✨ New Features
+
+* **muzo:** add Change package name patch (default com.muzo.uno), fix 400-track cap match (const/16 is Instruction21s, not 11n) ([37cc050](https://github.com/ABHIJAT-DEV/Candy/commit/37cc05032afe21bb720cc3a3bbc84fd61af5e59a))
+* **muzo:** add Change package name patch, default com.muzo.uno ([77bd89a](https://github.com/ABHIJAT-DEV/Candy/commit/77bd89a4eb9ae3bd4b3ce1ee0e489b6f237b084c))
+
 ## [1.16.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.15.7...v1.16.0) (2026-12-19)
 
 ### ✨ New Features
