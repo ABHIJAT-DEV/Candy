@@ -311,6 +311,7 @@ val downloadLosslessPatch =
 
             var resolverIndex = -1
             var losslessRegister = -1
+            var maskRegister = -1
             var defaultExtensionIndex = -1
             var defaultExtensionRegister = -1
             method.instructions.toList().forEachIndexed { index, instruction ->
@@ -321,9 +322,11 @@ val downloadLosslessPatch =
                     reference.name == "q0"
                 ) {
                     resolverIndex = index
-                    losslessRegister =
-                        (instruction as com.android.tools.smali.dexlib2.iface
-                            .instruction.FiveRegisterInstruction).registerE
+                    val fiveRegister = instruction as
+                        com.android.tools.smali.dexlib2.iface
+                            .instruction.FiveRegisterInstruction
+                    losslessRegister = fiveRegister.registerE
+                    maskRegister = fiveRegister.registerG
                 }
                 if (instruction is com.android.tools.smali.dexlib2.iface
                         .instruction.formats.Instruction21c &&
@@ -367,6 +370,22 @@ val downloadLosslessPatch =
             // Request the lossless stream for downloads. The register
             // is reused as the ignoreCase flag of the mime checks
             // below, where true is harmless.
+            //
+            // The boolean alone is not enough: q0 is a Kotlin
+            // $default wrapper and the call passes mask 28, whose
+            // bit 4 marks the lossless parameter as defaulted, so q0
+            // forces it back to false no matter what the register
+            // holds (that is why v1.19.0 downloads still resolved
+            // lossy: "stream acquired from MuzoData
+            // (lossless=false)"). Clear that bit: mask 28 -> 24,
+            // the same mask playback passes. Verified in the 9.0.0
+            // dex: the single invoke-static in DownloadService.g is
+            // {v4, v11, v0, v8, v2}, Lln6;->q0 with v11 = 1,
+            // v0 = 0 and v2 = 28.
+            method.addInstruction(
+                resolverIndex,
+                "const/16 v$maskRegister, 24",
+            )
             method.addInstruction(
                 resolverIndex,
                 "const/4 v$losslessRegister, 0x1",
