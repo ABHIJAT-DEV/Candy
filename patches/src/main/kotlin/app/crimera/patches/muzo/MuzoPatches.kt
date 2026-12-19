@@ -271,3 +271,123 @@ val downloadToPublicMusicPatch =
             )
         }
     }
+
+
+private const val ORIGINAL_PACKAGE_NAME = "com.Shashwat.Muzo"
+
+@Suppress("unused")
+val changePackageNamePatch =
+    patch(
+        name = "Change package name",
+        description = "Changes the app package name so the renamed app " +
+            "installs separately with its own data, alongside the original " +
+            "Muzo. Google sign-in and Firebase features are bound to the " +
+            "original package and may not work in the renamed install.",
+    ) {
+        compatibleWith(COMPATIBILITY_MUZO)
+
+        val packageName by stringOption(
+            key = "packageName",
+            default = "com.muzo.uno",
+            title = "Package name",
+            description = "A new package name for the patched app.",
+            required = true,
+        ) {
+            it?.matches(Regex("^[a-z]\\w*(\\.[a-z]\\w*)+$")) == true
+        }
+
+        execute {
+            val newPackageName = packageName!!
+            if (newPackageName == ORIGINAL_PACKAGE_NAME) return@execute
+
+            // Pairs of the original authority and the renamed authority,
+            // for the bytecode string pass below.
+            val providerReplacements = mutableListOf<Pair<String, String>>()
+
+            document("AndroidManifest.xml").use { document ->
+                val manifest = document.documentElement
+                val oldPackageName = manifest.getAttribute("package")
+                    .ifEmpty { ORIGINAL_PACKAGE_NAME }
+                manifest.setAttribute("package", newPackageName)
+
+                val classAttributes =
+                    setOf("name", "targetActivity", "backupAgent", "manageSpaceActivity")
+                val classTags = setOf(
+                    "application", "activity", "activity-alias", "service",
+                    "receiver", "provider", "instrumentation",
+                )
+
+                fun rewriteNode(node: Node) {
+                    if (node is Element) {
+                        val tag = node.tagName
+                        val attributes = node.attributes
+                        for (i in 0 until attributes.length) {
+                            val attr = attributes.item(i)
+                            val localName = attr.nodeName.substringAfter(':')
+                            val value = attr.nodeValue ?: continue
+
+                            // Package attribute already set above; the blanket
+                            // replace below would rename it a second time.
+                            if (node === manifest && localName == "package") continue
+
+                            // Relative class names resolve against the manifest
+                            // package, so pin them to the original package
+                            // (the classes themselves do not move).
+                            if (tag in classTags && localName in classAttributes) {
+                                if (value.startsWith(".")) {
+                                    attr.nodeValue = oldPackageName + value
+                                } else if (!value.contains(".")) {
+                                    attr.nodeValue = "$oldPackageName.$value"
+                                }
+                                continue
+                            }
+
+                            // Provider authorities, custom permissions
+                            // (DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) and
+                            // any other package-prefixed value.
+                            if (value.contains(oldPackageName)) {
+                                val newValue = value.replace(oldPackageName, newPackageName)
+                                if (localName == "authorities") {
+                                    providerReplacements.add(value to newValue)
+                                }
+                                attr.nodeValue = newValue
+                            }
+                        }
+                    }
+                    val children = node.childNodes
+                    for (i in 0 until children.length) {
+                        rewriteNode(children.item(i))
+                    }
+                }
+
+                rewriteNode(manifest)
+            }
+
+            // Bytecode: exact package string and renamed provider
+            // authorities (FileProvider URIs are built from these).
+            val targets = listOf(
+                string(ORIGINAL_PACKAGE_NAME),
+            ) + providerReplacements.map { string(it.first, StringComparisonType.CONTAINS) }
+            targets.forEach { stringFilter ->
+                Fingerprint(filters = listOf(stringFilter))
+                    .matchAllMethodIndicesForEach(requireMatches = false) { index ->
+                        val instruction = getInstruction(index)
+                        val found = instruction.getReference<StringReference>()!!.string
+                        val transformed = when {
+                            found == ORIGINAL_PACKAGE_NAME -> newPackageName
+                            else -> providerReplacements
+                                .firstOrNull { found.contains(it.first) }
+                                ?.let { found.replaceFirst(it.first, it.second) }
+                        } ?: return@matchAllMethodIndicesForEach
+                        replaceInstruction(
+                            index,
+                            BuilderInstruction21c(
+                                Opcode.CONST_STRING,
+                                (instruction as OneRegisterInstruction).registerA,
+                                ImmutableStringReference(transformed),
+                            ),
+                        )
+                    }
+            }
+        }
+    }
