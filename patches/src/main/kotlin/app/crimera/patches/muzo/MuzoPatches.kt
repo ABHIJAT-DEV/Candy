@@ -457,8 +457,17 @@ val microGSupportPatch =
             )
 
             // Exact GMS string replacements only: NEVER rewrite AIDL Binder
-            // interface descriptors, service class names, or the Google ID
-            // credential type, otherwise Binder throws SecurityException.
+            // interface descriptors or service class names, otherwise Binder
+            // throws SecurityException. The one exception is the Google ID
+            // credential type: MicroG-RE's Credential Manager provider
+            // declares capability
+            // "<vendor>.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"
+            // (custom capability string bypassing the system check), so the
+            // stock com.google type only matches Play Services' provider and
+            // Credential Manager reports no Google account. Rewriting the
+            // exact type string fixes both the request and the response
+            // type check; BUNDLE_KEY_* strings stay com.google, matching
+            // what microG reads and returns.
             val exactReplacements: Map<String, String> =
                 listOf(
                     "com.google",
@@ -474,7 +483,11 @@ val microGSupportPatch =
                     "com.google.android.gms.auth.service.START",
                     "com.google.android.gms.accounts.ACCOUNT_SERVICE",
                 ).associateWith { it.replaceFirst("com.google", vendorGroup) } +
-                    mapOf("com.google.android.gms" to target)
+                    mapOf(
+                        "com.google.android.gms" to target,
+                        "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL" to
+                            "$vendorGroup.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+                    )
 
             val targets = listOf(
                 string("com.google", StringComparisonType.STARTS_WITH),
