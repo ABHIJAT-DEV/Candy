@@ -1,3 +1,9 @@
+## [1.18.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.1...v1.18.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** make public Music export actually copy completed downloads ([5ccf590](https://github.com/ABHIJAT-DEV/Candy/commit/5ccf590d227644eeb27ded983f4cd161266a3acc))
+
 ## [1.18.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.0...v1.18.1) (2026-12-19)
 
 ### 🐛 Bug Fixes

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T08:27:02",
-  "description": "## [1.18.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.0...v1.18.1) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** rewrite Google ID credential type for microG provider ([048dc59](https://github.com/ABHIJAT-DEV/Candy/commit/048dc590acc8bef0bed508e0511280abbeeb480d))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.1/patches-1.18.1.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.1/patches-1.18.1.mpp.asc",
-  "version": "1.18.1"
+  "created_at": "2026-12-19T08:34:13",
+  "description": "## [1.18.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.18.1...v1.18.2) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** make public Music export actually copy completed downloads ([5ccf590](https://github.com/ABHIJAT-DEV/Candy/commit/5ccf590d227644eeb27ded983f4cd161266a3acc))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.2/patches-1.18.2.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.18.2/patches-1.18.2.mpp.asc",
+  "version": "1.18.2"
 }
