@@ -1,3 +1,9 @@
+## [1.19.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.3...v1.19.4) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **muzo:** embed title/artist/album/art/lyrics in exported FLAC ([78ad147](https://github.com/ABHIJAT-DEV/Candy/commit/78ad147fdde2ed48d4dd5394a1bbfc98eb7c125d))
+
 ## [1.19.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.19.2...v1.19.3) (2026-12-19)
 
 ### 🐛 Bug Fixes
