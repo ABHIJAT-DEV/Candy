@@ -1,3 +1,9 @@
+## [1.21.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.21.0...v1.21.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **muzo:** artist enqueue hang, playback-safe lossless scope, waiting-FLAC revival, album queue fairness ([1b36453](https://github.com/ABHIJAT-DEV/Candy/commit/1b364538170b102503764e1f8d1ed07e8b33349b))
+
 ## [1.21.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.20.0...v1.21.0) (2026-12-19)
 
 ### 🐛 Bug Fixes

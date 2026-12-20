@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T11:42:05",
-  "description": "## [1.21.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.20.0...v1.21.0) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **muzo:** avoid computeIfAbsent in Download Center (dex desugar) ([7d51bad](https://github.com/ABHIJAT-DEV/Candy/commit/7d51bad96aa4a00bc8fad72105bd898f00261e96))\n* **muzo:** drop absent Download Center inner class from payload list ([83f767a](https://github.com/ABHIJAT-DEV/Candy/commit/83f767a1a8e8d126e57ec4d0273116257a41329e))\n* **muzo:** drop absent Download Center inner class from payload list ([df441b1](https://github.com/ABHIJAT-DEV/Candy/commit/df441b1d59681b431cb6e1b5e1d4039aed4c8406))\n\n### ✨ New Features\n\n* **muzo:** lossless-only downloads, profile-menu Download Center, Muzo-styled center UI ([e82f627](https://github.com/ABHIJAT-DEV/Candy/commit/e82f6270a26c77e4f06fa6ffbb84f7bcb8361f8f))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.21.0/patches-1.21.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.21.0/patches-1.21.0.mpp.asc",
-  "version": "1.21.0"
+  "created_at": "2026-12-20T03:25:24",
+  "description": "## [1.21.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.21.0...v1.21.1) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **muzo:** artist enqueue hang, playback-safe lossless scope, waiting-FLAC revival, album queue fairness ([1b36453](https://github.com/ABHIJAT-DEV/Candy/commit/1b364538170b102503764e1f8d1ed07e8b33349b))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.21.1/patches-1.21.1.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.21.1/patches-1.21.1.mpp.asc",
+  "version": "1.21.1"
 }
