@@ -241,6 +241,8 @@ public final class MuzoArtistDownload {
                 return;
             }
 
+            Log.i(TAG, "fetched top=" + topGroupSongs.size()
+                    + " albums=" + albumTracks.size() + " total=" + total);
             Object downloader = newDownloader(context);
             if (!topGroupSongs.isEmpty()) {
                 enqueue(downloader, topGroupSongs, downloadGroup(
@@ -281,8 +283,10 @@ public final class MuzoArtistDownload {
         Method method = downloader.getClass().getMethod(
                 "a", List.class, Class.forName("vc1"), ContinuationImpl.class);
         method.setAccessible(true);
+        Log.i(TAG, "enqueue start: " + songs.size() + " songs");
         Object direct = method.invoke(downloader, songs, group, continuation);
         continuation.awaitResult(direct);
+        Log.i(TAG, "enqueue done: " + songs.size() + " songs");
     }
 
     private static Object downloadGroup(

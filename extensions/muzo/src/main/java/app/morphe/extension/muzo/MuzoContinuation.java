@@ -6,10 +6,13 @@
 
 package app.morphe.extension.muzo;
 
+import android.util.Log;
+
 import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import kotlin.coroutines.Continuation;
 import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
 import kotlin.coroutines.intrinsics.IntrinsicsKt;
@@ -23,21 +26,48 @@ import kotlin.coroutines.jvm.internal.ContinuationImpl;
  * Muzo's suspend entry points are typed to ContinuationImpl in the
  * 9.0.0 dex (for example jd1.a(List, vc1, ContinuationImpl)), so a
  * plain Continuation proxy cannot be passed; a real ContinuationImpl
- * subclass is required. When the suspend call finishes, the coroutine
- * machinery calls invokeSuspend here with the result (or with the
- * obfuscated Result.Failure wrapper, qr4 in 9.0.0), which releases
- * the waiting thread.
+ * subclass is required.
+ *
+ * The completion passed to super must be non-null: in the 9.0.0 dex,
+ * BaseContinuationImpl.resumeWith (public final) dereferences
+ * completion before calling invokeSuspend, so super(null) NPEs on
+ * the first real suspension and the waiting thread never releases
+ * (artist download enqueued one group, then hung for the full
+ * timeout and aborted). The sink completion records the final
+ * result the resume loop forwards to it.
  */
 public final class MuzoContinuation extends ContinuationImpl {
 
+    private static final String TAG = "MuzoArtistDownload";
     private static final long TIMEOUT_MS = 180_000L;
 
-    private final CountDownLatch latch = new CountDownLatch(1);
-    private volatile Object result;
-    private volatile boolean completed;
+    private static final class Sink implements Continuation<Object> {
+        final CountDownLatch latch = new CountDownLatch(1);
+        volatile Object result;
+        volatile boolean completed;
+
+        @Override
+        public CoroutineContext getContext() {
+            return EmptyCoroutineContext.INSTANCE;
+        }
+
+        @Override
+        public void resumeWith(Object result) {
+            this.result = result;
+            this.completed = true;
+            latch.countDown();
+        }
+    }
+
+    private final Sink sink;
 
     public MuzoContinuation() {
-        super(null);
+        this(new Sink());
+    }
+
+    private MuzoContinuation(Sink sink) {
+        super(sink);
+        this.sink = sink;
     }
 
     @Override
@@ -47,9 +77,8 @@ public final class MuzoContinuation extends ContinuationImpl {
 
     @Override
     public Object invokeSuspend(Object result) {
-        this.result = result;
-        this.completed = true;
-        latch.countDown();
+        // The resume loop forwards this return value to
+        // sink.resumeWith, which records it and releases awaitResult.
         return result;
     }
 
@@ -61,10 +90,14 @@ public final class MuzoContinuation extends ContinuationImpl {
     public Object awaitResult(Object directResult) throws Exception {
         Object value = directResult;
         if (value == IntrinsicsKt.getCOROUTINE_SUSPENDED()) {
-            if (!completed && !latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-                throw new IllegalStateException("Muzo suspend call timed out");
+            if (!sink.completed
+                    && !sink.latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                Log.w(TAG, "Muzo suspend call timed out after "
+                        + TIMEOUT_MS + "ms");
+                throw new IllegalStateException(
+                        "Muzo suspend call timed out");
             }
-            value = result;
+            value = sink.result;
         }
         throwIfFailure(value);
         return value;

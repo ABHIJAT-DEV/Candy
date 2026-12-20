@@ -87,6 +87,38 @@ private fun thisRegister(method: MutableMethod): Int {
     return registerCount - 4
 }
 
+/**
+ * Hook CarmenApp.onCreate (unobfuscated Application subclass) so the
+ * watcher revives on plain app open — stock app-open only kicks
+ * DownloadService for queued/downloading songs, so Waiting-for-FLAC
+ * songs strand after an app kill. Inserted after super.onCreate().
+ */
+private fun hookAppStart(extensionMethod: String) {
+    val method = Fingerprint(
+        definingClass = "Lcom/shashwat/muzo/CarmenApp;",
+        name = "onCreate",
+        returnType = "V",
+        parameters = emptyList(),
+    ).method
+    val registerCount = method.implementation?.registerCount
+        ?: error("CarmenApp.onCreate has no implementation")
+    val thisReg = registerCount - 1
+    val invoke =
+        if (thisReg < 16) {
+            "invoke-static {v$thisReg}, "
+        } else {
+            "invoke-static/range {v$thisReg .. v$thisReg}, "
+        }
+    // Dex-verified 9.0.0: 19 registers, this=v18, index 0 is
+    // move-object/from16 v0, v18 and index 1 invoke-super
+    // Application.onCreate. Insert at index 2, after super.
+    method.addInstruction(
+        2,
+        invoke + EXTENSION + "->" + extensionMethod +
+            "(Landroid/content/Context;)V",
+    )
+}
+
 @Suppress("unused")
 val downloadFullAlbumPatch =
     patch(
@@ -122,7 +154,48 @@ val downloadFullAlbumPatch =
                     }
                 }
             }
-            check(replaced > 0) { "400-track pagination cap not found in tj0" }
+            // Verified in the 9.0.0 dex (classes2.dex): exactly one
+            // const/16 v7, 400 in tj0.invokeSuspend (idx 125), in the
+            // zj0 collection-pagination case. Pagination itself is
+            // driven by a LaunchedEffect keyed on the zj0 cursor in
+            // xj0.d, so pages chain automatically until the cursor
+            // is null; this cap was the only stop. Note the album /
+            // playlist Download click (fj0.invoke) queues only the
+            // tracks loaded at click time, so tapping Download
+            // before pagination finishes still queues a partial
+            // collection even with the cap raised.
+            check(replaced == 1) {
+                "400-track pagination cap in tj0 replaced $replaced " +
+                    "times, expected exactly 1"
+            }
+
+            // Log every album/playlist Download click so a device
+            // logcat (tag MuzoArtistDownload) shows whether the
+            // click reached the enqueue path at all, separate from
+            // the per-song lossless-waiting logs. fj0.invoke is the
+            // click handler (verified in classes2.dex: 11 registers,
+            // this v10, strings "Still loading" / "Downloading " /
+            // " tracks"); v0/v1 are dead locals at entry.
+            val clickMethod = Fingerprint(
+                definingClass = "Lfj0;",
+                name = "invoke",
+                returnType = "Ljava/lang/Object;",
+                parameters = emptyList<String>(),
+                strings = listOf("Still loading", "Downloading "),
+            ).method
+            val clickRegisters = clickMethod.implementation?.registerCount
+                ?: error("fj0.invoke has no implementation")
+            check(clickRegisters == 11) {
+                "fj0.invoke register count $clickRegisters, expected 11"
+            }
+            clickMethod.addInstructions(
+                0,
+                """
+                    const-string v0, "MuzoArtistDownload"
+                    const-string v1, "album/playlist Download click (fj0.invoke)"
+                    invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                """.trimIndent(),
+            )
         }
     }
 
@@ -182,6 +255,7 @@ val fixDownloadsStoppingPatch =
                 invoke + EXTENSION +
                     "->onServiceStartFix(Landroid/app/Service;)V",
             )
+            hookAppStart("onAppStartFix")
 
             // Return START_STICKY (1) instead of START_NOT_STICKY (2) so
             // Android recreates the service after a kill.
@@ -273,6 +347,7 @@ val downloadToPublicMusicPatch =
                 invoke + EXTENSION +
                     "->onServiceStartExport(Landroid/app/Service;)V",
             )
+            hookAppStart("onAppStartExport")
         }
     }
 
@@ -313,6 +388,7 @@ val downloadLosslessPatch =
                 serviceInvoke + EXTENSION +
                     "->onServiceStartLossless(Landroid/app/Service;)V",
             )
+            hookAppStart("onAppStartLossless")
 
             // DownloadService.g(Song, ContinuationImpl) is the per-song
             // download coroutine in 9.0.0. It resolves the stream with
@@ -980,13 +1056,37 @@ val downloadArtistPatch =
             val returnIndex = (shareIndex until instructions.size).firstOrNull {
                 instructions[it].opcode == Opcode.RETURN_OBJECT
             } ?: error("Artist menu return not found in gg0")
-            method.addInstruction(
+            // Byte-verified against the 9.0.0 dex (classes2.dex,
+            // gg0.invoke, 25 registers): the e == 1 artist case is
+            // idx 156-205. check-cast v10 yf5 (156), v13 Artist
+            // (158-159), v12 Context (160-161), v14 String channel
+            // id (162-163), v15 menu List (164-165); "Share Artist"
+            // const-string at idx 201, its us1.u call at idx 204,
+            // return-object v4 at idx 205. So the hook registers
+            // {v15, v10, v13, v12, v14} are correct as shipped;
+            // the on-device failure is in the extension's blocking
+            // continuation (see MuzoContinuation), not here. Fail
+            // the patch loudly if this layout ever shifts instead
+            // of silently passing wrong registers on device.
+            check(returnIndex == shareIndex + 4) {
+                "gg0 artist menu layout shifted: Share Artist at " +
+                    "$shareIndex, return at $returnIndex, expected " +
+                    "return == share + 4"
+            }
+            // v0/v1 are dead at the return (v0 last held the list
+            // copy consumed at idx 203), so they can carry the log
+            // line. Tag MuzoArtistDownload matches the extension
+            // logs: if this line appears but no extension lines
+            // follow, the extension call itself is failing; if it
+            // never appears, the menu being opened is not gg0.
+            method.addInstructions(
                 returnIndex,
-                "invoke-static {v15, v10, v13, v12, v14}, " +
-                    ARTIST_EXTENSION +
-                    "->addDownloadArtistItem(Ljava/util/List;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;" +
-                    "Landroid/content/Context;Ljava/lang/String;)V",
+                """
+                    const-string v0, "MuzoArtistDownload"
+                    const-string v1, "artist menu hook: adding Download Artist item"
+                    invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+                    invoke-static {v15, v10, v13, v12, v14}, $ARTIST_EXTENSION->addDownloadArtistItem(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;Landroid/content/Context;Ljava/lang/String;)V
+                """.trimIndent(),
             )
         }
     }
@@ -1064,6 +1164,7 @@ val downloadCenterPatch =
                 invoke + EXTENSION +
                     "->onServiceStartCenter(Landroid/app/Service;)V",
             )
+            hookAppStart("onAppStartCenter")
 
             // Profile menu button: the menu lambda is the only method
             // holding the exact strings "Friends & messages",

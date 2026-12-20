@@ -283,6 +283,12 @@ public final class MuzoDownloadCenterActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Revive the download watcher: after a process kill, songs
+        // waiting for FLAC (and deferred retries) have nothing
+        // running to re-queue them, and stock app-open only kicks
+        // DownloadService for queued/downloading songs. Opening the
+        // Center must restart that machinery, not just display it.
+        MuzoDownloads.onDownloadCenterOpened(this);
         running = true;
         refresh();
         handler.postDelayed(this::tick, 1000L);
@@ -759,7 +765,9 @@ public final class MuzoDownloadCenterActivity extends Activity {
                             ? "retry in " + (remainMs / 60_000L) + " min"
                             : remainMs > 0
                                     ? "retry in " + (remainMs / 1000L) + "s"
-                                    : "retrying now";
+                                    // Due retries run one at a time
+                                    // after the current queue drains.
+                                    : "retry due";
                     status.setText("Lossless unavailable · " + when
                             + " · lossy not saved");
                 } else {

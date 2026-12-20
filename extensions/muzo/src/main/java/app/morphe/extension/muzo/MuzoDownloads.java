@@ -6,6 +6,7 @@
 
 package app.morphe.extension.muzo;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.NotificationChannel;
@@ -39,6 +40,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Download reliability + public-folder export for Muzo 9.0.0.
@@ -94,17 +96,42 @@ public final class MuzoDownloads {
     private static final long STUCK_MS = 180_000L;
     private static final int MAX_STUCK_RESTARTS = 3;
     private static final long POLL_MS = 5_000L;
+    // Bulk-download pacing. FLAC transfers normally take far longer
+    // than this, so the gap only bites when resolves would otherwise
+    // fire back-to-back (cached/small songs, waiting-FLAC retries),
+    // which is what makes the lossless source start refusing.
+    private static final long MIN_RESOLVE_GAP_MS = 4_000L;
+    // After a refusal, give the source a breather before the next
+    // song's resolve instead of hammering it song after song.
+    private static final long REFUSAL_COOLDOWN_MS = 10_000L;
+    private static final int WAITING_ALARM_REQUEST_CODE = 4212;
 
     private static volatile boolean fixEnabled;
     private static volatile boolean exportEnabled;
     private static volatile boolean losslessEnabled;
     private static volatile boolean centerEnabled;
 
-    // Lossless retry state: set by the DownloadService.g hook while a
-    // download is resolving, so playback resolves are never delayed.
-    private static volatile long lastDownloadMarkAt;
-    private static String lastDownloadSongId;
+    // Active-download bookkeeping. This is NEVER used on its own to
+    // decide that a resolve belongs to a download: the old code did
+    // that with a 10-minute timestamp window and poisoned playback
+    // (playing a song that had just failed to download lossless
+    // threw "Waiting for FLAC", and playing any other song while a
+    // download mark was fresh stalled in the retry loop). The only
+    // authority for "this resolve is a download" is
+    // isDownloadResolveOnStack(); these fields only name the song
+    // for waiting-FLAC marking, pacing and logging, and are cleared
+    // when the song leaves the downloading state.
+    private static volatile String activeDownloadSongId;
+    private static volatile boolean downloadResolveInProgress;
+    private static volatile long downloadResolveStartedAt;
+    private static volatile long lastDownloadResolveStartedAt;
+    private static volatile long lastLosslessRefusalAt;
+    private static volatile long lastAlarmDueAt;
     private static Method losslessResolveMethod;
+    // Sniffed container per completed file, so the export scan does
+    // not re-read 64 KB of every lossy song on every watcher cycle.
+    private static final Map<String, String> sniffCache =
+            new ConcurrentHashMap<>();
     private static volatile boolean watcherRunning;
     private static WeakReference<Service> serviceRef = new WeakReference<>(null);
     private static PowerManager.WakeLock wakeLock;
@@ -115,65 +142,220 @@ public final class MuzoDownloads {
     /** Hooked at the top of DownloadService.onStartCommand (fix patch). */
     public static void onServiceStartFix(Service service) {
         fixEnabled = true;
+        persistFlags(service);
         onServiceStart(service);
     }
 
     /** Hooked at the top of DownloadService.onStartCommand (export patch). */
     public static void onServiceStartExport(Service service) {
         exportEnabled = true;
+        persistFlags(service);
         onServiceStart(service);
     }
 
     /** Hooked at the top of DownloadService.onStartCommand (center patch). */
     public static void onServiceStartCenter(Service service) {
         centerEnabled = true;
+        persistFlags(service);
         onServiceStart(service);
     }
 
     /** Hooked at the top of DownloadService.onStartCommand (lossless patch). */
     public static void onServiceStartLossless(Service service) {
         losslessEnabled = true;
+        persistFlags(service);
         onServiceStart(service);
+    }
+
+    // App-open entry points, for a CarmenApp.onCreate hook in each
+    // patch (not wired in v1.21.0; see report). Stock app-open only
+    // kicks DownloadService when songs are queued/downloading, so a
+    // queue consisting solely of waiting-for-FLAC songs never wakes
+    // the watcher after a process kill. These unstrand it.
+    public static void onAppStartFix(Context context) {
+        fixEnabled = true;
+        persistFlags(context);
+        ensureWatcher(context);
+    }
+
+    public static void onAppStartExport(Context context) {
+        exportEnabled = true;
+        persistFlags(context);
+        ensureWatcher(context);
+    }
+
+    public static void onAppStartCenter(Context context) {
+        centerEnabled = true;
+        persistFlags(context);
+        ensureWatcher(context);
+    }
+
+    public static void onAppStartLossless(Context context) {
+        losslessEnabled = true;
+        persistFlags(context);
+        ensureWatcher(context);
+    }
+
+    /**
+     * Called when the Download Center opens. After a process kill
+     * the static patch flags are all false and no service hook has
+     * fired, so restore them from prefs and make sure the watcher
+     * is running: opening the Center must revive waiting-for-FLAC
+     * retries, not just display them as "retrying now" forever.
+     */
+    public static void onDownloadCenterOpened(Context context) {
+        centerEnabled = true;
+        restoreFlags(context);
+        ensureWatcher(context);
+    }
+
+    // The patch flags are process statics set by service hooks.
+    // Persist them so a later process that enters through the
+    // Download Center launcher icon (no service hook yet) still
+    // knows which patches this install carries. A flag only ever
+    // turns on here; removing a patch in a later build leaves a
+    // stale flag until app data is cleared (see report).
+    private static void persistFlags(Context context) {
+        try {
+            SharedPreferences.Editor editor = context
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit();
+            if (fixEnabled) editor.putBoolean("patch_fix", true);
+            if (exportEnabled) editor.putBoolean("patch_export", true);
+            if (losslessEnabled) {
+                editor.putBoolean("patch_lossless", true);
+            }
+            if (centerEnabled) editor.putBoolean("patch_center", true);
+            editor.apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void restoreFlags(Context context) {
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(
+                    PREFS, Context.MODE_PRIVATE);
+            if (prefs.getBoolean("patch_fix", false)) fixEnabled = true;
+            if (prefs.getBoolean("patch_export", false)) {
+                exportEnabled = true;
+            }
+            if (prefs.getBoolean("patch_lossless", false)) {
+                losslessEnabled = true;
+            }
+            if (prefs.getBoolean("patch_center", false)) {
+                centerEnabled = true;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Start the watcher if it is not already running. */
+    public static void ensureWatcher(Context context) {
+        if (context == null) return;
+        restoreFlags(context);
+        synchronized (MuzoDownloads.class) {
+            if (watcherRunning) return;
+            watcherRunning = true;
+        }
+        Context app = context.getApplicationContext();
+        Thread thread = new Thread(
+                () -> watchLoop(app), "muzo-downloads-watcher");
+        thread.setDaemon(true);
+        thread.start();
+        Log.i(TAG, "Watcher started from "
+                + context.getClass().getSimpleName());
     }
 
     /**
      * Hooked at the top of DownloadService.g(Song, ContinuationImpl),
-     * the per-song download coroutine. Marks that a download is
-     * resolving (so the lossless resolver retries instead of falling
-     * back to lossy on the first refusal) and throttles bulk queues:
-     * a short pause between tracks, because the lossless source starts
-     * refusing requests under unthrottled album downloads and the
-     * refused songs silently landed as .ogg. Resume re-entries pass a
-     * null song and only refresh the mark.
+     * the per-song download coroutine. The initial entry carries the
+     * song; coroutine resume re-entries pass null. This only records
+     * which song is downloading (for waiting-FLAC marking, pacing
+     * and logs) — it does not gate any resolve behaviour, because a
+     * time-window mark cannot tell a download resolve from the user
+     * pressing play on the same song. That decision is made from
+     * the call stack in isDownloadResolveOnStack().
      */
     public static void onDownloadSongStart(Object song) {
+        if (song == null) return;
         String id = null;
-        if (song != null) {
-            try {
-                Object value = song.getClass().getMethod("getId").invoke(song);
-                if (value instanceof String) id = (String) value;
-            } catch (Throwable ignored) {
+        String title = null;
+        try {
+            Object value = song.getClass().getMethod("getId").invoke(song);
+            if (value instanceof String) id = (String) value;
+            Object name = song.getClass().getMethod("getTitle").invoke(song);
+            if (name instanceof String) title = (String) name;
+        } catch (Throwable ignored) {
+        }
+        if (id == null) return;
+        activeDownloadSongId = id;
+        downloadResolveInProgress = false;
+        Log.i(TAG, "Download started: " + id
+                + (title != null ? " (" + title + ")" : ""));
+    }
+
+    /** Clear the active-download record once a song leaves state 2. */
+    private static void clearActiveDownload(String id, String outcome) {
+        if (id != null && id.equals(activeDownloadSongId)) {
+            activeDownloadSongId = null;
+            downloadResolveInProgress = false;
+            Log.i(TAG, "Download outcome: " + id + " -> " + outcome);
+        }
+    }
+
+    /**
+     * True only when this resolve is executing inside
+     * DownloadService.g, the per-song download coroutine.
+     *
+     * Why the stack is exact here (verified in the 9.0.0 decompile):
+     * both playback and downloads resolve through
+     * ln6.q0 -> withContext(Dispatchers.IO) { xm6 } -> runBlocking
+     * { u64 } -> a74.a/a74.b, so thread name and the xm6/u64 frames
+     * are identical for both, and runBlocking severs the
+     * continuation chain. But DownloadService's scope already runs
+     * on Dispatchers.IO, and withContext with the same dispatcher
+     * executes undispatched on the same thread, so the
+     * DownloadService.g frame is physically on the stack below
+     * ln6.q0 for a download resolve. Playback callers (yn5, h20,
+     * ic0) never have that frame: dispatched, their stack bottoms
+     * out in coroutine machinery; undispatched, it shows their own
+     * lambda instead. No timestamp window, no song-id match, so
+     * playing the very song that is downloading (or just failed)
+     * is untouched.
+     */
+    private static boolean isDownloadResolveOnStack() {
+        for (StackTraceElement frame
+                : Thread.currentThread().getStackTrace()) {
+            if (DOWNLOAD_SERVICE.equals(frame.getClassName())
+                    && "g".equals(frame.getMethodName())) {
+                return true;
             }
         }
+        return false;
+    }
+
+    /**
+     * Pace download resolves: enforce a minimum gap since the last
+     * download resolve started, plus a cooldown after a refusal.
+     * Only ever called on a stack-confirmed download resolve, so
+     * playback never sleeps here.
+     */
+    private static void paceDownloadResolve(String id) {
         long now = System.currentTimeMillis();
-        boolean throttle = false;
-        synchronized (MuzoDownloads.class) {
-            if (id != null && !id.equals(lastDownloadSongId)
-                    && lastDownloadSongId != null
-                    && now - lastDownloadMarkAt < 10 * 60_000L) {
-                throttle = true;
-            }
-            if (id != null) lastDownloadSongId = id;
-            lastDownloadMarkAt = now;
-        }
-        if (throttle) {
+        long earliest = Math.max(
+                lastDownloadResolveStartedAt + MIN_RESOLVE_GAP_MS,
+                lastLosslessRefusalAt + REFUSAL_COOLDOWN_MS);
+        long waitMs = earliest - now;
+        if (waitMs > 0) {
+            Log.i(TAG, "Pacing download resolve for " + id
+                    + ", waiting " + waitMs + "ms");
             try {
-                Thread.sleep(2_000L);
+                Thread.sleep(waitMs);
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
-            lastDownloadMarkAt = System.currentTimeMillis();
         }
+        lastDownloadResolveStartedAt = System.currentTimeMillis();
     }
 
     /**
@@ -182,48 +364,73 @@ public final class MuzoDownloads {
      * and races the lossy sources on any failure (HTTP error, no
      * candidates, all mirrors failing their probe), so a transient
      * refusal during a bulk album download permanently saves that
-     * song as lossy .ogg with no retry. While a download is active
-     * this retries with backoff before giving up; playback resolves
-     * (no recent download mark) keep the stock single attempt.
-     * Total added delay is capped well under the watcher's
-     * three-minute stall restart.
+     * song as lossy .ogg with no retry.
+     *
+     * Only a stack-confirmed download resolve is paced and retried;
+     * every other resolve (playback, quality probe, deep link) makes
+     * the stock single attempt immediately, whatever song it is and
+     * whatever downloads are doing. Inline retries are deliberately
+     * short (3s/8s): the old 5/15/30s loop head-of-line blocked the
+     * whole album queue for up to ~150s per no-FLAC song. Longer
+     * recovery belongs to the waiting-for-FLAC cycle, which retries
+     * after the queue drains.
      */
     public static Object resolveLosslessWithRetry(String id, boolean lossless, Set<?> set) {
-        boolean downloadActive = lossless
-                && System.currentTimeMillis() - lastDownloadMarkAt < 10 * 60_000L;
-        if (!downloadActive) {
+        // These hooks only exist under the lossless patch, which
+        // forces downloads to request lossless; a download resolve
+        // is therefore always treated as lossless here, so a stray
+        // false can never save the Saavn m4a stream as a download.
+        if (!isDownloadResolveOnStack()) {
             return invokeLosslessResolve(id, lossless, set);
         }
-        long[] backoffMs = {5_000L, 15_000L, 30_000L};
-        long deadline = System.currentTimeMillis() + 150_000L;
-        for (int attempt = 0; ; attempt++) {
-            lastDownloadMarkAt = System.currentTimeMillis();
-            Object result = null;
-            try {
-                result = invokeLosslessResolve(id, true, set);
-            } catch (Throwable t) {
-                Log.w(TAG, "Lossless resolve attempt " + (attempt + 1)
-                        + " failed for " + id, t);
+        Log.i(TAG, "Download lossless resolve: " + id
+                + (id != null && !id.equals(activeDownloadSongId)
+                        ? " (counterpart of " + activeDownloadSongId + ")"
+                        : ""));
+        downloadResolveInProgress = true;
+        downloadResolveStartedAt = System.currentTimeMillis();
+        long[] backoffMs = {3_000L, 8_000L};
+        long deadline = System.currentTimeMillis() + 60_000L;
+        try {
+            paceDownloadResolve(id);
+            for (int attempt = 0; ; attempt++) {
+                Object result = null;
+                try {
+                    result = invokeLosslessResolve(id, true, set);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Lossless resolve attempt " + (attempt + 1)
+                            + " failed for " + id, t);
+                }
+                if (result != null) {
+                    Log.i(TAG, "Download lossless resolve OK: " + id
+                            + " (attempt " + (attempt + 1) + ")");
+                    clearWaitingFlac(id);
+                    if (activeDownloadSongId != null) {
+                        clearWaitingFlac(activeDownloadSongId);
+                    }
+                    return result;
+                }
+                lastLosslessRefusalAt = System.currentTimeMillis();
+                if (attempt >= backoffMs.length
+                        || System.currentTimeMillis() + backoffMs[attempt]
+                                > deadline) {
+                    Log.w(TAG, "No lossless stream for " + id + " after "
+                            + (attempt + 1) + " attempts; lossy fallback "
+                            + "is blocked, song will wait for FLAC");
+                    return null;
+                }
+                Log.i(TAG, "Lossless resolve refused for " + id
+                        + ", retrying in " + (backoffMs[attempt] / 1000)
+                        + "s");
+                try {
+                    Thread.sleep(backoffMs[attempt]);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
             }
-            if (result != null) {
-                clearWaitingFlac(id);
-                return result;
-            }
-            if (attempt >= backoffMs.length
-                    || System.currentTimeMillis() + backoffMs[attempt] > deadline) {
-                Log.w(TAG, "No lossless stream for " + id + " after "
-                        + (attempt + 1) + " attempts; lossy fallback "
-                        + "is blocked, song will wait for FLAC");
-                return null;
-            }
-            Log.i(TAG, "Lossless resolve refused for " + id + ", retrying in "
-                    + (backoffMs[attempt] / 1000) + "s");
-            try {
-                Thread.sleep(backoffMs[attempt]);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-                return null;
-            }
+        } finally {
+            downloadResolveInProgress = false;
         }
     }
 
@@ -250,22 +457,34 @@ public final class MuzoDownloads {
     /**
      * Replacement for a74.b(...) in u64.invokeSuspend, the lossy race
      * Muzo falls into when no FLAC was found. Hard rule for downloads:
-     * never save lossy. If this resolve is the active download song,
-     * mark it waiting-for-FLAC and throw, so the download fails into
-     * the watcher's lossless retry cycle instead of completing as
-     * .ogg/.webm/.m4a. Playback (any other song, or lossless off)
-     * keeps the stock lossy race untouched.
+     * never save lossy. If this resolve is executing inside
+     * DownloadService.g, mark the song waiting-for-FLAC and throw,
+     * so the download fails into the watcher's lossless retry cycle
+     * instead of completing as .ogg/.webm/.m4a. Every other resolve
+     * keeps the stock lossy race untouched — including playing the
+     * same song while it downloads or after it parked waiting.
+     *
+     * id is the resolve target, which for a music video is the audio
+     * counterpart; str2 is the original song id (u64.k). The old
+     * id-equals-download-song check missed the counterpart case and
+     * saved it lossy; marking must use the original id.
      */
     public static Object resolveLossyRaceOrThrow(
             String id, String str2, boolean z, boolean lossless,
             Set<?> set, Set<?> set2, Object continuation) {
-        boolean activeDownload = lossless && id != null
-                && id.equals(lastDownloadSongId)
-                && System.currentTimeMillis() - lastDownloadMarkAt < 10 * 60_000L;
-        if (activeDownload) {
-            markWaitingFlac(id);
+        if (isDownloadResolveOnStack()) {
+            String songId = str2 != null ? str2
+                    : activeDownloadSongId != null
+                            ? activeDownloadSongId : id;
+            Log.w(TAG, "Blocking lossy fallback for download " + songId
+                    + (id != null && !id.equals(songId)
+                            ? " (resolve target " + id + ")" : "")
+                    + "; waiting for FLAC");
+            markWaitingFlac(songId);
+            lastLosslessRefusalAt = System.currentTimeMillis();
+            downloadResolveInProgress = false;
             throw new IllegalStateException(
-                    "Waiting for FLAC: lossless unavailable for " + id);
+                    "Waiting for FLAC: lossless unavailable for " + songId);
         }
         try {
             Class<?> continuationClass = Class.forName(
@@ -295,6 +514,79 @@ public final class MuzoDownloads {
         if (context == null) return;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean("waiting_flac_" + id, true).apply();
+        // Provisional wakeup in case the process dies before the
+        // watcher parks the song and schedules the exact due time.
+        scheduleWaitingAlarm(context,
+                System.currentTimeMillis() + FLAC_RETRY_BACKOFF_MS[0]);
+    }
+
+    /**
+     * Wakeup backstop for waiting-for-FLAC songs. The watcher is a
+     * plain thread: if Android kills the process while songs wait,
+     * nothing re-queues them (stock app-open only kicks the service
+     * for queued/downloading songs, and waiting is neither). This
+     * alarm restarts DownloadService at the next retry due time;
+     * its onStartCommand hook revives the watcher, which re-queues
+     * due songs and kicks the queue again. Exact when the user has
+     * granted exact-alarm access (which also carries the Android
+     * 12+ foreground-service start exemption), inexact otherwise —
+     * never requests a permission.
+     */
+    private static void scheduleWaitingAlarm(Context context, long dueAt) {
+        try {
+            AlarmManager alarms = (AlarmManager)
+                    context.getSystemService(Context.ALARM_SERVICE);
+            if (alarms == null) return;
+            PendingIntent pending = waitingAlarmPendingIntent(context);
+            if (dueAt <= 0) {
+                if (lastAlarmDueAt != 0) {
+                    lastAlarmDueAt = 0;
+                    alarms.cancel(pending);
+                }
+                return;
+            }
+            // The watcher calls this every cycle; only touch the
+            // alarm when the due time actually moves.
+            if (Math.abs(dueAt - lastAlarmDueAt) < 60_000L) return;
+            lastAlarmDueAt = dueAt;
+            long when = Math.max(dueAt,
+                    System.currentTimeMillis() + 5_000L);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && alarms.canScheduleExactAlarms()) {
+                alarms.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, when, pending);
+            } else {
+                alarms.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, when, pending);
+            }
+            Log.i(TAG, "Waiting-FLAC wakeup scheduled in "
+                    + ((when - System.currentTimeMillis()) / 1000) + "s");
+        } catch (Throwable t) {
+            Log.w(TAG, "scheduleWaitingAlarm failed", t);
+        }
+    }
+
+    private static PendingIntent waitingAlarmPendingIntent(
+            Context context) {
+        Intent intent = new Intent();
+        intent.setClassName(context, DOWNLOAD_SERVICE);
+        intent.setAction("app.morphe.extension.muzo.WAITING_FLAC_DUE");
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT
+                | PendingIntent.FLAG_IMMUTABLE;
+        // getForegroundService obliges the service to call
+        // startForeground within seconds. Only the fix patch
+        // declares the foreground type and promotes, so only use
+        // it then; otherwise a plain service start (which the
+        // system may refuse in background, leaving Center/app-open
+        // as the recovery path) is safer than a foreground timeout
+        // crash.
+        if (fixEnabled
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return PendingIntent.getForegroundService(
+                    context, WAITING_ALARM_REQUEST_CODE, intent, flags);
+        }
+        return PendingIntent.getService(
+                context, WAITING_ALARM_REQUEST_CODE, intent, flags);
     }
 
     public static boolean isWaitingFlac(Context context, String id) {
@@ -329,6 +621,18 @@ public final class MuzoDownloads {
                 .remove("waiting_flac_" + id)
                 .remove("waiting_flac_due_" + id)
                 .remove("waiting_flac_attempts_" + id).apply();
+    }
+
+    /** Manual pause/resume/cancel resets automatic retry budgets. */
+    private static void clearRetryCounters(Context context, String id) {
+        try {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove("generic_retry_attempts_" + id)
+                    .remove("generic_retry_due_" + id)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -390,14 +694,7 @@ public final class MuzoDownloads {
                 promoteToForeground(service);
                 acquireWakeLock(service);
             }
-            if (!watcherRunning) {
-                watcherRunning = true;
-                Thread thread = new Thread(
-                        () -> watchLoop(service.getApplicationContext()),
-                        "muzo-downloads-watcher");
-                thread.setDaemon(true);
-                thread.start();
-            }
+            ensureWatcher(service);
         } catch (Throwable t) {
             Log.w(TAG, "onServiceStart failed", t);
         }
@@ -472,23 +769,132 @@ public final class MuzoDownloads {
         }
     }
 
+    private static String stateName(int state) {
+        switch (state) {
+            case STATE_QUEUED:
+                return "queued";
+            case STATE_DOWNLOADING:
+                return "downloading";
+            case STATE_COMPLETED:
+                return "completed";
+            case STATE_FAILED:
+                return "failed";
+            case STATE_PAUSED:
+                return "paused";
+            case STATE_WAITING_FLAC:
+                return "waiting-for-FLAC";
+            default:
+                return "none(" + state + ")";
+        }
+    }
+
+    /**
+     * Per-song outcome logging: watch state transitions of every
+     * non-completed song and log each change, plus the final outcome
+     * (completed with format/size, cancelled, deleted) when a song
+     * leaves the active set. Also clears the active-download record
+     * when its song leaves the downloading state, so no stale mark
+     * can outlive the download.
+     */
+    private static void logTransitions(
+            Context context, SQLiteDatabase db,
+            Map<String, Integer> seenStates) {
+        Map<String, Integer> current = new HashMap<>();
+        try (Cursor cursor = db.query(
+                "songs", new String[]{"id", "title", "download_state"},
+                "download_state IN (?, ?, ?, ?, ?)",
+                new String[]{String.valueOf(STATE_QUEUED),
+                        String.valueOf(STATE_DOWNLOADING),
+                        String.valueOf(STATE_FAILED),
+                        String.valueOf(STATE_PAUSED),
+                        String.valueOf(STATE_WAITING_FLAC)},
+                null, null, null)) {
+            while (cursor.moveToNext()) {
+                String id = cursor.getString(0);
+                String title = cursor.getString(1);
+                int state = cursor.getInt(2);
+                current.put(id, state);
+                Integer previous = seenStates.get(id);
+                if (previous != null && previous != state) {
+                    Log.i(TAG, "Song " + id
+                            + (title != null ? " (" + title + ")" : "")
+                            + ": " + stateName(previous)
+                            + " -> " + stateName(state));
+                    if (previous == STATE_DOWNLOADING) {
+                        clearActiveDownload(id, stateName(state));
+                    }
+                }
+            }
+        }
+        for (String id : new ArrayList<>(seenStates.keySet())) {
+            if (current.containsKey(id)) continue;
+            int previous = seenStates.get(id);
+            String outcome = "removed";
+            try (Cursor cursor = db.query(
+                    "songs",
+                    new String[]{"download_state", "download_path",
+                            "download_bytes"},
+                    "id = ?", new String[]{id}, null, null, null)) {
+                if (cursor.moveToFirst()) {
+                    int state = cursor.getInt(0);
+                    String path = cursor.getString(1);
+                    long bytes = cursor.getLong(2);
+                    if (state == STATE_COMPLETED) {
+                        outcome = "completed "
+                                + (path != null
+                                        ? path.substring(
+                                                path.lastIndexOf('.') + 1)
+                                        : "?")
+                                + " " + (bytes / 1024) + "KB";
+                        SharedPreferences prefs =
+                                context.getSharedPreferences(
+                                        PREFS, Context.MODE_PRIVATE);
+                        SharedPreferences.Editor editor = prefs.edit()
+                                .remove("generic_retry_attempts_" + id)
+                                .remove("generic_retry_due_" + id);
+                        if (path != null && path.endsWith(".flac")) {
+                            editor.remove("lossy_retry_" + id)
+                                    .remove("lossy_retry_at_" + id);
+                        }
+                        editor.apply();
+                    } else {
+                        outcome = stateName(state);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            Log.i(TAG, "Song " + id + ": " + stateName(previous)
+                    + " -> " + outcome);
+            if (previous == STATE_DOWNLOADING) {
+                clearActiveDownload(id, outcome);
+            }
+        }
+        seenStates.clear();
+        seenStates.putAll(current);
+    }
+
     private static void watchLoop(Context context) {
-        Map<String, Integer> retryAttempts = new HashMap<>();
-        Map<String, Long> retryDueAt = new HashMap<>();
         Map<String, Integer> stuckRestarts = new HashMap<>();
+        Map<String, Integer> seenStates = new HashMap<>();
         String stuckId = null;
         long stuckBytes = -1;
         long stuckSince = 0;
         long lastRestartAt = 0;
         int emptyCycles = 0;
         int failedCycles = 0;
+        boolean loggedDeferredWaiting = false;
+        boolean loggedDeferredRetry = false;
 
         try {
             while (true) {
                 boolean queueActive = false;
                 boolean retryPending = false;
                 boolean cycleOk = false;
+                boolean requeuedThisCycle = false;
                 int exportRemaining = 0;
+                int waitingCount = 0;
+                long nextWaitingDue = Long.MAX_VALUE;
+                long nextRetryDue = Long.MAX_VALUE;
                 SQLiteDatabase db = null;
                 try {
                     File dbFile = context.getDatabasePath(DB_NAME);
@@ -505,6 +911,24 @@ public final class MuzoDownloads {
                     int queued = countState(db, STATE_QUEUED);
                     int downloading = countState(db, STATE_DOWNLOADING);
                     queueActive = queued + downloading > 0;
+                    boolean queueIdle = !queueActive;
+
+                    logTransitions(context, db, seenStates);
+
+                    // Queued/downloading songs but no queue loop:
+                    // revive it whatever the patch combo. (The fix
+                    // block below also does this; this covers
+                    // center/lossless-only installs entered after a
+                    // process kill, where nothing else kicks.)
+                    if (queueActive && !isServiceRunning()
+                            && System.currentTimeMillis() - lastRestartAt
+                                    > 20_000L) {
+                        lastRestartAt = System.currentTimeMillis();
+                        Log.i(TAG, "Queue has " + (queued + downloading)
+                                + " song(s) but download service is not"
+                                + " running; kicking it");
+                        kickService(context);
+                    }
 
                     // Download Center: a paused in-flight song aborts
                     // into Failed/Downloading; park it as paused.
@@ -533,13 +957,6 @@ public final class MuzoDownloads {
                         }
                     }
 
-                    // Export after counting, in the same cycle that sees
-                    // the queue empty, so a song that just completed is
-                    // copied before the watcher decides to stop. This
-                    // also backfills downloads completed before patching.
-                    if (exportEnabled) exportRemaining = exportCompleted(context, db);
-                    cycleOk = true;
-
                     if (losslessEnabled) {
                         // Waiting-for-FLAC cycle: a download whose
                         // lossless resolve was refused failed into
@@ -550,10 +967,25 @@ public final class MuzoDownloads {
                         // (1/2/5/10/15/30 min, capped), up to
                         // MAX_FLAC_RETRY_CYCLES, then leave it Failed
                         // for manual retry in the Download Center.
+                        //
+                        // Re-queueing is deliberately one song at a
+                        // time and only while the queue is idle. The
+                        // stock queue loop picks the first queued/
+                        // downloading row with no ORDER BY, so a
+                        // waiting song re-queued mid-album jumps
+                        // ahead of the remaining tracks and, if FLAC
+                        // is still unavailable, head-of-line blocks
+                        // them again every retry cycle. Deferring
+                        // retries until the album drains keeps fresh
+                        // downloads flowing; the waiting songs then
+                        // retry serially, earliest due first.
                         long nowMs = System.currentTimeMillis();
                         SharedPreferences waitPrefs =
                                 context.getSharedPreferences(
                                         PREFS, Context.MODE_PRIVATE);
+                        List<String> dueIds = new ArrayList<>();
+                        Map<String, Long> dueAtById = new HashMap<>();
+                        int parkedThisCycle = 0;
                         try (Cursor cursor = db.query(
                                 "songs", new String[]{"id", "download_state"},
                                 "download_state IN (?, ?)",
@@ -581,62 +1013,154 @@ public final class MuzoDownloads {
                                     long backoff = FLAC_RETRY_BACKOFF_MS[
                                             Math.min(attempts,
                                                     FLAC_RETRY_BACKOFF_MS.length - 1)];
+                                    // Stagger songs parked in the same
+                                    // cycle so a whole album does not
+                                    // come due in the same minute.
+                                    long due = nowMs + backoff
+                                            + parkedThisCycle * 20_000L;
+                                    parkedThisCycle++;
                                     waitPrefs.edit()
                                             .putInt("waiting_flac_attempts_" + id,
                                                     attempts + 1)
                                             .putLong("waiting_flac_due_" + id,
-                                                    nowMs + backoff)
+                                                    due)
                                             .apply();
                                     setState(db, id, STATE_WAITING_FLAC);
-                                    retryPending = true;
+                                    waitingCount++;
+                                    nextWaitingDue = Math.min(
+                                            nextWaitingDue, due);
                                     Log.i(TAG, "Waiting for FLAC: " + id
-                                            + " retry in " + (backoff / 60000)
-                                            + " min (cycle " + (attempts + 1)
+                                            + " retry in "
+                                            + ((due - nowMs) / 1000)
+                                            + "s (cycle " + (attempts + 1)
                                             + ")");
                                 } else {
+                                    waitingCount++;
                                     long due = waitPrefs.getLong(
                                             "waiting_flac_due_" + id, 0);
                                     if (nowMs >= due) {
-                                        ContentValues values =
-                                                new ContentValues();
-                                        values.put("download_state",
-                                                STATE_QUEUED);
-                                        values.put("download_bytes", 0);
-                                        db.update("songs", values, "id = ?",
-                                                new String[]{id});
-                                        clearCancelled(id);
-                                        queueActive = true;
-                                        kickService(context);
-                                        Log.i(TAG, "FLAC retry due, re-queued "
-                                                + id);
+                                        dueIds.add(id);
+                                        dueAtById.put(id, due);
                                     } else {
-                                        retryPending = true;
+                                        nextWaitingDue = Math.min(
+                                                nextWaitingDue, due);
                                     }
                                 }
                             }
                         }
+                        if (!dueIds.isEmpty()) {
+                            dueIds.sort((a, b) -> Long.compare(
+                                    dueAtById.get(a), dueAtById.get(b)));
+                            if (queueIdle && !requeuedThisCycle) {
+                                String id = dueIds.get(0);
+                                ContentValues values = new ContentValues();
+                                values.put("download_state", STATE_QUEUED);
+                                values.put("download_bytes", 0);
+                                db.update("songs", values, "id = ?",
+                                        new String[]{id});
+                                clearCancelled(id);
+                                queueActive = true;
+                                requeuedThisCycle = true;
+                                waitingCount--;
+                                kickService(context);
+                                Log.i(TAG, "FLAC retry due, re-queued "
+                                        + id + " (" + (dueIds.size() - 1)
+                                        + " more due, " + waitingCount
+                                        + " waiting)");
+                                if (dueIds.size() > 1) {
+                                    // Alarm backstop for the rest if
+                                    // the process dies mid-retry.
+                                    nextWaitingDue = Math.min(
+                                            nextWaitingDue,
+                                            nowMs + 300_000L);
+                                }
+                            } else {
+                                if (!loggedDeferredWaiting) {
+                                    loggedDeferredWaiting = true;
+                                    Log.i(TAG, dueIds.size()
+                                            + " waiting-for-FLAC song(s) due"
+                                            + " but queue is busy; retry"
+                                            + " deferred until it drains");
+                                }
+                                nextWaitingDue = Math.min(
+                                        nextWaitingDue, nowMs + 300_000L);
+                            }
+                        }
+                        if (waitingCount > 0) retryPending = true;
                         // Completed FLAC clears any waiting state.
-                        try (Cursor cursor = db.query(
-                                "songs", new String[]{"id", "download_path"},
-                                "download_state = ? AND download_path LIKE ?",
-                                new String[]{String.valueOf(STATE_COMPLETED),
-                                        "%.flac"},
-                                null, null, null)) {
-                            while (cursor.moveToNext()) {
-                                String id = cursor.getString(0);
-                                if (waitPrefs.getBoolean(
-                                        "waiting_flac_" + id, false)) {
+                        // Scan the waiting flags, not every completed
+                        // song in the library.
+                        for (Map.Entry<String, ?> entry
+                                : waitPrefs.getAll().entrySet()) {
+                            String key = entry.getKey();
+                            if (!key.startsWith("waiting_flac_")
+                                    || key.startsWith("waiting_flac_due_")
+                                    || key.startsWith(
+                                            "waiting_flac_attempts_")
+                                    || !(entry.getValue() instanceof Boolean)
+                                    || !((Boolean) entry.getValue())) {
+                                continue;
+                            }
+                            String id = key.substring(
+                                    "waiting_flac_".length());
+                            try (Cursor cursor = db.query(
+                                    "songs",
+                                    new String[]{"download_state",
+                                            "download_path"},
+                                    "id = ?", new String[]{id},
+                                    null, null, null)) {
+                                if (cursor.moveToFirst()
+                                        && cursor.getInt(0)
+                                                == STATE_COMPLETED
+                                        && cursor.getString(1) != null
+                                        && cursor.getString(1)
+                                                .endsWith(".flac")) {
                                     clearWaitingFlac(context, id);
                                 }
                             }
                         }
+                    } else {
+                        // No lossless patch in this install: waiting
+                        // rows from a previous build would strand
+                        // forever (stock queue ignores state 6).
+                        // Re-queue them so they download normally.
+                        int rescued = 0;
+                        try (Cursor cursor = db.query(
+                                "songs", new String[]{"id"},
+                                "download_state = ?",
+                                new String[]{String.valueOf(
+                                        STATE_WAITING_FLAC)},
+                                null, null, null)) {
+                            while (cursor.moveToNext()) {
+                                String id = cursor.getString(0);
+                                clearWaitingFlac(context, id);
+                                setState(db, id, STATE_QUEUED);
+                                clearCancelled(id);
+                                rescued++;
+                            }
+                        }
+                        if (rescued > 0) {
+                            queueActive = true;
+                            Log.w(TAG, "Lossless patch off: re-queued "
+                                    + rescued + " stranded waiting song(s)");
+                            kickService(context);
+                        }
                     }
 
                     if (fixEnabled) {
-
                         // Re-queue failed songs with backoff instead of
-                        // leaving them Failed forever after a 403/429 burst.
+                        // leaving them Failed forever after a 403/429
+                        // burst. Attempts/due are persisted (the old
+                        // in-memory maps reset the cap on every
+                        // watcher restart), and re-queueing is one at
+                        // a time while the queue is idle, for the same
+                        // head-of-line reason as waiting-FLAC.
                         long now = System.currentTimeMillis();
+                        SharedPreferences retryPrefs =
+                                context.getSharedPreferences(
+                                        PREFS, Context.MODE_PRIVATE);
+                        List<String> dueIds = new ArrayList<>();
+                        int scheduledThisCycle = 0;
                         try (Cursor cursor = db.query(
                                 "songs", new String[]{"id"},
                                 "download_state = ?", new String[]{String.valueOf(STATE_FAILED)},
@@ -649,39 +1173,82 @@ public final class MuzoDownloads {
                                     continue;
                                 }
                                 if (isPaused(context, id)) {
-                                    // Paused in-flight song aborted into
-                                    // Failed; park it as paused, no retry.
                                     ContentValues paused = new ContentValues();
                                     paused.put("download_state", STATE_PAUSED);
                                     db.update("songs", paused, "id = ?",
                                             new String[]{id});
                                     continue;
                                 }
-                                int attempts = retryAttempts.getOrDefault(id, 0);
+                                int attempts = retryPrefs.getInt(
+                                        "generic_retry_attempts_" + id, 0);
                                 if (attempts >= MAX_RETRIES) continue;
-                                Long due = retryDueAt.get(id);
-                                if (due == null) {
-                                    retryDueAt.put(id, now + RETRY_BACKOFF_MS[attempts]);
+                                long due = retryPrefs.getLong(
+                                        "generic_retry_due_" + id, 0);
+                                if (due == 0) {
+                                    due = now + RETRY_BACKOFF_MS[attempts]
+                                            + scheduledThisCycle * 15_000L;
+                                    scheduledThisCycle++;
+                                    retryPrefs.edit()
+                                            .putLong("generic_retry_due_" + id,
+                                                    due)
+                                            .apply();
                                     retryPending = true;
+                                    nextRetryDue = Math.min(
+                                            nextRetryDue, due);
                                 } else if (now >= due) {
-                                    ContentValues values = new ContentValues();
-                                    values.put("download_state", STATE_QUEUED);
-                                    db.update("songs", values, "id = ?", new String[]{id});
-                                    retryAttempts.put(id, attempts + 1);
-                                    retryDueAt.remove(id);
-                                    queueActive = true;
-                                    Log.i(TAG, "Re-queued failed song " + id
-                                            + " (attempt " + (attempts + 1) + ")");
+                                    dueIds.add(id);
                                 } else {
                                     retryPending = true;
+                                    nextRetryDue = Math.min(
+                                            nextRetryDue, due);
+                                }
+                            }
+                        }
+                        if (!dueIds.isEmpty()) {
+                            if (queueIdle && !requeuedThisCycle) {
+                                String id = dueIds.get(0);
+                                int attempts = retryPrefs.getInt(
+                                        "generic_retry_attempts_" + id, 0);
+                                ContentValues values = new ContentValues();
+                                values.put("download_state", STATE_QUEUED);
+                                values.put("download_bytes", 0);
+                                db.update("songs", values, "id = ?",
+                                        new String[]{id});
+                                retryPrefs.edit()
+                                        .putInt("generic_retry_attempts_" + id,
+                                                attempts + 1)
+                                        .remove("generic_retry_due_" + id)
+                                        .apply();
+                                clearCancelled(id);
+                                queueActive = true;
+                                requeuedThisCycle = true;
+                                if (dueIds.size() > 1) {
+                                    retryPending = true;
+                                }
+                                kickService(context);
+                                Log.i(TAG, "Re-queued failed song " + id
+                                        + " (attempt " + (attempts + 1)
+                                        + ", " + (dueIds.size() - 1)
+                                        + " more due)");
+                            } else {
+                                retryPending = true;
+                                if (!loggedDeferredRetry) {
+                                    loggedDeferredRetry = true;
+                                    Log.i(TAG, dueIds.size()
+                                            + " failed song(s) due for retry"
+                                            + " but queue is busy; deferred"
+                                            + " until it drains");
                                 }
                             }
                         }
 
-                        // Watchdog: a downloading song whose byte count has
-                        // not moved for STUCK_MS is hung; restart the
-                        // service so the queue moves again. The song stays
-                        // in Downloading state and is picked up again.
+                        // Watchdog: a downloading song whose byte count
+                        // has not moved for STUCK_MS is hung; restart
+                        // the service so the queue moves again. Time
+                        // spent in a stack-confirmed lossless resolve
+                        // does not count: bytes are legitimately 0
+                        // while pacing/retries run, and restarting
+                        // mid-resolve just re-resolves from scratch.
                         String currentId = null;
                         long currentBytes = -1;
                         try (Cursor cursor = db.query(
@@ -693,22 +1260,54 @@ public final class MuzoDownloads {
                                 currentBytes = cursor.getLong(1);
                             }
                         }
+                        boolean resolving = downloadResolveInProgress
+                                && currentId != null
+                                && currentId.equals(activeDownloadSongId)
+                                && now - downloadResolveStartedAt < 240_000L;
                         if (currentId == null) {
                             stuckId = null;
-                        } else if (!currentId.equals(stuckId) || currentBytes != stuckBytes) {
+                        } else if (resolving) {
+                            stuckId = currentId;
+                            stuckBytes = currentBytes;
+                            stuckSince = now;
+                        } else if (!currentId.equals(stuckId)
+                                || currentBytes != stuckBytes) {
                             stuckId = currentId;
                             stuckBytes = currentBytes;
                             stuckSince = now;
                         } else if (now - stuckSince > STUCK_MS
-                                && stuckRestarts.getOrDefault(currentId, 0) < MAX_STUCK_RESTARTS
                                 && now - lastRestartAt > 30_000L) {
-                            stuckRestarts.put(currentId,
-                                    stuckRestarts.getOrDefault(currentId, 0) + 1);
-                            stuckSince = now;
-                            lastRestartAt = now;
-                            Log.w(TAG, "Song " + currentId + " stuck at " + currentBytes
-                                    + " bytes, restarting download service");
-                            restartService(context);
+                            int restarts = stuckRestarts.getOrDefault(
+                                    currentId, 0);
+                            if (restarts < MAX_STUCK_RESTARTS) {
+                                stuckRestarts.put(currentId, restarts + 1);
+                                stuckSince = now;
+                                lastRestartAt = now;
+                                Log.w(TAG, "Song " + currentId + " stuck at "
+                                        + currentBytes + " bytes, restarting"
+                                        + " download service ("
+                                        + (restarts + 1) + "/"
+                                        + MAX_STUCK_RESTARTS + ")");
+                                restartService(context);
+                            } else {
+                                // Restarts exhausted: fail the song so
+                                // the queue advances instead of one
+                                // hung song blocking the album forever.
+                                // Generic retry picks it up after drain.
+                                Log.w(TAG, "Song " + currentId
+                                        + " still stuck after " + restarts
+                                        + " restarts; marking failed so"
+                                        + " the queue advances");
+                                setState(db, currentId, STATE_FAILED);
+                                clearActiveDownload(currentId, "failed");
+                                stuckId = null;
+                                lastRestartAt = now;
+                                // Marking failed alone does not
+                                // unblock the hung g coroutine the
+                                // queue loop is awaiting; restart so
+                                // the loop picks the next song.
+                                restartService(context);
+                            }
                         }
 
                         // Service died (killed in background) with songs
@@ -724,19 +1323,32 @@ public final class MuzoDownloads {
                         if (queueActive) acquireWakeLock(context);
                     }
 
+                    // Export after queue decisions, in the same cycle
+                    // that sees the queue empty, so a song that just
+                    // completed is copied before the watcher decides
+                    // to stop, and a slow export cannot delay a due
+                    // waiting-FLAC re-queue. Also backfills downloads
+                    // completed before patching.
+                    if (exportEnabled) {
+                        exportRemaining = exportCompleted(context, db);
+                    }
+                    cycleOk = true;
+
                     // Lossy recovery (lossless patch): a completed
                     // song saved as .webm/.ogg means the lossless
-                    // resolve was refused and the lossy race won.
-                    // Once the queue drains, re-queue those songs a
-                    // bounded number of times so a transient refusal
-                    // during a bulk download does not permanently
-                    // leave .ogg files in an album. The attempt cap
-                    // keeps genuinely FLAC-less songs from looping.
-                    if (losslessEnabled && !queueActive) {
+                    // resolve was refused and the lossy race won
+                    // (pre-patch downloads, counterpart misses in old
+                    // versions). Once the queue drains and no song is
+                    // waiting for FLAC, re-queue those songs one at
+                    // a time, a bounded number of times, so a
+                    // transient refusal does not permanently leave
+                    // .ogg files in an album and the recovery itself
+                    // does not hammer the source with 50 re-queues.
+                    if (losslessEnabled && !queueActive
+                            && waitingCount == 0 && !requeuedThisCycle) {
                         long now = System.currentTimeMillis();
                         SharedPreferences prefs = context.getSharedPreferences(
                                 PREFS, Context.MODE_PRIVATE);
-                        boolean requeued = false;
                         try (Cursor cursor = db.query(
                                 "songs", new String[]{"id", "download_path"},
                                 "download_state = ? AND (download_path LIKE ?"
@@ -745,8 +1357,7 @@ public final class MuzoDownloads {
                                 new String[]{String.valueOf(STATE_COMPLETED),
                                         "%.webm", "%.ogg", "%.mp3"},
                                 null, null, null)) {
-                            int batch = 0;
-                            while (cursor.moveToNext() && batch < 50) {
+                            while (cursor.moveToNext()) {
                                 String id = cursor.getString(0);
                                 if (isPaused(context, id)) continue;
                                 int attempts = prefs.getInt("lossy_retry_" + id, 0);
@@ -757,6 +1368,8 @@ public final class MuzoDownloads {
                                                 FLAC_RETRY_BACKOFF_MS.length - 1)];
                                 if (attempts > 0 && now - lastAt < backoff) {
                                     retryPending = true;
+                                    nextRetryDue = Math.min(nextRetryDue,
+                                            lastAt + backoff);
                                     continue;
                                 }
                                 ContentValues values = new ContentValues();
@@ -770,16 +1383,25 @@ public final class MuzoDownloads {
                                         .remove("exported3_" + id)
                                         .commit();
                                 clearCancelled(id);
-                                batch++;
-                                requeued = true;
+                                queueActive = true;
+                                requeuedThisCycle = true;
+                                kickService(context);
                                 Log.i(TAG, "Re-queued lossy download " + id
                                         + " for lossless retry (attempt "
                                         + (attempts + 1) + ")");
+                                break;
                             }
                         }
-                        if (requeued) {
-                            queueActive = true;
-                            kickService(context);
+                    }
+
+                    // Alarm backstop tracks the next waiting due time
+                    // so a process kill cannot strand the queue.
+                    if (losslessEnabled) {
+                        if (waitingCount > 0
+                                && nextWaitingDue != Long.MAX_VALUE) {
+                            scheduleWaitingAlarm(context, nextWaitingDue);
+                        } else if (waitingCount == 0) {
+                            scheduleWaitingAlarm(context, 0);
                         }
                     }
                 } catch (Throwable t) {
@@ -823,11 +1445,23 @@ public final class MuzoDownloads {
                     releaseWakeLock();
                     break;
                 }
-                Thread.sleep(POLL_MS);
+                // Poll fast while downloading; while only waiting for
+                // a retry due time, sleep until near it (capped, so
+                // state changes are still noticed promptly).
+                long sleepMs = POLL_MS;
+                if (!queueActive && retryPending) {
+                    long nextDue = Math.min(nextWaitingDue, nextRetryDue);
+                    if (nextDue != Long.MAX_VALUE) {
+                        sleepMs = Math.max(POLL_MS, Math.min(30_000L,
+                                nextDue - System.currentTimeMillis()));
+                    }
+                }
+                Thread.sleep(sleepMs);
             }
         } catch (InterruptedException ignored) {
         } finally {
             watcherRunning = false;
+            Log.i(TAG, "Watcher stopped");
         }
     }
 
@@ -966,6 +1600,7 @@ public final class MuzoDownloads {
     public static void pauseSong(Context context, String id) {
         try {
             clearWaitingFlac(context, id);
+            clearRetryCounters(context, id);
             setPausedFlag(context, id, true);
             addCancelled(id);
             SQLiteDatabase db = openDb(context);
@@ -984,6 +1619,8 @@ public final class MuzoDownloads {
     public static void resumeSong(Context context, String id) {
         try {
             clearWaitingFlac(context, id);
+            clearRetryCounters(context, id);
+            ensureWatcher(context);
             setPausedFlag(context, id, false);
             clearCancelled(id);
             SQLiteDatabase db = openDb(context);
@@ -1004,8 +1641,9 @@ public final class MuzoDownloads {
     }
 
     public static void cancelSong(Context context, String id) {
-            clearWaitingFlac(context, id);
         try {
+            clearWaitingFlac(context, id);
+            clearRetryCounters(context, id);
             setPausedFlag(context, id, false);
             addCancelled(id);
             SQLiteDatabase db = openDb(context);
@@ -1037,6 +1675,7 @@ public final class MuzoDownloads {
                     null, null, null)) {
                 while (cursor.moveToNext()) {
                     clearWaitingFlac(context, cursor.getString(0));
+                    clearRetryCounters(context, cursor.getString(0));
                 }
             }
             ContentValues values = new ContentValues();
@@ -1125,7 +1764,8 @@ public final class MuzoDownloads {
                 if (path == null) continue;
                 File file = new File(path);
                 if (!file.isFile() || file.length() == 0) continue;
-                if (losslessEnabled && !"flac".equals(sniffExtension(file))) {
+                if (losslessEnabled
+                        && !"flac".equals(cachedSniffExtension(id, file))) {
                     // Hard rule: no lossy file in Music/Muzo. The
                     // song stays for FLAC recovery; its old lossy
                     // export (if any) is replaced only when FLAC lands.
@@ -1279,6 +1919,17 @@ public final class MuzoDownloads {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    private static String cachedSniffExtension(String id, File file) {
+        String key = id + "|" + file.getAbsolutePath() + "|"
+                + file.length() + "|" + file.lastModified();
+        String cached = sniffCache.get(key);
+        if (cached != null) return cached;
+        String sniffed = sniffExtension(file);
+        if (sniffCache.size() > 2000) sniffCache.clear();
+        sniffCache.put(key, sniffed);
+        return sniffed;
     }
 
     /**

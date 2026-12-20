@@ -3,6 +3,7 @@ app/morphe/extension/muzo/MuzoGoogleAuth
 app/morphe/extension/muzo/MuzoGoogleAuthActivity
 app/morphe/extension/muzo/MuzoArtistDownload
 app/morphe/extension/muzo/MuzoContinuation
+app/morphe/extension/muzo/MuzoContinuation$Sink
 app/morphe/extension/muzo/MuzoDownloadCenterActivity
 app/morphe/extension/muzo/MuzoDownloadCenterActivity$Row
 app/morphe/extension/muzo/MuzoDownloadCenterActivity$RowAdapter
