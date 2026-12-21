@@ -1,3 +1,18 @@
+## [1.24.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.23.0...v1.24.0) (2026-12-21)
+
+### ✨ New Features
+
+* **gboard:** slim features, single-page Material You settings (part 1/10) ([5b003ab](https://github.com/ABHIJAT-DEV/Candy/commit/5b003ab913b498672ff45943618e161f89760b52))
+* **gboard:** slim features, single-page Material You settings (part 10/10) ([1045632](https://github.com/ABHIJAT-DEV/Candy/commit/1045632e86ee250c422e568c1abeeb2d96ba246c))
+* **gboard:** slim features, single-page Material You settings (part 2/10) ([9de92b6](https://github.com/ABHIJAT-DEV/Candy/commit/9de92b6bcbe0fd7c884e83f5a013630a33c59f04))
+* **gboard:** slim features, single-page Material You settings (part 3/10) ([438a070](https://github.com/ABHIJAT-DEV/Candy/commit/438a0700e270e348d10b5be2811b795b7022aab6))
+* **gboard:** slim features, single-page Material You settings (part 4/10) ([f8aeeea](https://github.com/ABHIJAT-DEV/Candy/commit/f8aeeea162850614f303a6dfd7e1646791824b82))
+* **gboard:** slim features, single-page Material You settings (part 5/10) ([2f37b35](https://github.com/ABHIJAT-DEV/Candy/commit/2f37b35ea01d52f089ac5228193b525b2ddb947b))
+* **gboard:** slim features, single-page Material You settings (part 6/10) ([355fd7a](https://github.com/ABHIJAT-DEV/Candy/commit/355fd7a88fd6366237ab78dc8cecf4d21e483e86))
+* **gboard:** slim features, single-page Material You settings (part 7/10) ([879fc86](https://github.com/ABHIJAT-DEV/Candy/commit/879fc866390d285ba68eb7f0efc14b32b680796c))
+* **gboard:** slim features, single-page Material You settings (part 8/10) ([26fb60b](https://github.com/ABHIJAT-DEV/Candy/commit/26fb60b880339b90fbc375a9f7f3a0ca9525fbaf))
+* **gboard:** slim features, single-page Material You settings (part 9/10) ([33a731f](https://github.com/ABHIJAT-DEV/Candy/commit/33a731f706333899c7b2dbe285f81bee1fad9812))
+
 ## [1.23.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.4...v1.23.0) (2026-12-21)
 
 ### ✨ New Features
