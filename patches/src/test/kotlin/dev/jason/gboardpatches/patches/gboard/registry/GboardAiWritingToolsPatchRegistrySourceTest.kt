@@ -107,11 +107,7 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
         assertTrue(
             generatedBindings.keySet().none { key -> key.startsWith("ai_writing_tools_") },
         )
-        val preference = generatedBindings.getAsJsonObject("writing_official_preference")
-        assertEquals("Lcgm;", preference.get("class_type").asString)
-        assertEquals("x", preference.get("method_name").asString)
-        assertEquals(listOf("I", "Z"), preference.getAsJsonArray("parameter_types").map { it.asString })
-        assertEquals("Z", preference.get("return_type").asString)
+        assertFalse(generatedBindings.has("writing_official_preference"))
 
         val contributionWiring = Files.readString(
             repositoryRoot.resolve(
