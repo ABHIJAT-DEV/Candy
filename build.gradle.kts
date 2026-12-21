@@ -198,6 +198,148 @@ configure(extensionProjects) {
                     }) {
                         include("**/R.class", "**/R\$*.class")
                     }
+                    // A library R class carries no values: its fields are
+                    // non-final with no initializer, so every R.string in
+                    // the payload was 0 at runtime. The Gboard settings
+                    // text catalog is keyed by resId, so all entries
+                    // collapsed onto key 0 and every label rendered the
+                    // last catalog string ("Apply"). Rewrite the R classes
+                    // in the payload jar with distinct assigned ids, the
+                    // way an application build would.
+                    doLast {
+                        val jarFile = archiveFile.get().asFile
+                        val entries = linkedMapOf<String, ByteArray>()
+                        java.util.zip.ZipFile(jarFile).use { zip ->
+                            val enumeration = zip.entries()
+                            while (enumeration.hasMoreElements()) {
+                                val entry = enumeration.nextElement()
+                                entries[entry.name] =
+                                    zip.getInputStream(entry).readBytes()
+                            }
+                        }
+                        val rEntryPattern = Regex(""".*/R(\$[^/]+)?\.class""")
+                        val rEntries = entries.keys.filter {
+                            rEntryPattern.matches(it)
+                        }
+                        if (rEntries.isNotEmpty()) {
+                            fun staticIntFields(bytes: ByteArray): List<String> {
+                                val input = java.io.DataInputStream(
+                                    java.io.ByteArrayInputStream(bytes)
+                                )
+                                check(input.readInt() == 0xCAFEBABE.toInt())
+                                input.readUnsignedShort()
+                                input.readUnsignedShort()
+                                val cpCount = input.readUnsignedShort()
+                                val utf = mutableMapOf<Int, String>()
+                                var index = 1
+                                while (index < cpCount) {
+                                    when (input.readUnsignedByte()) {
+                                        1 -> utf[index] = input.readUTF()
+                                        3, 4 -> input.skipBytes(4)
+                                        5, 6 -> {
+                                            input.skipBytes(8)
+                                            index++
+                                        }
+                                        7, 8, 16, 19, 20 -> input.skipBytes(2)
+                                        9, 10, 11, 12, 17, 18 -> input.skipBytes(4)
+                                        15 -> input.skipBytes(3)
+                                        else -> error("Unknown constant pool tag")
+                                    }
+                                    index++
+                                }
+                                input.skipBytes(6)
+                                input.skipBytes(input.readUnsignedShort() * 2)
+                                val fields = mutableListOf<String>()
+                                repeat(input.readUnsignedShort()) {
+                                    val access = input.readUnsignedShort()
+                                    val name = utf[input.readUnsignedShort()]
+                                    val descriptor = utf[input.readUnsignedShort()]
+                                    if (access and 0x0008 != 0 && descriptor == "I" && name != null) {
+                                        fields.add(name)
+                                    }
+                                    repeat(input.readUnsignedShort()) {
+                                        input.skipBytes(2)
+                                        input.skipBytes(input.readInt())
+                                    }
+                                }
+                                return fields
+                            }
+                            // package path -> type name -> field names
+                            val packages = sortedMapOf<String, MutableMap<String, List<String>>>()
+                            for (entry in rEntries) {
+                                val dir = entry.substringBeforeLast('/')
+                                val fileName = entry.substringAfterLast('/')
+                                val type = fileName.removeSuffix(".class")
+                                    .substringAfter("R\$", "")
+                                if (type.isNotEmpty()) {
+                                    packages.getOrPut(dir) { sortedMapOf() }[type] =
+                                        staticIntFields(entries.getValue(entry))
+                                } else {
+                                    packages.getOrPut(dir) { sortedMapOf() }
+                                }
+                            }
+                            val workDir = layout.buildDirectory
+                                .dir("payload-r").get().asFile
+                            val srcDir = workDir.resolve("src")
+                            val outDir = workDir.resolve("classes")
+                            workDir.deleteRecursively()
+                            srcDir.mkdirs()
+                            outDir.mkdirs()
+                            val sources = mutableListOf<java.io.File>()
+                            for ((dir, types) in packages) {
+                                val source = srcDir.resolve("$dir/R.java")
+                                source.parentFile.mkdirs()
+                                val text = StringBuilder()
+                                text.appendLine("package ${dir.replace('/', '.')};")
+                                text.appendLine("public final class R {")
+                                text.appendLine("    private R() { }")
+                                types.entries.forEachIndexed { typeIndex, (type, fields) ->
+                                    check(fields.size < 0x10000)
+                                    text.appendLine("    public static final class $type {")
+                                    text.appendLine("        private $type() { }")
+                                    fields.forEachIndexed { fieldIndex, field ->
+                                        val id = 0x7f010000 +
+                                            typeIndex * 0x10000 + fieldIndex + 1
+                                        text.appendLine(
+                                            "        public static final int $field = $id;"
+                                        )
+                                    }
+                                    text.appendLine("    }")
+                                }
+                                text.appendLine("}")
+                                source.writeText(text.toString())
+                                sources.add(source)
+                            }
+                            val compiler = javax.tools.ToolProvider
+                                .getSystemJavaCompiler()
+                                ?: error("No system Java compiler available")
+                            val result = compiler.run(
+                                null, null, null,
+                                "-d", outDir.absolutePath,
+                                *sources.map { it.absolutePath }.toTypedArray()
+                            )
+                            check(result == 0) { "Compiling payload R classes failed" }
+                            rEntries.forEach { entries.remove(it) }
+                            outDir.walkTopDown()
+                                .filter { it.isFile && it.extension == "class" }
+                                .forEach { file ->
+                                    val name = file.relativeTo(outDir)
+                                        .invariantSeparatorsPath
+                                    entries[name] = file.readBytes()
+                                }
+                            val rewritten = workDir.resolve("payload-classes.jar")
+                            java.util.zip.ZipOutputStream(
+                                java.io.FileOutputStream(rewritten)
+                            ).use { zip ->
+                                for ((name, bytes) in entries) {
+                                    zip.putNextEntry(java.util.zip.ZipEntry(name))
+                                    zip.write(bytes)
+                                    zip.closeEntry()
+                                }
+                            }
+                            rewritten.copyTo(jarFile, overwrite = true)
+                        }
+                    }
                 }
                 dependencies {
                     add("implementation", files(payloadClasses.flatMap { it.archiveFile }))
