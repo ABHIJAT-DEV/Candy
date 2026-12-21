@@ -1,10 +1,14 @@
 package dev.jason.gboardpatches.patches.gboard.registry
 
 import com.google.gson.JsonParser
-import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsEntrancePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixAcceptancePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixRoutePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiInitPatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiRefreshPatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803SmartEditInitPatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1883HandlerTagPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsPreferenceObserverPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardTargetAdmission
 import java.nio.charset.StandardCharsets
@@ -41,8 +45,8 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
         assertTrue(source.contains("gboardAiWritingToolsFeatureMarkerPatch"))
         assertTrue(source.contains("gboardAiWritingToolsFlagValuePatch"))
         assertTrue(contributionWiring.contains("gboardAiWritingToolsFlagValuePatch"))
-        assertTrue(contributionWiring.contains("gboardAiWritingToolsPreferenceObserverPatch"))
-        assertTrue(contributionWiring.contains("gboardAiWritingToolsEntrancePatch"))
+        assertTrue(contributionWiring.contains("gboardAiWritingTools1803AutoFixRoutePatch"))
+        assertTrue(contributionWiring.contains("gboardAiWritingTools1883HandlerTagPatch"))
         assertFalse(contributionWiring.contains("gboardAiWritingToolsSettingsVisibilityPatch"))
         assertFalse(contributionWiring.contains("gboardAiWritingToolsSignalPatch"))
         assertFalse(contributionWiring.contains("gboardAiWritingToolsVoiceCommandPatch"))
@@ -53,9 +57,9 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
     }
 
     @Test
-    fun formal1853AdmissionKeepsTypedFlagsAndExactPreferenceObservationOnly() {
+    fun formal1853AdmissionKeepsTypedFlagAndPixelBoardBytecode() {
         assertEquals(
-            setOf("ai_writing_tools.entrance", "ai_writing_tools.flag", "ai_writing_tools.preference_observer"),
+            setOf("ai_writing_tools.bytecode", "ai_writing_tools.flag"),
             GboardTargetAdmission.admittedContributionIdsByFeature
                 .getValue("ai_writing_tools"),
         )
@@ -64,8 +68,12 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
                 gboardPatchesSettingsPatch,
                 gboardAiWritingToolsFeatureMarkerPatch,
                 gboardAiWritingToolsFlagValuePatch,
-                gboardAiWritingToolsPreferenceObserverPatch,
-                gboardAiWritingToolsEntrancePatch,
+                gboardAiWritingTools1803AutoFixRoutePatch,
+                gboardAiWritingTools1803AutoFixAcceptancePatch,
+                gboardAiWritingTools1803GenAiInitPatch,
+                gboardAiWritingTools1803GenAiRefreshPatch,
+                gboardAiWritingTools1803SmartEditInitPatch,
+                gboardAiWritingTools1883HandlerTagPatch,
             ),
             gboardAiWritingToolsPatch.dependencies.toList(),
         )
@@ -111,6 +119,6 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
                     "GboardContributionWiring.kt",
             ),
         )
-        assertFalse(contributionWiring.contains("ai_writing_tools.bytecode"))
+        assertTrue(contributionWiring.contains("ai_writing_tools.bytecode"))
     }
 }

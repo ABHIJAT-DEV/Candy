@@ -102,7 +102,8 @@ public final class GboardSettingsGroupingTest {
         assertInOrder(aiVoiceGroupSource.substring(aiVoiceGroupSource.indexOf("Arrays.asList(")),
                 "new GboardAiWritingToolsSettingsFeature(context)",
                 "new GboardAdvancedVoiceSettingsFeature(context)",
-                "new GboardBluetoothMicrophoneSettingsFeature(context)");
+                "new GboardBluetoothMicrophoneSettingsFeature(context)",
+                "new GboardRamblerVoiceSettingsFeature(context)");
         assertInOrder(toolsGroupSource.substring(toolsGroupSource.indexOf("Arrays.asList(")),
                 "new GboardTopRowSwipeSettingsFeature(context)",
                 "new GboardManualIncognitoSettingsFeature(context)",

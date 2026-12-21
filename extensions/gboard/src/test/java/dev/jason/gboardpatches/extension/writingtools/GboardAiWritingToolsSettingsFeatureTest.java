@@ -17,7 +17,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 public final class GboardAiWritingToolsSettingsFeatureTest {
     @Test
-    public void buildScreenShowsExactlyMasterAllKeyboardsAndBackendRows() {
+    public void buildScreenShowsExactlyMasterAndAllKeyboardsRows() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
         GboardAiWritingToolsSettings.ensureDefaults(preferences);
         CapturingHost host = new CapturingHost(preferences);
@@ -33,31 +33,22 @@ public final class GboardAiWritingToolsSettingsFeatureTest {
                 findToggleRow(screen.getRows(), "Enable AI Writing Tools");
         GboardPatchesSettingsContract.ToggleRow allKeyboardsRow =
                 findToggleRow(screen.getRows(), "Support All Keyboards");
-        GboardPatchesSettingsContract.SelectorRow backendRow =
-                findSelectorRow(screen.getRows(), "Backend type");
 
         Assert.assertNotNull(enabledRow);
         Assert.assertNotNull(allKeyboardsRow);
-        Assert.assertNotNull(backendRow);
-        Assert.assertEquals(3, screen.getRows().size());
+        Assert.assertNull(findSelectorRow(screen.getRows(), "AI Processing Backend"));
+        Assert.assertEquals(2, screen.getRows().size());
         Assert.assertEquals(
-                "Force-show Corrections & suggestions > Writing tools > Show writing tools icon "
-                        + "in suggestion strip while typing. Force-stop and restart Gboard for "
-                        + "changes to take effect.",
+                "Show AI writing tools in the suggestion strip for instant proofreading, "
+                        + "text rewriting, and smart suggestions.",
                 enabledRow.getSummary());
         Assert.assertEquals(
-                "When enabled, force writing tools to work on every keyboard. Force-stop "
-                        + "and restart Gboard for the change to take effect.",
+                "Enable AI Writing Tools across all language layouts and input fields without "
+                        + "restrictions.",
                 allKeyboardsRow.getSummary());
-        Assert.assertEquals(
-                "If you select AI CORE or ASTREA, your account or device must be eligible to "
-                        + "enable it.",
-                backendRow.getSummary());
         Assert.assertTrue(enabledRow.isChecked());
         Assert.assertTrue(allKeyboardsRow.isChecked());
         Assert.assertTrue(allKeyboardsRow.isEnabled());
-        Assert.assertTrue(backendRow.isEnabled());
-        Assert.assertEquals("GBOARD_SERVER", backendRow.getCurrentValue());
     }
 
     @Test
@@ -83,7 +74,7 @@ public final class GboardAiWritingToolsSettingsFeatureTest {
     }
 
     @Test
-    public void masterOffDisablesAllKeyboardsAndBackendSelector() {
+    public void masterOffDisablesAllKeyboardsToggle() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
         GboardAiWritingToolsSettings.ensureDefaults(preferences);
         GboardAiWritingToolsSettings.writeEnabled(preferences, false);
@@ -94,34 +85,8 @@ public final class GboardAiWritingToolsSettingsFeatureTest {
 
         Assert.assertFalse(findToggleRow(
                 screen.getRows(), "Support All Keyboards").isEnabled());
-        Assert.assertFalse(findSelectorRow(
-                screen.getRows(), "Backend type").isEnabled());
-    }
-
-    @Test
-    public void backendSelectorOffersExactValuesPersistsChoiceAndRefreshes() {
-        InMemorySharedPreferences preferences = new InMemorySharedPreferences();
-        GboardAiWritingToolsSettings.ensureDefaults(preferences);
-        CapturingHost host = new CapturingHost(preferences);
-        GboardPatchesSettingsContract.SelectorRow backendRow = findSelectorRow(
-                new GboardAiWritingToolsSettingsFeature(null).buildScreen(host).getRows(),
-                "Backend type");
-
-        backendRow.getAction().run();
-
-        Assert.assertArrayEquals(
-                new String[]{
-                        "GBOARD_SERVER",
-                        "PRIVATE_INFERENCE_AICORE",
-                        "PRIVATE_INFERENCE_ASTREA"
-                },
-                host.choiceValues);
-        Assert.assertEquals("GBOARD_SERVER", host.choiceCurrentValue);
-        host.choiceConsumer.accept("PRIVATE_INFERENCE_ASTREA");
-        Assert.assertEquals(
-                "PRIVATE_INFERENCE_ASTREA",
-                GboardAiWritingToolsSettings.readBackendType(preferences));
-        Assert.assertEquals(1, host.refreshCount);
+        Assert.assertNull(findSelectorRow(
+                screen.getRows(), "AI Processing Backend"));
     }
 
     private static GboardPatchesSettingsContract.ToggleRow findToggleRow(
@@ -171,7 +136,7 @@ public final class GboardAiWritingToolsSettingsFeatureTest {
 
                 @Override
                 public String getPackageName() {
-                    return "dev.jason.gboardpatches.test";
+                    return "dev.jason.com.google.android.inputmethod.latin.test";
                 }
             };
         }
