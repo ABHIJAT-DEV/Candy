@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T14:46:40",
-  "description": "## [1.26.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.0...v1.26.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **gboard:** restore GboardWu package/name defaults and package_name option ([4a1699d](https://github.com/ABHIJAT-DEV/Candy/commit/4a1699dca3532d4ef7632d49258deac7bf93169a))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.1/patches-1.26.1.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.1/patches-1.26.1.mpp.asc",
-  "version": "1.26.1"
+  "created_at": "2026-12-21T15:44:20",
+  "description": "## [1.26.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.1...v1.26.2) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **gboard:** fix 18.8.4-beta selection caps, language dedupe, custom theme and Rambler warnings ([379514b](https://github.com/ABHIJAT-DEV/Candy/commit/379514bbaf6d8383b2edf46035fcd23b4245c4cf))\n* **gboard:** launcher setup screen, clipboard/floating settings entries, GboardWu card style, spacebar language selector ([5b458b6](https://github.com/ABHIJAT-DEV/Candy/commit/5b458b6f07f2385915b4dd5c46698b79a4bf0481))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.2/patches-1.26.2.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.2/patches-1.26.2.mpp.asc",
+  "version": "1.26.2"
 }

@@ -1,3 +1,10 @@
+## [1.26.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.1...v1.26.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** fix 18.8.4-beta selection caps, language dedupe, custom theme and Rambler warnings ([379514b](https://github.com/ABHIJAT-DEV/Candy/commit/379514bbaf6d8383b2edf46035fcd23b4245c4cf))
+* **gboard:** launcher setup screen, clipboard/floating settings entries, GboardWu card style, spacebar language selector ([5b458b6](https://github.com/ABHIJAT-DEV/Candy/commit/5b458b6f07f2385915b4dd5c46698b79a4bf0481))
+
 ## [1.26.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.0...v1.26.1) (2026-12-21)
 
 ### 🐛 Bug Fixes
