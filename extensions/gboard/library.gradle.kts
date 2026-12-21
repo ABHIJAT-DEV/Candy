@@ -27,9 +27,10 @@ val extensionNamespace = "dev.jason.gboardpatches.extension"
 
 // ---------------------------------------------------------------------------------------------
 // Settings text. src/main/settings-text/values/gboard_settings_strings.xml is the English
-// authority; sibling values-*/gboard_settings_strings.xml files hold per-locale translations
-// (standard Android resource XML, partial translations allowed with automatic English fallback).
-// Both Android string resources and the in-code catalog are generated from them.
+// authority and the only locale shipped; sibling values-*/ files, if ever added, would hold
+// per-locale translations (standard Android resource XML, partial translations allowed with
+// automatic English fallback). Both Android string resources and the in-code catalog are
+// generated from them.
 // ---------------------------------------------------------------------------------------------
 
 private data class SettingsStringEntry(
@@ -696,7 +697,7 @@ val generateSettingsText = tasks.register("generateSettingsText") {
     }
 }
 
-// Settings assertions use English unless a test explicitly selects another locale.
+// Settings assertions use English; English is the only shipped settings locale.
 // -PupdateSettingsSearchIndex=true lets the snapshot test rewrite the packaged search index.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     maxHeapSize = "2g"
