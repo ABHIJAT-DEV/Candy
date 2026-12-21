@@ -2,16 +2,14 @@ package dev.jason.gboardpatches.patches.gboard.registry
 
 import com.google.gson.JsonParser
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardTargetAdmission
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
+import java.io.File
 
 internal object GboardCapabilityWiringVerifier {
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size == 1) { "Expected product catalog path" }
         val catalog = JsonParser.parseString(
-            Files.readString(Path.of(args[0]), StandardCharsets.UTF_8),
+            File(args[0]).readText(Charsets.UTF_8),
         ).asJsonObject
         val features = catalog.getAsJsonArray("features").associateBy { feature ->
             feature.asJsonObject.get("feature_id").asString
