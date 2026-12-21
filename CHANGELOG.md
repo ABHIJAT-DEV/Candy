@@ -1,3 +1,11 @@
+## [1.26.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.25.0...v1.26.0) (2026-12-21)
+
+### ✨ New Features
+
+* **gboard:** stage 1 18.8.4-beta admission, flag family and local signer ([b02b9e2](https://github.com/ABHIJAT-DEV/Candy/commit/b02b9e26ff4ad4d93728d2d3aff350348d354a4b))
+* **gboard:** stage 2 18.8.4-beta AI Writing Tools and Rambler/Advanced Voice ([ab01a05](https://github.com/ABHIJAT-DEV/Candy/commit/ab01a056556453ce7bad1d4b95a8aec708dc978a))
+* **gboard:** stage 3 18.8.4-beta clipboard, floating/access point, settings carrier and rambler leftovers ([eccbf2d](https://github.com/ABHIJAT-DEV/Candy/commit/eccbf2d8684518570ba9aec33b566c69833ce0f0))
+
 ## [1.25.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.24.0...v1.25.0) (2026-12-21)
 
 ### 🐛 Bug Fixes
