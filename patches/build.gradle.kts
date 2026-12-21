@@ -55,7 +55,7 @@ abstract class GenerateTargetBindingsTask @Inject constructor(
     fun generate() {
         execOperations.javaexec {
             classpath(compilerClasspath)
-            mainClass.set("dev.jason.gboardpatches.tools.bindings.TargetBindingGenerator")
+            mainClass.set("com.akshaykadam.pixelboard.tools.bindings.TargetBindingGenerator")
             args(
                 profileFile.get().asFile.absolutePath,
                 productCatalogFile.get().asFile.absolutePath,
@@ -99,7 +99,7 @@ sourceSets {
 
 dependencies {
     implementation(libs.morphe.patches.library)
-    // Gboard patches (jasonwu1994/Gboard-patches, GPL-3.0).
+    // Gboard patches (Akshayykadam/PixelBoard, GPL-3.0).
     implementation(libs.gson)
     testImplementation(libs.gson)
     testImplementation("junit:junit:4.13.2")
@@ -267,12 +267,13 @@ tasks {
 }
 
 // ---------------------------------------------------------------------------
-// Gboard patches, copied from jasonwu1994/Gboard-patches (GPL-3.0) at
-// b699763. Build logic below is the source patches/build.gradle.kts adapted:
+// Gboard patches, copied from Akshayykadam/PixelBoard (GPL-3.0) at
+// 34ced6b. Build logic below is the source patches/build.gradle.kts adapted:
 // Candy keeps its own about{}, group and generatePatchesList; the source
 // syncExtension test wiring points at Candy payload projects.
 // ---------------------------------------------------------------------------
 
+val generatedPatchInfoDir = layout.buildDirectory.dir("generated/sources/patchBuildInfo/kotlin/main")
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")
 val bindingCompilerSourceSet = sourceSets.create("bindingCompiler") {
     java.srcDir("src/bindingCompiler/kotlin")
@@ -321,6 +322,28 @@ kotlin {
 
 sourceSets.named("main") {
     java.srcDir(generatedVersionBindingsDir)
+    java.srcDir(generatedPatchInfoDir)
+}
+
+
+val generatePatchBuildInfo = tasks.register("generatePatchBuildInfo") {
+    val outputDir = generatedPatchInfoDir
+    val patchVersion = project.version.toString()
+    inputs.property("patchVersion", patchVersion)
+    outputs.dir(outputDir)
+    doLast {
+        val packageDir = outputDir.get().file("com/akshaykadam/pixelboard/patches/shared").asFile
+        packageDir.mkdirs()
+        packageDir.resolve("PatchBuildInfo.kt").writeText(
+            """
+            package com.akshaykadam.pixelboard.patches.shared
+
+            internal object PatchBuildInfo {
+                const val VERSION = "$patchVersion"
+            }
+            """.trimIndent()
+        )
+    }
 }
 
 val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
@@ -328,12 +351,12 @@ val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
 ) {
     val outputFile = generatedVersionBindingsDir.map { directory ->
         directory.file(
-            "dev/jason/gboardpatches/patches/gboard/shared/generated/GboardVersionBindings.kt"
+            "com/akshaykadam/pixelboard/patches/gboard/shared/generated/GboardVersionBindings.kt"
         )
     }
     val admissionOutputFile = generatedVersionBindingsDir.map { directory ->
         directory.file(
-            "dev/jason/gboardpatches/patches/gboard/shared/generated/GboardTargetAdmission.kt"
+            "com/akshaykadam/pixelboard/patches/gboard/shared/generated/GboardTargetAdmission.kt"
         )
     }
 
@@ -355,7 +378,7 @@ tasks {
         dependsOn("compileKotlin")
         classpath = sourceSets.main.get().runtimeClasspath
         mainClass.set(
-            "dev.jason.gboardpatches.patches.gboard.registry.GboardCapabilityWiringVerifier"
+            "com.akshaykadam.pixelboard.patches.gboard.registry.GboardCapabilityWiringVerifier"
         )
         args(gboardProductCatalog.asFile.absolutePath)
     }
@@ -382,12 +405,13 @@ tasks {
     }
 
     named("compileKotlin") {
-        dependsOn(generateGboardVersionBindings)
+        dependsOn(generateGboardVersionBindings, generatePatchBuildInfo)
     }
 
     matching { it.name == "sourcesJar" }.configureEach {
         dependsOn(
             generateGboardVersionBindings,
+            generatePatchBuildInfo,
         )
     }
 }
