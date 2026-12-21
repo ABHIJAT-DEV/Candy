@@ -356,7 +356,8 @@ public final class GboardAiWritingToolsRuntime {
     static final String FLAG_STOP_DEFERRING_ACCESS_POINTS_TASKS =
             "stop_deferring_access_points_tasks";
 
-    // Free Cursor & Lock Mode (trackpad cursor control)
+    // Free Cursor & Lock Mode forced OFF: long-press spacebar must open
+    // the stock language selector. Swipe cursor (enable_scrub_move) is separate.
     static final String FLAG_FREE_CURSOR =
             "free_cursor";
     static final String FLAG_FREE_CURSOR_LOCK_MODE =
@@ -534,9 +535,7 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_EMOGEN_IN_ACCESS_POINTS.equals(flagName)
                 || FLAG_STOP_DEFERRING_ACCESS_POINTS_TASKS.equals(flagName)
                 || FLAG_ENABLE_AUTO_CORRECTION_STATS.equals(flagName)
-                || FLAG_ENABLE_CORRECTION_COMMIT_ANIMATION.equals(flagName)
-                || FLAG_FREE_CURSOR.equals(flagName)
-                || FLAG_FREE_CURSOR_LOCK_MODE.equals(flagName);
+                || FLAG_ENABLE_CORRECTION_COMMIT_ANIMATION.equals(flagName);
     }
 
     static boolean isWritingToolsV2Flag(String flagName) {
@@ -653,8 +652,15 @@ public final class GboardAiWritingToolsRuntime {
                     || FLAG_SUPER_INSERT_CONTACTS.equals(flagName)
                     || FLAG_SUPER_INSERT_BROWSING_HISTORY_RESULTS.equals(flagName)
                     || FLAG_SUPER_INSERT_NESTA_RESULTS.equals(flagName)
-                    || FLAG_AUTO_CORRECT_WITH_REPLACE_TEXT.equals(flagName))
+                    || FLAG_AUTO_CORRECT_WITH_REPLACE_TEXT.equals(flagName)
+                    || FLAG_FREE_CURSOR.equals(flagName)
+                    || FLAG_FREE_CURSOR_LOCK_MODE.equals(flagName))
                     && originalResult instanceof Boolean) {
+                if (FLAG_FREE_CURSOR.equals(flagName)
+                        && !Boolean.FALSE.equals(originalResult)) {
+                    logLimited(FLAG_LOG_COUNT,
+                            "flag=" + flagName + ", enforced=false (language selector)");
+                }
                 return Boolean.FALSE;
             }
             if (isStockPhenotypeEnforcedFlag(flagName)

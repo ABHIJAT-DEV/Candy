@@ -108,7 +108,7 @@ public final class GboardClipboardHistorySettings {
     public static void syncToGboardPreferences(Context context, String duration) {
         if (context == null) return;
         try {
-            SharedPreferences gboardPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+            SharedPreferences gboardPrefs = gboardPreferences(context);
             if (gboardPrefs != null) {
                 gboardPrefs.edit().putString(GBOARD_NATIVE_PREF_KEY, sanitize(duration)).apply();
             }

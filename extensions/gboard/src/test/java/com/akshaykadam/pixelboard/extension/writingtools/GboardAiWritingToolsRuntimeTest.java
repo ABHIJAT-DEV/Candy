@@ -545,22 +545,22 @@ public final class GboardAiWritingToolsRuntimeTest {
     }
 
     @Test
-    public void freeCursorAndLockModeFlagsAreEnforced() {
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+    public void freeCursorAndLockModeFlagsAreDisabled() {
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_FREE_CURSOR));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_FREE_CURSOR_LOCK_MODE));
 
         Assert.assertEquals(
-                Boolean.TRUE,
+                Boolean.FALSE,
                 GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                         new TestFlagReceiver(GboardAiWritingToolsRuntime.FLAG_FREE_CURSOR),
-                        Boolean.FALSE));
+                        Boolean.TRUE));
         Assert.assertEquals(
-                Boolean.TRUE,
+                Boolean.FALSE,
                 GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                         new TestFlagReceiver(GboardAiWritingToolsRuntime.FLAG_FREE_CURSOR_LOCK_MODE),
-                        Boolean.FALSE));
+                        Boolean.TRUE));
     }
 
     private static GboardAiWritingToolsSettings.Snapshot serverSettings(

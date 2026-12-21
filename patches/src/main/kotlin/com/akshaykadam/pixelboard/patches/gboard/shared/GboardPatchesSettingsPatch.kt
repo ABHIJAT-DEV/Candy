@@ -231,6 +231,34 @@ internal fun applyGboardPatchesSettings(
         activity.setAndroidAttribute("theme", settingsTheme)
     }
 
+    // Home-screen launcher: alias toggles independently of the settings
+    // activity, so "Show in app list" never breaks the in-app entry.
+    // Label omitted on purpose: inherits application label (GboardWu default).
+    val launcherAlias = application.childElements("activity-alias").firstOrNull {
+        it.androidAttribute("name") == GBOARD_WU_LAUNCHER_ALIAS_CLASS
+    } ?: manifestDocument.createElement("activity-alias").also { application.appendChild(it) }
+    launcherAlias.setAndroidAttribute("name", GBOARD_WU_LAUNCHER_ALIAS_CLASS)
+    launcherAlias.setAndroidAttribute("targetActivity", GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS)
+    launcherAlias.setAndroidAttribute("exported", "true")
+    launcherAlias.setAndroidAttribute("enabled", "false")
+    val hasLauncherFilter = launcherAlias.childElements("intent-filter").any { filter ->
+        filter.childElements("action").any {
+            it.androidAttribute("name") == "android.intent.action.MAIN"
+        } && filter.childElements("category").any {
+            it.androidAttribute("name") == "android.intent.category.LAUNCHER"
+        }
+    }
+    if (!hasLauncherFilter) {
+        val filter = manifestDocument.createElement("intent-filter")
+        val action = manifestDocument.createElement("action")
+        action.setAndroidAttribute("name", "android.intent.action.MAIN")
+        val category = manifestDocument.createElement("category")
+        category.setAndroidAttribute("name", "android.intent.category.LAUNCHER")
+        filter.appendChild(action)
+        filter.appendChild(category)
+        launcherAlias.appendChild(filter)
+    }
+
     val customThemesActivity = application.childElements("activity").firstOrNull {
         it.getAttributeNS(ANDROID_NS, "name") == GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS ||
             it.getAttribute("android:name") == GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS
@@ -452,6 +480,15 @@ internal fun applyPixelboardBranding(
     // Android can show an App info icon when a manifest-enabled launcher activity is disabled.
     // PixelBoard enables the activity at runtime according to the saved preference.
     launcherActivity?.setAndroidAttribute("enabled", "false")
+    // Strip stock LAUNCHER filter so Gboard re-enabling its component can
+    // never create a second home-screen icon next to the GboardWu alias.
+    launcherActivity?.childElements("intent-filter")?.toList()?.forEach { filter ->
+        if (filter.childElements("category").any {
+                it.androidAttribute("name") == "android.intent.category.LAUNCHER"
+            }) {
+            launcherActivity.removeChild(filter)
+        }
+    }
 
     val settingsActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == GBOARD_SETTINGS_ACTIVITY_CLASS
@@ -749,6 +786,8 @@ internal const val GBOARD_SPELL_CHECKER_XML_PATH = "res/xml/spell_checker.xml"
 
 internal const val GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS =
     "com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsActivity"
+internal const val GBOARD_WU_LAUNCHER_ALIAS_CLASS =
+    "com.akshaykadam.pixelboard.extension.settings.GboardWuLauncherActivity"
 internal const val GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS =
     "com.akshaykadam.pixelboard.extension.themes.GboardCustomThemesActivity"
 internal const val GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS =

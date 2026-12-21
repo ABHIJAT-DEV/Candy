@@ -31,7 +31,7 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
                 PackageManager pm = context.getPackageManager();
                 ComponentName launcher = new ComponentName(
                     context,
-                    "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
+                    "com.akshaykadam.pixelboard.extension.settings.GboardWuLauncherActivity"
                 );
                 int state = pm.getComponentEnabledSetting(launcher);
                 Context storageContext = context.isDeviceProtectedStorage()

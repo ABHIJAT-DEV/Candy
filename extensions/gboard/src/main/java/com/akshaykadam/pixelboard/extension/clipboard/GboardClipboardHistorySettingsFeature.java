@@ -101,7 +101,7 @@ public final class GboardClipboardHistorySettingsFeature
                     GboardClipboardHistorySettings.preferences(host.getContext());
             GboardClipboardHistorySettings.ensureDefaults(preferences);
 
-            String currentDuration = GboardClipboardHistorySettings.readDuration(preferences);
+            String currentDuration = GboardClipboardHistorySettings.readGboardDuration(host.getContext());
             String currentLabel = labelFor(currentDuration);
 
             List<GboardPatchesSettingsContract.Row> behaviorRows =

@@ -56,6 +56,8 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -81,6 +83,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.VideoView;
 import com.akshaykadam.pixelboard.extension.advancedvoice.GboardAdvancedVoiceSettings;
+import com.akshaykadam.pixelboard.extension.clipboard.GboardClipboardHistorySettingsFeature;
+import com.akshaykadam.pixelboard.extension.websearch.GboardFloatingWebSearchSettingsFeature;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSettings;
 import com.akshaykadam.pixelboard.extension.writingtools.GboardAiWritingToolsSettings;
 import java.io.File;
@@ -162,6 +166,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     public static final String ACTION_SHARE =
             "com.akshaykadam.pixelboard.action.SHARE";
     private boolean standaloneFeatureMode;
+    private boolean launcherSetupMode;
     private Palette palette;
     private FrameLayout toolbarView;
     private TextView toolbarTitleView;
@@ -259,6 +264,8 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
         }
         super.onCreate(savedInstanceState);
+        launcherSetupMode = getIntent() != null
+                && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER);
         try {
             scheduleRestartCrashRecoveryGuardRestore();
             palette = Palette.forContext(this, getResources().getConfiguration());
@@ -278,6 +285,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        launcherSetupMode = intent != null
+                && intent.hasCategory(Intent.CATEGORY_LAUNCHER);
         setRestartButtonPending(false);
         initialFeatureFromIntentHandled = false;
         scheduleDeferredRender();
@@ -287,6 +296,9 @@ public final class GboardPatchesSettingsActivity extends Activity
     protected void onResume() {
         super.onResume();
         featureLifecycleEnabled = true;
+        if (launcherSetupMode) {
+            renderCurrentScreenSafely();
+        }
         applyOrchestration(settingsOrchestrator.accept(
                 GboardPatchesSettingsOrchestrator.Event.resume()));
     }
@@ -2697,7 +2709,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
             featureSnapshot = settingsOrchestrator.snapshot().getCurrent();
             screen = featureSnapshot == null
-                    ? buildRootScreen()
+                    ? (launcherSetupMode ? buildSetupScreen() : buildRootScreen())
                     : featureSnapshot.buildScreen(this);
         } catch (IllegalStateException exception) {
             runOnUiThread(() -> {
@@ -3082,7 +3094,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         titleView.setText(text(R.string.gboard_patches_fatal_fallback_title));
         titleView.setTextColor(palette.textPrimary);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         titleView.setGravity(Gravity.CENTER_HORIZONTAL);
 
         TextView summaryView = new TextView(this);
@@ -3114,6 +3126,83 @@ public final class GboardPatchesSettingsActivity extends Activity
                 // Activity teardown must continue even if diagnostics fail.
             }
         }
+    }
+
+    private GboardPatchesSettingsContract.Screen buildSetupScreen() {
+        boolean enabled = false;
+        boolean selected = false;
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                for (InputMethodInfo info : imm.getEnabledInputMethodList()) {
+                    if (getPackageName().equals(info.getPackageName())) {
+                        enabled = true;
+                        break;
+                    }
+                }
+            }
+            String current = Settings.Secure.getString(
+                    getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+            selected = current != null && current.startsWith(getPackageName() + "/");
+        } catch (Throwable ignored) {
+        }
+        List<GboardPatchesSettingsContract.Row> rows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        rows.add(new GboardPatchesSettingsContract.CommandRow(
+                "Enable keyboard",
+                enabled ? "Enabled" : "Not enabled yet. Turn on GboardWu in system settings.",
+                true,
+                () -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+                    } catch (ActivityNotFoundException ignored) {
+                    }
+                }));
+        rows.add(new GboardPatchesSettingsContract.CommandRow(
+                "Select keyboard",
+                selected ? "GboardWu is your current keyboard" : "Choose GboardWu as the current keyboard.",
+                true,
+                () -> {
+                    try {
+                        InputMethodManager imm =
+                                (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.showInputMethodPicker();
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }));
+        rows.add(new GboardPatchesSettingsContract.CommandRow(
+                "Patch settings",
+                "AI Writing Tools, Rambler, Clipboard, Floating Web Search and more.",
+                true,
+                () -> {
+                    launcherSetupMode = false;
+                    renderCurrentScreenSafely();
+                }));
+        rows.add(new GboardPatchesSettingsContract.CommandRow(
+                "Gboard settings",
+                "Languages, theme, preferences and other stock settings.",
+                true,
+                () -> {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_MAIN);
+                        intent.setComponent(new ComponentName(
+                                getPackageName(), GBOARD_SETTINGS_ACTIVITY_CLASS));
+                        startActivity(intent);
+                    } catch (Throwable ignored) {
+                    }
+                }));
+        return new GboardPatchesSettingsContract.Screen(
+                "GboardWu",
+                null,
+                "GboardWu",
+                "Enable and select the keyboard, then open patch settings.",
+                Collections.emptyList(),
+                Collections.singletonList(new GboardPatchesSettingsContract.Section(
+                        "Setup", rows)),
+                GboardPatchesSettingsContract.RefreshPolicy.none(),
+                GboardPatchesSettingsContract.PanelStyle.FLAT);
     }
 
     private GboardPatchesSettingsContract.Screen buildRootScreen() {
@@ -3273,6 +3362,33 @@ public final class GboardPatchesSettingsActivity extends Activity
         sections.add(new GboardPatchesSettingsContract.Section(
                 GboardSettingsText.get(context, R.string.gboard_patches_section_ui_keyboard),
                 uiRows));
+
+        // Clipboard retention + Floating Web Search live in registry features;
+        // surface them on the root so they are reachable (were orphaned).
+        List<GboardPatchesSettingsContract.Row> featureRows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        if (features != null) {
+            for (GboardPatchesSettingsContract.Feature feature : features) {
+                if (feature instanceof GboardClipboardHistorySettingsFeature) {
+                    featureRows.add(new GboardPatchesSettingsContract.NavigationRow(
+                            feature.getEntryTitle(),
+                            "Keep clips for 24 or 48 hours.",
+                            true,
+                            () -> feature.openRootEntry(this)));
+                } else if (feature instanceof GboardFloatingWebSearchSettingsFeature) {
+                    featureRows.add(new GboardPatchesSettingsContract.NavigationRow(
+                            feature.getEntryTitle(),
+                            "Search the web in a floating window.",
+                            true,
+                            () -> feature.openRootEntry(this)));
+                }
+            }
+        }
+        if (!featureRows.isEmpty()) {
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    GboardSettingsText.get(context, R.string.gboard_patches_section_features),
+                    featureRows));
+        }
 
         return new GboardPatchesSettingsContract.Screen(
                 GboardSettingsText.get(context, R.string.gboard_patches_activity_title),
@@ -3498,6 +3614,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private View createToggleRow(GboardPatchesSettingsContract.ToggleRow rowModel) {
         AccessibleRow row = buildBaseRow();
+        row.addView(buildLeadingIconChip(rowModel.getTitle()));
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
@@ -3574,6 +3691,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private View createNavigationRow(GboardPatchesSettingsContract.NavigationRow rowModel) {
         LinearLayout row = buildBaseRow();
+        row.addView(buildLeadingIconChip(rowModel.getTitle()));
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
@@ -3603,6 +3721,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private View createSelectorRow(GboardPatchesSettingsContract.SelectorRow rowModel) {
         LinearLayout row = buildBaseRow();
+        row.addView(buildLeadingIconChip(rowModel.getTitle()));
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
@@ -3754,6 +3873,9 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
         }
 
+        if (icon == null) {
+            row.addView(buildLeadingIconChip(rowModel.getTitle()));
+        }
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
@@ -4271,6 +4393,52 @@ public final class GboardPatchesSettingsActivity extends Activity
         return container;
     }
 
+    private Drawable buildSegmentBackground(int index, int count) {
+        float outer = dp(24);
+        float inner = dp(6);
+        float top = (count == 1 || index == 0) ? outer : inner;
+        float bottom = (count == 1 || index == count - 1) ? outer : inner;
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(palette.surfaceAlt);
+        fill.setCornerRadii(new float[] {top, top, top, top, bottom, bottom, bottom, bottom});
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadii(new float[] {top, top, top, top, bottom, bottom, bottom, bottom});
+        return new RippleDrawable(
+                ColorStateList.valueOf(blendAlpha(palette.accent, 0.09f)), fill, mask);
+    }
+
+    private View buildLeadingIconChip(CharSequence title) {
+        String glyph = "?";
+        if (title != null && title.length() > 0) {
+            glyph = title.toString().trim().substring(0, 1).toUpperCase(Locale.ROOT);
+        }
+        int[] containers = new int[] {
+                palette.infoContainer, palette.advancedContainer,
+                palette.warningContainer, palette.backButtonBackground};
+        int tone = containers[Math.abs(title == null ? 0 : title.toString().hashCode())
+                % containers.length];
+        TextView chip = new TextView(this);
+        chip.setText(glyph);
+        chip.setTextColor(palette.accent);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        chip.setGravity(Gravity.CENTER);
+        GradientDrawable oval = new GradientDrawable();
+        oval.setShape(GradientDrawable.OVAL);
+        oval.setColor(tone);
+        chip.setBackground(oval);
+        chip.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(40), dp(40));
+        params.rightMargin = dp(16);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+            params.setMarginEnd(dp(16));
+        }
+        params.gravity = Gravity.CENTER_VERTICAL;
+        chip.setLayoutParams(params);
+        return chip;
+    }
+
     private View createSectionView(GboardPatchesSettingsContract.Section section) {
         if (section.getStyle() == GboardPatchesSettingsContract.SectionStyle.CHANGELOG) {
             return createChangelogSectionView(section);
@@ -4285,15 +4453,13 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
         List<GboardPatchesSettingsContract.Row> items = section.getItems();
         if (items != null && !items.isEmpty()) {
+            // GboardWu card style: segmented rows, outer radius 24dp,
+            // inner radius 6dp, 2dp gap between segments.
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.START);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
                 card.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            }
-            card.setBackground(buildCardDrawable(palette.surfaceAlt, 0, dp(24)));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                card.setClipToOutline(true);
             }
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -4308,20 +4474,19 @@ public final class GboardPatchesSettingsActivity extends Activity
             cardParams.bottomMargin = dp(12);
             card.setLayoutParams(cardParams);
 
-            boolean first = true;
-            for (GboardPatchesSettingsContract.Row item : items) {
-                if (!first) {
-                    View divider = new View(this);
-                    divider.setBackgroundColor(palette.windowBackground);
-                    LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            dp(1.5f));
-                    card.addView(divider, dividerParams);
-                }
+            for (int index = 0; index < items.size(); index++) {
+                GboardPatchesSettingsContract.Row item = items.get(index);
                 View rowView = createRowView(item);
                 trackAccessibilityFocus(rowView, item.getTitle());
-                card.addView(rowView);
-                first = false;
+                rowView.setBackground(buildSegmentBackground(index, items.size()));
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    rowView.setClipToOutline(true);
+                }
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                rowParams.topMargin = index == 0 ? 0 : dp(2);
+                card.addView(rowView, rowParams);
             }
             container.addView(card);
         }
@@ -4403,6 +4568,12 @@ public final class GboardPatchesSettingsActivity extends Activity
             } else {
                 fillPaint.setColor(isEnabled ? palette.switchTrackUnchecked : blendAlpha(palette.switchTrackUnchecked, 0.38f));
                 canvas.drawRoundRect(bounds.left, bounds.top, bounds.right, bounds.bottom, radius, radius, fillPaint);
+                strokePaint.setColor(isEnabled ? palette.switchThumbUnchecked
+                        : blendAlpha(palette.switchThumbUnchecked, 0.38f));
+                float inset = dp(1);
+                canvas.drawRoundRect(bounds.left + inset, bounds.top + inset,
+                        bounds.right - inset, bounds.bottom - inset,
+                        radius, radius, strokePaint);
             }
         }
 
@@ -4563,7 +4734,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         AccessibleRow row = new AccessibleRow(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(64));
+        row.setMinimumHeight(dp(72));
         row.setPadding(dp(16), dp(16), dp(16), dp(16));
         row.setBackground(buildRippleDrawable(0));
         row.setLayoutParams(new LinearLayout.LayoutParams(
@@ -4629,7 +4800,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         TextView titleView = new TextView(this);
         titleView.setTextColor(palette.textPrimary);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        titleView.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         titleView.setLineSpacing(0f, 1.15f);
         titleView.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
@@ -4645,8 +4816,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private TextView buildRowSummary(String text, boolean monospace) {
         TextView summaryView = new TextView(this);
         summaryView.setTextColor(palette.textSecondary);
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        summaryView.setLineSpacing(dp(2), 1.15f);
+        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        summaryView.setLineSpacing(0f, 1.1f);
         summaryView.setGravity(Gravity.START);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             summaryView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -4676,9 +4847,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         titleView.setGravity(Gravity.START);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             titleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            titleView.setPaddingRelative(dp(20), dp(16), dp(20), dp(6));
+            titleView.setPaddingRelative(dp(16), dp(18), dp(16), dp(8));
         } else {
-            titleView.setPadding(dp(20), dp(16), dp(20), dp(6));
+            titleView.setPadding(dp(16), dp(18), dp(16), dp(8));
         }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
