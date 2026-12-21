@@ -52,7 +52,7 @@ public final class GboardSettingsLocaleFailureBoundaryTest {
     @Test
     public void everySupportedLanguageResolvesText() {
         String[] tags = GboardSettingsLocaleManager.supportedLanguageTags();
-        Assert.assertEquals(13, tags.length);
+        Assert.assertEquals(1, tags.length);
         for (String tag : tags) {
             String text = GboardSettingsText.resolveStableTextForTesting(
                     R.string.gboard_patches_search_title, tag);

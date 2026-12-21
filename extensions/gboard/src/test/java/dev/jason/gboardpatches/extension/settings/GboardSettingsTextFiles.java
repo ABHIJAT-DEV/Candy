@@ -5,10 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Reads the per-locale settings text files that the build generates resources from. */
+/** Reads the English settings text file that the build generates resources from. */
 public final class GboardSettingsTextFiles {
     public static final String ENGLISH = "values";
-    public static final String TRADITIONAL_CHINESE = "values-b+zh+Hant";
 
     private GboardSettingsTextFiles() {
     }
@@ -21,13 +20,5 @@ public final class GboardSettingsTextFiles {
 
     public static String english() throws IOException {
         return read(ENGLISH);
-    }
-
-    public static String traditionalChinese() throws IOException {
-        return read(TRADITIONAL_CHINESE);
-    }
-
-    public static String englishAndTraditionalChinese() throws IOException {
-        return english() + "\n" + traditionalChinese();
     }
 }

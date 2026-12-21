@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class GboardRestartPendingChangesTest {
-    private static final String ZH = "zh-TW";
+    private static final String EN = "en";
 
     @Before
     public void setUp() {
@@ -27,63 +27,63 @@ public final class GboardRestartPendingChangesTest {
 
     @Test
     public void firstObservationIsBaselineAndChangeBecomesPending() {
-        GboardRestartPendingChanges.observe("flow", "false", ZH);
+        GboardRestartPendingChanges.observe("flow", "false", EN);
         Assert.assertEquals(0, GboardRestartPendingChanges.pendingCount());
 
-        GboardRestartPendingChanges.observe("flow", "true", ZH);
+        GboardRestartPendingChanges.observe("flow", "true", EN);
         Assert.assertEquals(1, GboardRestartPendingChanges.pendingCount());
         Assert.assertEquals(Arrays.asList("flow"), GboardRestartPendingChanges.pendingKeys());
     }
 
     @Test
     public void switchingBackCancelsThePendingChange() {
-        GboardRestartPendingChanges.observe("flow", "false", ZH);
-        GboardRestartPendingChanges.observe("flow", "true", ZH);
-        GboardRestartPendingChanges.observe("flow", "false", ZH);
+        GboardRestartPendingChanges.observe("flow", "false", EN);
+        GboardRestartPendingChanges.observe("flow", "true", EN);
+        GboardRestartPendingChanges.observe("flow", "false", EN);
         Assert.assertEquals(0, GboardRestartPendingChanges.pendingCount());
     }
 
     @Test
     public void countsDistinctKeysAndSelectorValues() {
-        GboardRestartPendingChanges.observe("a", "false", ZH);
-        GboardRestartPendingChanges.observe("count", "8", ZH);
-        GboardRestartPendingChanges.observe("a", "true", ZH);
-        GboardRestartPendingChanges.observe("count", "10", ZH);
-        GboardRestartPendingChanges.observe("count", "12", ZH);
+        GboardRestartPendingChanges.observe("a", "false", EN);
+        GboardRestartPendingChanges.observe("count", "8", EN);
+        GboardRestartPendingChanges.observe("a", "true", EN);
+        GboardRestartPendingChanges.observe("count", "10", EN);
+        GboardRestartPendingChanges.observe("count", "12", EN);
         Assert.assertEquals(2, GboardRestartPendingChanges.pendingCount());
     }
 
     @Test
     public void ignoresEmptyKeysAndNullValues() {
-        GboardRestartPendingChanges.observe(null, "true", ZH);
-        GboardRestartPendingChanges.observe("", "true", ZH);
-        GboardRestartPendingChanges.observe("x", null, ZH);
-        GboardRestartPendingChanges.observe("x", "true", ZH);
+        GboardRestartPendingChanges.observe(null, "true", EN);
+        GboardRestartPendingChanges.observe("", "true", EN);
+        GboardRestartPendingChanges.observe("x", null, EN);
+        GboardRestartPendingChanges.observe("x", "true", EN);
         Assert.assertEquals(0, GboardRestartPendingChanges.pendingCount());
     }
 
     @Test
     public void successfulRestartClearsAndRebaselines() {
-        GboardRestartPendingChanges.observe("flow", "false", ZH);
-        GboardRestartPendingChanges.observe("flow", "true", ZH);
+        GboardRestartPendingChanges.observe("flow", "false", EN);
+        GboardRestartPendingChanges.observe("flow", "true", EN);
         GboardRestartPendingChanges.onTargetRestarted();
         Assert.assertEquals(0, GboardRestartPendingChanges.pendingCount());
 
-        GboardRestartPendingChanges.observe("flow", "true", ZH);
+        GboardRestartPendingChanges.observe("flow", "true", EN);
         Assert.assertEquals(0, GboardRestartPendingChanges.pendingCount());
-        GboardRestartPendingChanges.observe("flow", "false", ZH);
+        GboardRestartPendingChanges.observe("flow", "false", EN);
         Assert.assertEquals(1, GboardRestartPendingChanges.pendingCount());
     }
 
     @Test
     public void languageChangeKeepsPendingKeysAndRebaselinesOthers() {
-        GboardRestartPendingChanges.observe("mode", "四角", ZH);
-        GboardRestartPendingChanges.observe("other", "上方", ZH);
-        GboardRestartPendingChanges.observe("mode", "上方", ZH);
+        GboardRestartPendingChanges.observe("mode", "All corners", EN);
+        GboardRestartPendingChanges.observe("other", "Top", EN);
+        GboardRestartPendingChanges.observe("mode", "Top", EN);
         Assert.assertEquals(1, GboardRestartPendingChanges.pendingCount());
 
-        GboardRestartPendingChanges.observe("mode", "All corners", "en");
-        GboardRestartPendingChanges.observe("other", "Top", "en");
+        GboardRestartPendingChanges.observe("mode", "All corners", "en-GB");
+        GboardRestartPendingChanges.observe("other", "Top", "en-GB");
         Assert.assertEquals(Arrays.asList("mode"), GboardRestartPendingChanges.pendingKeys());
     }
 
@@ -93,14 +93,14 @@ public final class GboardRestartPendingChangesTest {
         GboardRestartPendingChanges.Listener listener = counts::add;
         GboardRestartPendingChanges.addListener(listener);
 
-        GboardRestartPendingChanges.observe("a", "false", ZH);
-        GboardRestartPendingChanges.observe("a", "true", ZH);
-        GboardRestartPendingChanges.observe("a", "true", ZH);
+        GboardRestartPendingChanges.observe("a", "false", EN);
+        GboardRestartPendingChanges.observe("a", "true", EN);
+        GboardRestartPendingChanges.observe("a", "true", EN);
         GboardRestartPendingChanges.onTargetRestarted();
         GboardRestartPendingChanges.onTargetRestarted();
         GboardRestartPendingChanges.removeListener(listener);
-        GboardRestartPendingChanges.observe("b", "false", ZH);
-        GboardRestartPendingChanges.observe("b", "true", ZH);
+        GboardRestartPendingChanges.observe("b", "false", EN);
+        GboardRestartPendingChanges.observe("b", "true", EN);
 
         Assert.assertEquals(Arrays.asList(1, 0), counts);
     }

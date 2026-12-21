@@ -38,18 +38,18 @@ public final class GboardSnippetToolbarIconsTest {
         assertEquals("Pr", GboardSnippetToolbarIcons.deriveBadgeText("", "Proofread"));
         assertEquals("GZ", GboardSnippetToolbarIcons.deriveBadgeText("", "Gen Z"));
         assertEquals("譯", GboardSnippetToolbarIcons.deriveBadgeText("", "譯"));
-        assertEquals("漢化", GboardSnippetToolbarIcons.deriveBadgeText("", "✨ 漢化"));
+        assertEquals("Hi", GboardSnippetToolbarIcons.deriveBadgeText("", "✨ Hi"));
         assertEquals("", GboardSnippetToolbarIcons.deriveBadgeText("", "🎉🔥"));
     }
 
     @Test
     public void customBadgeSupportsMultilineAndEscapedNewline() {
-        assertEquals("翻譯\n英文",
-                GboardSnippetToolbarIcons.sanitizeCustomBadgeLabel("翻譯\\n英文"));
+        assertEquals("Translate\nEnglish",
+                GboardSnippetToolbarIcons.sanitizeCustomBadgeLabel("Translate\\nEnglish"));
         assertEquals("Line1\nLine2",
                 GboardSnippetToolbarIcons.sanitizeCustomBadgeLabel("Line1\nLine2"));
-        assertEquals("翻譯\n成英文",
-                GboardSnippetToolbarIcons.deriveBadgeText("翻譯\\n成英文", "Translate"));
+        assertEquals("Translate\nto English",
+                GboardSnippetToolbarIcons.deriveBadgeText("Translate\\nto English", "Translate"));
     }
 
     @Test

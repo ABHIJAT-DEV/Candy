@@ -44,7 +44,7 @@ public class EditorActionSessionTest {
     @Test public void dispatchesEachActionExactlyOnce() {
         for (EditorAction action : EditorAction.values()) {
             EditorActionSession session = new EditorActionSession();
-            InputConnection connection = connection("文字 text", true, null);
+            InputConnection connection = connection("sample text", true, null);
             EditorActionSession.Editor editor = () -> connection;
             session.begin(editor);
             int beforeContext = calls.get();

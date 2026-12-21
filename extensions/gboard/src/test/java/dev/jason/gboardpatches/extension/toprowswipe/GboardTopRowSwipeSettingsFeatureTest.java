@@ -21,31 +21,31 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 public final class GboardTopRowSwipeSettingsFeatureTest {
     @Test
-    public void entryUsesSnippetsAndScriptsTraditionalChineseCopy() {
+    public void entryUsesSnippetsAndScriptsEnglishCopy() {
         Locale originalLocale = Locale.getDefault();
         Locale.setDefault(Locale.forLanguageTag("zh-Hant-TW"));
         try {
             GboardTopRowSwipeSettingsFeature feature =
                     new GboardTopRowSwipeSettingsFeature(null);
 
-            Assert.assertEquals("常用片段與腳本", feature.getEntryTitle());
+            Assert.assertEquals("Snippets & Scripts", feature.getEntryTitle());
         } finally {
             Locale.setDefault(originalLocale);
         }
     }
 
     @Test
-    public void dialogStringsUseStableTraditionalChineseCopy() {
+    public void dialogStringsUseStableEnglishCopy() {
         Locale originalLocale = Locale.getDefault();
         Locale.setDefault(Locale.forLanguageTag("zh-Hant-TW"));
         try {
             GboardTopRowSwipeStrings strings = GboardTopRowSwipeStrings.from(null);
 
-            Assert.assertEquals("行為", strings.sectionBehavior);
-            Assert.assertEquals("使用 JavaScript", strings.editorUseJavaScriptLabel);
-            Assert.assertEquals("Timeout（ms）", strings.editorTimeoutLabel);
-            Assert.assertEquals("已解鎖", strings.editorUnlockedState);
-            Assert.assertEquals("重設", strings.resetButton);
+            Assert.assertEquals("Behavior", strings.sectionBehavior);
+            Assert.assertEquals("Use JavaScript", strings.editorUseJavaScriptLabel);
+            Assert.assertEquals("Timeout (ms)", strings.editorTimeoutLabel);
+            Assert.assertEquals("Unlocked", strings.editorUnlockedState);
+            Assert.assertEquals("Reset", strings.resetButton);
         } finally {
             Locale.setDefault(originalLocale);
         }

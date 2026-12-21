@@ -76,7 +76,7 @@ public final class GboardWebClipboardSettingsFeatureTest {
         findSelectorRow(screen, "Pairing code").getAction().run();
 
         for (String rejected : new String[] {
-                "", "123", "A".repeat(21), "12 34", "12-34", "pass word", "密碼1234"}) {
+                "", "123", "A".repeat(21), "12 34", "12-34", "pass word", "code!234"}) {
             try {
                 host.textInputConsumer.accept(rejected);
                 Assert.fail("accepted: " + rejected);

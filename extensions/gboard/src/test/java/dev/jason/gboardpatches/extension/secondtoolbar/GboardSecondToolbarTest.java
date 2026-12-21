@@ -163,20 +163,20 @@ public final class GboardSecondToolbarTest {
                 return super.getString(id);
             }
         };
-        CatalogEntry officialWithZhFallback = new CatalogEntry(
-                "translate", "翻譯", 0, "", 0x7f140123);
+        CatalogEntry officialWithStaleFallback = new CatalogEntry(
+                "translate", "Translate (stale)", 0, "", 0x7f140123);
         assertEquals(
                 "Translate (Localized)",
                 GboardSecondToolbarEditorDialog.resolveLabel(
-                        service, fakeLocalizedGboardResources, officialWithZhFallback, "translate"));
+                        service, fakeLocalizedGboardResources, officialWithStaleFallback, "translate"));
 
-        CatalogEntry syntheticWithZhFallback = new CatalogEntry(
-                "text_edit_paste_plain_text", "純文字貼上", 0, "", 0);
+        CatalogEntry syntheticWithStaleFallback = new CatalogEntry(
+                "text_edit_paste_plain_text", "Paste plain text (stale)", 0, "", 0);
         String resolvedSynthetic = GboardSecondToolbarEditorDialog.resolveLabel(
-                service, fakeLocalizedGboardResources, syntheticWithZhFallback,
+                service, fakeLocalizedGboardResources, syntheticWithStaleFallback,
                 "text_edit_paste_plain_text");
-        assertFalse("Synthetic label should follow Patches language, not stale zh-TW catalog text",
-                "純文字貼上".equals(resolvedSynthetic));
+        assertFalse("Synthetic label should follow Patches language, not stale catalog text",
+                "Paste plain text (stale)".equals(resolvedSynthetic));
     }
 
     @Test

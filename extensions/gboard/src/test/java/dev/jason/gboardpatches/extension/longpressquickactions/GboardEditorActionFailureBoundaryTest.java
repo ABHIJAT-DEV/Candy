@@ -33,7 +33,7 @@ import org.robolectric.shadows.ShadowClipboardManager;
         shadows = GboardEditorActionFailureBoundaryTest.FaultClipboard.class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 public class GboardEditorActionFailureBoundaryTest {
-    private static final String TEXT = "boundary 測試 🧪";
+    private static final String TEXT = "boundary test 🧪";
 
     private enum Owner { TOOLBAR, LONG_PRESS, GLOBE }
     private enum Stage {

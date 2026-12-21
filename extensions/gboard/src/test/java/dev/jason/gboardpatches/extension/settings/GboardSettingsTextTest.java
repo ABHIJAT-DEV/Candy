@@ -26,7 +26,7 @@ public final class GboardSettingsTextTest {
         Context context = RuntimeEnvironment.getApplication();
         GboardPatchesSettings.preferences(context).edit()
                 .putString(GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE,
-                        GboardSettingsLocaleManager.LANGUAGE_TRADITIONAL_CHINESE)
+                        "zh-Hant")
                 .commit();
 
         // Settings UI language is forced to the system locale; the stored
@@ -38,14 +38,15 @@ public final class GboardSettingsTextTest {
     }
 
     @Test
-    public void authoritativeCopyResolvesBothLocalesWithoutCallerFallback() {
+    public void authoritativeCopyResolvesEnglishWithoutCallerFallback() {
         Assert.assertEquals(
                 "Search settings",
                 GboardSettingsText.resolveStableTextForTesting(
                         R.string.gboard_patches_search_title,
                         "en"));
+        // Unsupported locales fall back to the packaged English copy.
         Assert.assertEquals(
-                "搜尋設定",
+                "Search settings",
                 GboardSettingsText.resolveStableTextForTesting(
                         R.string.gboard_patches_search_title,
                         "zh-Hant"));
@@ -54,11 +55,11 @@ public final class GboardSettingsTextTest {
     @Test
     public void localeNormalizationAndFormattingStayBehindTheSeam() {
         Assert.assertEquals(
-                "英文相符：繁體中文",
+                "English: Traditional Chinese",
                 GboardSettingsText.resolveStableTextForTesting(
                         R.string.gboard_patches_search_english_match,
                         "zh-TW",
-                        "繁體中文"));
+                        "Traditional Chinese"));
         Assert.assertEquals(
                 "English: English",
                 GboardSettingsText.resolveStableTextForTesting(
@@ -97,7 +98,7 @@ public final class GboardSettingsTextTest {
                         "en",
                         2));
         Assert.assertEquals(
-                "2 分鐘",
+                "2 minutes",
                 GboardSettingsText.resolveStableQuantityForTesting(
                         R.plurals.gboard_patches_minutes,
                         "zh-Hant",
@@ -105,7 +106,7 @@ public final class GboardSettingsTextTest {
     }
 
     @Test
-    public void everyGeneratedSettingsStringHasEnglishAndTraditionalChineseCoverage()
+    public void everyGeneratedSettingsStringHasEnglishCoverage()
             throws Exception {
         for (Field field : R.string.class.getDeclaredFields()) {
             if (!Modifier.isStatic(field.getModifiers()) || field.getType() != int.class) {
@@ -115,9 +116,6 @@ public final class GboardSettingsTextTest {
             Assert.assertNotNull(
                     field.getName() + " missing English settings text",
                     GboardSettingsText.resolveStableTextForTesting(resId, "en"));
-            Assert.assertNotNull(
-                    field.getName() + " missing zh-Hant settings text",
-                    GboardSettingsText.resolveStableTextForTesting(resId, "zh-Hant"));
         }
     }
 }

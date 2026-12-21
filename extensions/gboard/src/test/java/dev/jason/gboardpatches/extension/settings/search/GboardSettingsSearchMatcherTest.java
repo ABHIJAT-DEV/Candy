@@ -23,18 +23,18 @@ public final class GboardSettingsSearchMatcherTest {
 
     @Test
     public void foldsWidthCaseAndPunctuation() {
-        assertEquals(Arrays.asList("ocr", "引擎"),
-                GboardSettingsSearchMatcher.terms("  ＯＣＲ　引擎 "));
+        assertEquals(Arrays.asList("ocr", "engine"),
+                GboardSettingsSearchMatcher.terms("  ＯＣＲ　engine "));
         assertEquals("wificlipboard",
                 GboardSettingsSearchMatcher.prepare("Wi-Fi Clipboard").normalized);
     }
 
     @Test
     public void exactPrefixAndSubstringRankInOrder() {
-        int exact = title("磨砂玻璃", "磨砂玻璃");
-        int prefix = title("磨砂", "磨砂玻璃");
+        int exact = title("Glassware", "Glassware");
+        int prefix = title("Glass", "Glassware");
         int wordStart = title("glass", "Frosted Glass");
-        int substring = title("玻璃", "磨砂玻璃");
+        int substring = title("ware", "Glassware");
         assertEquals(GboardSettingsSearchMatcher.EXACT, exact);
         assertEquals(GboardSettingsSearchMatcher.PREFIX, prefix);
         assertEquals(GboardSettingsSearchMatcher.SUBSTRING
@@ -43,15 +43,15 @@ public final class GboardSettingsSearchMatcherTest {
     }
 
     @Test
-    public void lettersInOrderMatchAcrossWordsAndNearbyHan() {
+    public void lettersInOrderMatchAcrossWordsAndWithinAWord() {
         assertTrue(title("frgl", "Frosted Glass") > GboardSettingsSearchMatcher.TYPO);
-        assertTrue(title("磨玻", "磨砂玻璃") > GboardSettingsSearchMatcher.TYPO);
-        assertTrue(title("磨玻", "磨砂玻璃") < GboardSettingsSearchMatcher.SUBSTRING);
+        assertTrue(title("glwr", "Glassware") > GboardSettingsSearchMatcher.TYPO);
+        assertTrue(title("glwr", "Glassware") < GboardSettingsSearchMatcher.SUBSTRING);
     }
 
     @Test
-    public void scatteredHanCharactersDoNotMatch() {
-        assertEquals(0, title("鍵模", "長按鍵盤上的地球鍵切換到其他輸入法模式"));
+    public void scatteredCharactersDoNotMatch() {
+        assertEquals(0, title("lpk", "Long press the globe key to switch input modes"));
     }
 
     @Test
@@ -71,7 +71,7 @@ public final class GboardSettingsSearchMatcherTest {
 
     @Test
     public void singleCharacterOnlyMatchesAsSubstring() {
-        assertEquals(GboardSettingsSearchMatcher.SUBSTRING, title("砂", "磨砂玻璃"));
+        assertEquals(GboardSettingsSearchMatcher.SUBSTRING, title("a", "Glassware"));
         assertEquals(0, title("z", "Frosted Glass"));
     }
 
@@ -84,11 +84,12 @@ public final class GboardSettingsSearchMatcherTest {
     @Test
     public void summariesOnlyMatchSubstrings() {
         GboardSettingsSearchMatcher.Text summary =
-                GboardSettingsSearchMatcher.prepare("為鍵盤面板加入即時背景模糊。");
+                GboardSettingsSearchMatcher.prepare(
+                        "Add live background blur to the keyboard panel.");
         assertEquals(GboardSettingsSearchMatcher.SUMMARY,
-                GboardSettingsSearchMatcher.scoreSummary("模糊", summary));
-        assertEquals(0, GboardSettingsSearchMatcher.scoreSummary("鍵糊", summary));
-        assertEquals(0, GboardSettingsSearchMatcher.scoreSummary("糊", summary));
+                GboardSettingsSearchMatcher.scoreSummary("blur", summary));
+        assertEquals(0, GboardSettingsSearchMatcher.scoreSummary("kybr", summary));
+        assertEquals(0, GboardSettingsSearchMatcher.scoreSummary("b", summary));
     }
 
     @Test

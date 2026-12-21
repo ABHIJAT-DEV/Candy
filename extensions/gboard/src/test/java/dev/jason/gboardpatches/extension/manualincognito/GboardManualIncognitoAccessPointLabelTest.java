@@ -32,9 +32,9 @@ public class GboardManualIncognitoAccessPointLabelTest {
         GboardPatchesSettings.setStorage(null);
     }
 
-    @Test public void labelFollowsThePatchesLanguage() {
+    @Test public void labelIsEnglishRegardlessOfStoredLanguage() {
         useLanguage("zh-Hant");
-        assertEquals("無痕模式", GboardManualIncognitoAccessPointSupport.label(context));
+        assertEquals("Incognito", GboardManualIncognitoAccessPointSupport.label(context));
         useLanguage("en");
         assertEquals(GboardManualIncognitoAccessPointSupport.ENGLISH_LABEL,
                 GboardManualIncognitoAccessPointSupport.label(context));

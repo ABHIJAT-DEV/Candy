@@ -61,7 +61,7 @@ public final class GboardKeypressHapticsSettingsFeatureTest {
         assertNotNull(row);
         assertTrue(row.isRestartRequired());
         assertEquals(GboardKeypressHapticsSettings.PREF_KEY_ENABLED, row.getRestartKey());
-        GboardRestartPendingChanges.observe(row.getRestartKey(), Boolean.toString(row.isChecked()), "zh-Hant");
+        GboardRestartPendingChanges.observe(row.getRestartKey(), Boolean.toString(row.isChecked()), "en");
         return row;
     }
 
@@ -74,7 +74,7 @@ public final class GboardKeypressHapticsSettingsFeatureTest {
         assertEquals(1, GboardRestartPendingChanges.pendingCount());
         var category = GboardFeatureEntryState.inspect(feature, host).getMasterToggle();
         assertEquals(row.getRestartKey(), category.getRestartKey());
-        GboardRestartPendingChanges.observe(category.getRestartKey(), "true", "zh-Hant");
+        GboardRestartPendingChanges.observe(category.getRestartKey(), "true", "en");
         assertEquals(1, GboardRestartPendingChanges.pendingCount());
         category.getToggleAction().accept(false);
         observe();

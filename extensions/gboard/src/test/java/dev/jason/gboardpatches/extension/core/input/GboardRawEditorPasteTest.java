@@ -43,12 +43,12 @@ public class GboardRawEditorPasteTest {
         ime.info = new EditorInfo();
         ime.info.inputType = InputType.TYPE_NULL;
         clipboard = ime.getSystemService(ClipboardManager.class);
-        clipboard.setPrimaryClip(ClipData.newPlainText("test", "Termux 測試 🧪"));
+        clipboard.setPrimaryClip(ClipData.newPlainText("test", "Termux test 🧪"));
     }
 
     @Test public void acceptedButIgnoredContextMenuStillPastesExactlyOnce() {
         assertTrue(paste());
-        assertEquals("Termux 測試 🧪", connection.output.toString());
+        assertEquals("Termux test 🧪", connection.output.toString());
         assertEquals(Arrays.asList("begin", "finish", "commit", "end"), connection.calls);
     }
 
@@ -56,7 +56,7 @@ public class GboardRawEditorPasteTest {
         ime.info.inputType = InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         assertTrue(paste());
-        assertEquals("Termux 測試 🧪", connection.output.toString());
+        assertEquals("Termux test 🧪", connection.output.toString());
     }
 
     @Test public void richEditorKeepsNativePasteWithoutReadingClipboard() {
@@ -136,12 +136,12 @@ public class GboardRawEditorPasteTest {
         };
         session.begin(editor);
         assertTrue(session.execute(EditorAction.PASTE, true));
-        assertEquals("Termux 測試 🧪", connection.output.toString());
+        assertEquals("Termux test 🧪", connection.output.toString());
         connection.calls.clear();
         connection.onFinish = session::end;
         assertFalse(session.execute(EditorAction.PASTE, true));
         assertEquals(Arrays.asList("begin", "finish", "end"), connection.calls);
-        assertEquals("Termux 測試 🧪", connection.output.toString());
+        assertEquals("Termux test 🧪", connection.output.toString());
     }
 
     @Test public void editorInfoReplacedDuringFinishStopsCommit() {
@@ -152,7 +152,7 @@ public class GboardRawEditorPasteTest {
 
     @Test public void globeActionStageUsesRawPasteDispatcher() throws Exception {
         assertTrue(globe(GboardEditingShortcutPolicy.Shortcut.PASTE));
-        assertEquals("Termux 測試 🧪", connection.output.toString());
+        assertEquals("Termux test 🧪", connection.output.toString());
         assertEquals(Arrays.asList("begin", "finish", "commit", "end"), connection.calls);
     }
 

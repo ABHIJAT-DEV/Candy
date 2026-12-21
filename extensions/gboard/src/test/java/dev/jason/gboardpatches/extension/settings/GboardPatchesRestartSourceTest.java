@@ -86,13 +86,11 @@ public final class GboardPatchesRestartSourceTest {
     }
 
     @Test
-    public void restartCopyIsLocalized() throws Exception {
-        String settingsText = GboardSettingsTextFiles.englishAndTraditionalChinese();
+    public void restartCopyIsPackaged() throws Exception {
+        String settingsText = GboardSettingsTextFiles.english();
 
         Assert.assertTrue(settingsText.contains(
                 ">Restart Gboard</string>"));
-        Assert.assertTrue(settingsText.contains(
-                ">重新啟動 Gboard</string>"));
         Assert.assertTrue(settingsText.contains("gboard_patches_restart_failed"));
     }
 
