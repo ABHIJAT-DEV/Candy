@@ -124,10 +124,9 @@ animalsniffer {
 tasks {
     jar {
         exclude("ar/com/hjg/pngj/pixels/ImageLine*.class")
+        // Gson must stay bundled: Gboard patches use it at patch time and
+        // the Morphe patcher host does not provide it.
         exclude(
-            "com/google/gson/**",
-            "META-INF/maven/com.google.code.gson/**",
-            "META-INF/proguard/gson.pro",
             "app/morphe/util/PatchListGeneratorKt*.class",
             "app/morphe/util/JsonPatch*.class",
             "app/morphe/util/JsonCompatibility*.class",
