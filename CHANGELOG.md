@@ -1,3 +1,9 @@
+## [1.27.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.27.0...v1.27.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** web search tile registration retry on beta, clean clipboard cards ([d2fba24](https://github.com/ABHIJAT-DEV/Candy/commit/d2fba2434678036efa85c2895c9f264181b2c490))
+
 ## [1.27.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.2...v1.27.0) (2026-12-21)
 
 ### ✨ New Features
