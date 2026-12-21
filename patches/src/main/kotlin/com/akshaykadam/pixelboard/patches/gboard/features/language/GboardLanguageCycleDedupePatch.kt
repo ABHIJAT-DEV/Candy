@@ -58,6 +58,17 @@ private val LANGUAGE_CYCLE_TARGETS = listOf(
         nextEntryCall = "Lulf;->g(Lslr;Z)Lslr;",
         entryType = "Lslr;",
     ),
+    // 18.8.4-beta (dex-verified)
+    LanguageCycleTarget(
+        method = GboardMethodTarget(
+            classType = "Laexy;",
+            name = "v",
+            parameterTypes = listOf("Z", "Laevm;"),
+            returnType = "Z",
+        ),
+        nextEntryCall = "Laexs;->b(Laeup;Z)Laeup;",
+        entryType = "Laeup;",
+    ),
 )
 
 internal val gboardLanguageCycleDedupePatch = bytecodePatch(
@@ -76,7 +87,6 @@ internal val gboardLanguageCycleDedupePatch = bytecodePatch(
             }
         }
         if (!matched) {
-            // 18.8.4-beta entry/manager shapes are not derived yet.
             System.err.println(
                 "⚠️ Warning: Language cycle dedupe target not found; " +
                     "skipping (stock behaviour kept)",

@@ -45,11 +45,11 @@ internal val gboardRamblerEditsPromptPatch = bytecodePatch(
                 )
                 val limitResult = limit.findEditsFlagResult(
                     "Laasl;->an:Ladfn;", "longValue()J", "MOVE_RESULT_WIDE", 4, "Ladfn;",
-                    cmpLongRegisters = Triple(2, 0, 2),
+                    cmpLongRegisters = Triple(2, 2, 0),
                 )
                 prompt.allowShortDrafts1884()
                 prompt.enablePromptVersion(versionResult)
-                limit.allowPromptImpressions(limitResult, booleanRegister = 2)
+                limit.allowPromptImpressions(limitResult, booleanRegister = 2, useIntMax = true)
             } catch (exception: IllegalStateException) {
                 warnEditsPrompt(exception.message ?: "shape mismatch")
             }
@@ -110,6 +110,7 @@ private fun warnEditsPrompt(reason: String) {
 private fun MutableMethod.allowPromptImpressions(
     limitResult: Int,
     booleanRegister: Int = 7,
+    useIntMax: Boolean = false,
 ) {
     // Allow up to 5 impressions instead of forcing the prompt to show forever.
     val resultIndex = limitResult + 3
@@ -118,11 +119,23 @@ private fun MutableMethod.allowPromptImpressions(
     )) { "Could not identify Rambler Edits impression result" }
     addInstructions(
         limitResult + 1,
-        """
-            const-wide/16 v2, 0x5
-            invoke-static {v0, v1, v2, v3}, Ljava/lang/Math;->max(JJ)J
-            move-result-wide v0
-        """.trimIndent(),
+        if (useIntMax) {
+            // 18.8.4-beta Lkne.apply has only 4 registers: v0/v1 = limit,
+            // v2/v3 = count, no free wide scratch pair. Clamp via int math.
+            """
+                long-to-int v0, v0
+                const/4 v1, 0x5
+                invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
+                move-result v0
+                int-to-long v0, v0
+            """.trimIndent()
+        } else {
+            """
+                const-wide/16 v2, 0x5
+                invoke-static {v0, v1, v2, v3}, Ljava/lang/Math;->max(JJ)J
+                move-result-wide v0
+            """.trimIndent()
+        },
     )
 }
 

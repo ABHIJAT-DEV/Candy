@@ -304,11 +304,20 @@ private fun wireNativeThemeListingUi() = with(context) {
     val itemAdapterType = buildMyThemesMethod.returnType
     val itemAdapterClass = mutableClassDefByOrNull(itemAdapterType)
         ?: error("Missing itemAdapter class $itemAdapterType")
-    val itemAdapterInitMethod = itemAdapterClass.methods.firstOrNull { method ->
+    // 18.8.4-beta: ctor third param is callback interface (Lvmn;) the peer
+    // implements, not the peer type itself. Prefer exact peer match (older).
+    val itemAdapterCtors = itemAdapterClass.methods.filter { method ->
         method.name == "<init>" &&
-            method.parameterTypes.map { it.toString() } ==
-            listOf("I", "Ljava/util/List;", peerType)
-    } ?: error("Missing constructor on $itemAdapterType")
+            method.parameterTypes.size == 3 &&
+            method.parameterTypes[0].toString() == "I" &&
+            method.parameterTypes[1].toString() == "Ljava/util/List;" &&
+            method.parameterTypes[2].toString().startsWith("L")
+    }
+    val itemAdapterInitMethod = itemAdapterCtors.firstOrNull {
+        it.parameterTypes[2].toString() == peerType
+    } ?: itemAdapterCtors.singleOrNull()
+        ?: error("Missing constructor on $itemAdapterType")
+    val itemCallbackType = itemAdapterInitMethod.parameterTypes[2].toString()
 
     // ThemeListingFragmentPeer.g(String, int, ThemeItemSpec) -> openDetailsMethod
     val openDetailsMethod = peerClass.methods.firstOrNull { method ->
@@ -372,18 +381,27 @@ private fun wireNativeThemeListingUi() = with(context) {
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@indexOfFirst false
         ref.definingClass == peerType && ref.name == buildMyThemesMethod.name
     }
-    val addSectionRef = (buildCallIdx + 1 until populateInsns.size).firstNotNullOfOrNull { idx ->
+    // 18.8.4-beta: addSection third param is interface Lvmu;, not peerType.
+    val addSectionCandidates = (buildCallIdx + 1 until populateInsns.size).mapNotNull { idx ->
         val ref = (populateInsns[idx] as? ReferenceInstruction)?.reference as? MethodReference
-            ?: return@firstNotNullOfOrNull null
-        if (ref.parameterTypes.map { it.toString() } ==
-            listOf("Ljava/lang/String;", itemAdapterType, peerType) &&
+            ?: return@mapNotNull null
+        val params = ref.parameterTypes.map { it.toString() }
+        if (params.size == 3 &&
+            params[0] == "Ljava/lang/String;" &&
+            params[1] == itemAdapterType &&
+            params[2].startsWith("L") &&
             ref.returnType == "V"
         ) {
             ref
         } else {
             null
         }
-    } ?: error("Missing addSection (B) call in ThemeListingFragment")
+    }
+    val addSectionRef = addSectionCandidates.firstOrNull {
+        it.parameterTypes[2].toString() == peerType
+    } ?: addSectionCandidates.firstOrNull()
+        ?: error("Missing addSection (B) call in ThemeListingFragment")
+    val sectionPeerType = addSectionRef.parameterTypes[2].toString()
 
     val categoryAdapterType = addSectionRef.definingClass
     val categoryAdapterClass = mutableClassDefByOrNull(categoryAdapterType)
@@ -395,7 +413,7 @@ private fun wireNativeThemeListingUi() = with(context) {
     val addSectionMethod = categoryAdapterClass.methods.firstOrNull { method ->
         method.name == addSectionRef.name &&
             method.parameterTypes.map { it.toString() } ==
-            listOf("Ljava/lang/String;", itemAdapterType, peerType)
+            listOf("Ljava/lang/String;", itemAdapterType, sectionPeerType)
     } ?: error("Missing addSection (B) method in $categoryAdapterType")
 
     val categoryListFields = addSectionMethod.implementation!!.instructions
@@ -467,7 +485,7 @@ private fun wireNativeThemeListingUi() = with(context) {
     val addTileClickMethod = addTileClass.methods.firstOrNull { m ->
         !AccessFlags.STATIC.isSet(m.accessFlags) &&
             m.returnType == "V" &&
-            m.parameterTypes.map { it.toString() } == listOf(peerType, itemAdapterType, "I")
+            m.parameterTypes.map { it.toString() } == listOf(itemCallbackType, itemAdapterType, "I")
     } ?: error("Missing onClick (f) on AddThemeItem $addTileType")
 
     // Fragment host field (t:Lnyp) and startActivityForResult (x) from addTileClickMethod

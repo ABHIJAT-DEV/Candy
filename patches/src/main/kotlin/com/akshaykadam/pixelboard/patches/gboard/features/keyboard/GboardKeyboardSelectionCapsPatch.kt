@@ -137,6 +137,38 @@ private val SELECTION_CAPS_TARGETS = listOf(
         inputStateBlockField = "Lgcm;->e:Z",
         handledMetricField = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;->y:Lrrg;",
     ),
+    // 18.8.4-beta (dex-verified)
+    SelectionCapsTarget(
+        latinImeClass = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;",
+        abstractImeClass = "Lcom/google/android/libraries/inputmethod/ime/AbstractIme;",
+        eventClass = "Ladat;",
+        delegateInterface = "Laeic;",
+        replaceInterface = "Laeic;",
+        surroundingType = "Laesr;",
+        inputStateClass = "Lmfp;",
+        handleMethod = GboardMethodTarget(
+            classType = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;",
+            name = "p",
+            parameterTypes = listOf("Ladat;"),
+            returnType = "Z",
+        ),
+        decoderRecapMethod = "Lmda;->y(J)Z",
+        eventCodeMethod = "Ladat;->a()I",
+        eventActionField = "Ladat;->a:Lagkr;",
+        eventSourceField = "Ladat;->w:I",
+        delegateField = "Lcom/google/android/libraries/inputmethod/ime/AbstractIme;->G:Laeic;",
+        getSurroundingMethod = "Laeic;->es(III)Laesr;",
+        beginBatchMethod = "Laeic;->b()V",
+        finishComposingMethod = "Laeic;->j()V",
+        offsetSelectionMethod = "Laeic;->n(II)V",
+        replaceTextMethod = "Laeic;->r(IILjava/lang/CharSequence;ZZ)V",
+        endBatchMethod = "Laeic;->i()V",
+        surroundingTextField = "Laesr;->b:Ljava/lang/CharSequence;",
+        surroundingSelStartField = "Laesr;->c:I",
+        surroundingSelEndField = "Laesr;->d:I",
+        inputStateBlockField = "Lmfp;->e:Z",
+        handledMetricField = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;->d:Laekl;",
+    ),
 )
 
 private const val RECAP_HELPER_NAME = "pixelboardRecapitalizeSelection"
@@ -171,7 +203,6 @@ internal val gboardKeyboardSelectionCapsPatch = bytecodePatch(
             handleMethod.patchSelectionRecapFallback(target, helperRef)
         }
         if (!matched) {
-            // 18.8.4-beta event/delegate shapes are not derived yet.
             System.err.println(
                 "⚠️ Warning: Selection caps target not found; " +
                     "skipping (stock behaviour kept)",
