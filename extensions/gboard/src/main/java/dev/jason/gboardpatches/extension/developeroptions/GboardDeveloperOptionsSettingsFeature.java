@@ -60,6 +60,11 @@ public final class GboardDeveloperOptionsSettingsFeature
     }
 
     @Override
+    public boolean isLaunchOnly() {
+        return true;
+    }
+
+    @Override
     public void openRootEntry(GboardPatchesSettingsContract.FeatureHost host) {
         GboardPatchesSettingsContract.openTargetSettingsHeader(host, TARGET_HEADER_KEY_RESOURCE_ID);
     }

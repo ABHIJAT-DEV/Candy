@@ -22,20 +22,6 @@ final class GboardClipboardSettingsSupport {
         return defaultValue;
     }
 
-    static String formatCustomMinutesLabel(Context context, int minutes) {
-        String minutesLabel = GboardSettingsText.quantity(
-                context,
-                R.plurals.gboard_patches_minutes,
-                minutes);
-        String normalizedMinutesLabel =
-                minutesLabel.replace(Integer.toString(minutes), "").trim();
-        return GboardSettingsText.format(
-                context,
-                R.string.gboard_patches_custom_minutes_value,
-                minutes,
-                normalizedMinutesLabel);
-    }
-
     static String formatCustomCountLabel(Context context, int count) {
         return GboardSettingsText.format(
                 context,

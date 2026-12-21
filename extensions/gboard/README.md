@@ -11,10 +11,11 @@ Layout in Candy:
   `patches/src/main/resources/{gboard,custom-theme-assets,web-clipboard-assets,web-clipboard-res}/`,
   binding compiler + patch metadata source sets, tests under
   `patches/src/test/`.
-- Extension: this directory merges source `extensions/extension` and
-  `extensions/calculator`. Payload groups: `gboard/` ->
-  `extensions/hxreborn/gboard-gboard.mpe`, `calculator/` ->
-  `extensions/hxreborn/gboard-calculator.mpe`.
+- Extension: this directory is source `extensions/extension` (the
+  calculator payload and the web clipboard, OCR, snippets/scripts,
+  custom theme, second toolbar, and other slimmed features were removed
+  2026-12-21). Payload group: `gboard/` ->
+  `extensions/hxreborn/gboard-gboard.mpe`.
 - Build logic adapted in `library.gradle.kts` and
   `patches/build.gradle.kts` (see comments there).
 

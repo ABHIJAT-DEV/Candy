@@ -2,17 +2,12 @@ package dev.jason.gboardpatches.extension.accesspoint;
 
 import android.content.Context;
 import android.util.Log;
-import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsContribution;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.Set;
 
-import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
-import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarToggleAccessPointContribution;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardUnlockRestart;
-import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowPanelAccessPointContribution;
 import dev.jason.gboardpatches.extension.websearch.GboardFloatingWebSearchAccessPointContribution;
 
 public final class GboardAccessPointContributionsRuntime {
@@ -30,14 +25,6 @@ public final class GboardAccessPointContributionsRuntime {
     public static Object includeOrderCatalog(Context context, Object original) {
         Object result = original;
         try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_MANUAL_INCOGNITO)) {
-                result = GboardManualIncognitoRuntime.includeAccessPointInOrderCatalog(
-                        context, result);
-            }
-        } catch (Throwable failure) {
-            logFailure("Manual Incognito catalog contribution failed", failure);
-        }
-        try {
             if (hasFeature(context,
                     GboardPatchesFeatureAvailability.FEATURE_FLOATING_WEB_SEARCH)) {
                 result = GboardFloatingWebSearchAccessPointContribution.INSTANCE
@@ -45,30 +32,6 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Floating Web Search catalog contribution failed", failure);
-        }
-        try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_EDITING_ACCESS_POINTS)) {
-                result = GboardEditingAccessPointsContribution.INSTANCE
-                        .extendOrderCatalog(context, result);
-            }
-        } catch (Throwable failure) {
-            logFailure("Editing buttons catalog contribution failed", failure);
-        }
-        try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TOP_ROW_SWIPE)) {
-                result = GboardTopRowPanelAccessPointContribution.INSTANCE
-                        .extendOrderCatalog(context, result);
-            }
-        } catch (Throwable failure) {
-            logFailure("Snippets & Scripts catalog contribution failed", failure);
-        }
-        try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_SECOND_TOOLBAR)) {
-                result = GboardSecondToolbarToggleAccessPointContribution.INSTANCE
-                        .extendOrderCatalog(context, result);
-            }
-        } catch (Throwable failure) {
-            logFailure("Second Toolbar catalog contribution failed", failure);
         }
         return result;
     }
@@ -86,14 +49,6 @@ public final class GboardAccessPointContributionsRuntime {
             return;
         }
         try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_MANUAL_INCOGNITO)) {
-                GboardManualIncognitoRuntime.afterAccessPointControllerCreated(
-                        controller, context);
-            }
-        } catch (Throwable failure) {
-            logFailure("Manual Incognito controller contribution failed", failure);
-        }
-        try {
             if (hasFeature(context,
                     GboardPatchesFeatureAvailability.FEATURE_FLOATING_WEB_SEARCH)) {
                 GboardFloatingWebSearchAccessPointContribution.INSTANCE.register(
@@ -101,28 +56,6 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Floating Web Search controller contribution failed", failure);
-        }
-        try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_EDITING_ACCESS_POINTS)) {
-                GboardEditingAccessPointsContribution.INSTANCE.register(controller, context);
-            }
-        } catch (Throwable failure) {
-            logFailure("Editing buttons controller contribution failed", failure);
-        }
-        try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TOP_ROW_SWIPE)) {
-                GboardTopRowPanelAccessPointContribution.INSTANCE.register(controller, context);
-            }
-        } catch (Throwable failure) {
-            logFailure("Snippets & Scripts controller contribution failed", failure);
-        }
-        try {
-            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_SECOND_TOOLBAR)) {
-                GboardSecondToolbarToggleAccessPointContribution.INSTANCE.register(
-                        controller, context);
-            }
-        } catch (Throwable failure) {
-            logFailure("Second Toolbar controller contribution failed", failure);
         }
     }
 

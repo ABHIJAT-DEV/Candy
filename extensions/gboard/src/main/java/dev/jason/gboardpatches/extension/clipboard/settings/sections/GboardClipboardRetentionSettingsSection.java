@@ -40,48 +40,23 @@ final class GboardClipboardRetentionSettingsSection {
         String[] labels = new String[] {
                 GboardSettingsText.get(
                         context,
-                        R.string.gboard_patches_ttl_option_one_minute),
+                        R.string.gboard_patches_ttl_option_24_hours),
                 GboardSettingsText.get(
                         context,
-                        R.string.gboard_patches_ttl_option_one_hour_default),
-                GboardSettingsText.get(
-                        context,
-                        R.string.gboard_patches_option_infinite),
-                GboardSettingsText.get(
-                        context,
-                        R.string.gboard_patches_option_custom)
+                        R.string.gboard_patches_ttl_option_48_hours_default)
         };
         String[] values = new String[] {
-                Long.toString(GboardClipboardSettings.TTL_ONE_MINUTE_MS),
-                Long.toString(GboardClipboardSettings.DEFAULT_CLIPBOARD_TTL_MS),
-                Long.toString(GboardClipboardSettings.INFINITE_TTL_MS),
-                GboardClipboardSettings.PREF_VALUE_CUSTOM
+                Long.toString(GboardClipboardSettings.TTL_24_HOURS_MS),
+                Long.toString(GboardClipboardSettings.TTL_48_HOURS_MS)
         };
         GboardPatchesSettingsContract.showChoiceDialog(host,
                 GboardSettingsText.get(context, R.string.gboard_patches_pref_ttl),
                 labels,
                 values,
-                GboardClipboardSettingsSupport.readSelectionValue(
-                        preferences,
-                        GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_MS,
-                        Long.toString(GboardClipboardSettings.DEFAULT_CLIPBOARD_TTL_MS)),
-                GboardClipboardSettings.PREF_VALUE_CUSTOM,
-                () -> GboardPatchesSettingsContract.showPositiveIntegerDialog(host,
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_custom_ttl_dialog_title),
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_custom_ttl_dialog_hint),
-                        GboardClipboardSettings.readClipboardTtlCustomMinutes(preferences),
-                        value -> preferences.edit()
-                                .putString(
-                                        GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_MS,
-                                        GboardClipboardSettings.PREF_VALUE_CUSTOM)
-                                .putInt(
-                                        GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_CUSTOM_MINUTES,
-                                        value)
-                                .apply()),
+                Long.toString(GboardClipboardSettings.readClipboardTtlMs(preferences)),
+                "",
+                () -> {
+                },
                 value -> preferences.edit()
                         .putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_MS, value)
                         .apply());
@@ -143,28 +118,15 @@ final class GboardClipboardRetentionSettingsSection {
     }
 
     private String currentTtlLabel(Context context, SharedPreferences preferences) {
-        String selection = GboardClipboardSettingsSupport.readSelectionValue(
-                preferences,
-                GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_MS,
-                Long.toString(GboardClipboardSettings.DEFAULT_CLIPBOARD_TTL_MS));
-        if (GboardClipboardSettings.PREF_VALUE_CUSTOM.equals(selection)) {
-            return GboardClipboardSettingsSupport.formatCustomMinutesLabel(
-                    context,
-                    GboardClipboardSettings.readClipboardTtlCustomMinutes(preferences));
-        }
-        if (Long.toString(GboardClipboardSettings.TTL_ONE_MINUTE_MS).equals(selection)) {
+        if (GboardClipboardSettings.readClipboardTtlMs(preferences)
+                == GboardClipboardSettings.TTL_24_HOURS_MS) {
             return GboardSettingsText.get(
                     context,
-                    R.string.gboard_patches_ttl_option_one_minute);
-        }
-        if (Long.toString(GboardClipboardSettings.INFINITE_TTL_MS).equals(selection)) {
-            return GboardSettingsText.get(
-                    context,
-                    R.string.gboard_patches_option_infinite);
+                    R.string.gboard_patches_ttl_option_24_hours);
         }
         return GboardSettingsText.get(
                 context,
-                R.string.gboard_patches_ttl_option_one_hour_default);
+                R.string.gboard_patches_ttl_option_48_hours_default);
     }
 
     private String currentMaxCountLabel(Context context, SharedPreferences preferences) {

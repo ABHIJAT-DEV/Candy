@@ -22,28 +22,18 @@ public final class GboardClipboardSettingsFeature
     private static final String FALLBACK_HEADER_BADGE = "Gboard";
     private static final String FALLBACK_ENTRY_TITLE = "Clipboard";
     private static final String FALLBACK_ENTRY_SUMMARY =
-            "Adjusts clipboard retention, item limits, preview lines, metadata labels, order"
-                    + " index, columns, and the phone-hosted Web Clipboard.";
+            "Adjusts clipboard retention and item limits.";
     private static final String FALLBACK_ERROR_TITLE = "Clipboard settings unavailable";
     private static final String FALLBACK_ERROR_SUMMARY =
             "The clipboard settings screen failed to load. Reopen Gboard settings and try"
                     + " again.";
     private static final String FALLBACK_SECTION_GENERAL = "General";
-    private static final String FALLBACK_SECTION_METADATA = "Metadata";
-    private static final String FALLBACK_SECTION_LAYOUT = "Layout";
     private static final String FALLBACK_SECTION_RETENTION = "Retention";
-    private static final String FALLBACK_SECTION_EXTENSIONS = "Extensions";
 
-    private final GboardClipboardMetadataSettingsSection metadataSection =
-            new GboardClipboardMetadataSettingsSection();
-    private final GboardClipboardLayoutSettingsSection layoutSection =
-            new GboardClipboardLayoutSettingsSection();
     private final GboardClipboardRetentionSettingsSection retentionSection =
             new GboardClipboardRetentionSettingsSection();
     private final GboardClipboardContentLimitSettingsRow contentLimitSettingsRow =
             new GboardClipboardContentLimitSettingsRow();
-    private final GboardWebClipboardSettingsFeature webClipboardFeature =
-            new GboardWebClipboardSettingsFeature();
 
     private String headerBadge = FALLBACK_HEADER_BADGE;
     private String entryTitle = FALLBACK_ENTRY_TITLE;
@@ -51,10 +41,7 @@ public final class GboardClipboardSettingsFeature
     private String errorTitle = FALLBACK_ERROR_TITLE;
     private String errorSummary = FALLBACK_ERROR_SUMMARY;
     private String sectionGeneral = FALLBACK_SECTION_GENERAL;
-    private String sectionMetadata = FALLBACK_SECTION_METADATA;
-    private String sectionLayout = FALLBACK_SECTION_LAYOUT;
     private String sectionRetention = FALLBACK_SECTION_RETENTION;
-    private String sectionExtensions = FALLBACK_SECTION_EXTENSIONS;
 
     @Override
     public String getEntryTitle() {
@@ -76,23 +63,13 @@ public final class GboardClipboardSettingsFeature
         return "amber";
     }
 
-    public GboardPatchesSettingsContract.Feature getWebClipboardFeature() {
-        return webClipboardFeature;
-    }
-
-    @Override
-    public List<GboardPatchesSettingsContract.Feature> getNavigationChildren() {
-        return Collections.singletonList(webClipboardFeature);
-    }
-
     @Override
     public boolean isAvailable(Context context) {
         initializeText(context);
         return GboardPatchesFeatureAvailability.hasAnyFeature(
                 context,
                 GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_ENHANCEMENTS,
-                GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_CONTENT_LIMIT,
-                GboardPatchesFeatureAvailability.FEATURE_WEB_CLIPBOARD);
+                GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_CONTENT_LIMIT);
     }
 
     @Override
@@ -114,9 +91,6 @@ public final class GboardClipboardSettingsFeature
                     ? GboardPatchesFeatureAvailability.hasFeature(
                             context,
                             GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_CONTENT_LIMIT)
-                    : true;
-            boolean hasWebClipboard = canQueryAvailability
-                    ? webClipboardFeature.isAvailable(context)
                     : true;
             List<GboardPatchesSettingsContract.Section> sections =
                     new ArrayList<GboardPatchesSettingsContract.Section>();
@@ -169,21 +143,11 @@ public final class GboardClipboardSettingsFeature
 
                 appendSelectAllRows(generalRows, host, context, preferences, clipboardEnabled);
 
-                List<GboardPatchesSettingsContract.Row> metadataRows =
-                        new ArrayList<GboardPatchesSettingsContract.Row>();
-                metadataSection.appendRows(metadataRows, host, preferences, clipboardEnabled);
-
-                List<GboardPatchesSettingsContract.Row> layoutRows =
-                        new ArrayList<GboardPatchesSettingsContract.Row>();
-                layoutSection.appendRows(layoutRows, host, preferences, clipboardEnabled);
-
                 List<GboardPatchesSettingsContract.Row> retentionRows =
                         new ArrayList<GboardPatchesSettingsContract.Row>();
                 retentionSection.appendRows(retentionRows, host, preferences, clipboardEnabled);
 
                 sections.add(new GboardPatchesSettingsContract.Section(sectionGeneral, generalRows));
-                sections.add(new GboardPatchesSettingsContract.Section(sectionMetadata, metadataRows));
-                sections.add(new GboardPatchesSettingsContract.Section(sectionLayout, layoutRows));
                 if (hasClipboardContentLimit) {
                     contentLimitSettingsRow.appendRow(retentionRows, host);
                 }
@@ -195,19 +159,6 @@ public final class GboardClipboardSettingsFeature
                 contentLimitSettingsRow.appendRow(retentionRows, host);
                 sections.add(new GboardPatchesSettingsContract.Section(
                         sectionRetention, retentionRows));
-            }
-
-            if (hasWebClipboard) {
-                List<GboardPatchesSettingsContract.Row> extensionRows =
-                        new ArrayList<GboardPatchesSettingsContract.Row>();
-                extensionRows.add(new GboardPatchesSettingsContract.NavigationRow(
-                        webClipboardFeature.getEntryTitle(),
-                        webClipboardFeature.getHostedEntrySummary(context, preferences),
-                        true,
-                        () -> GboardPatchesSettingsContract.openFeature(host, webClipboardFeature)));
-                sections.add(new GboardPatchesSettingsContract.Section(
-                        sectionExtensions,
-                        extensionRows));
             }
 
             if (sections.isEmpty()) {
@@ -292,18 +243,9 @@ public final class GboardClipboardSettingsFeature
         sectionGeneral = GboardSettingsText.get(
                 context,
                 R.string.gboard_patches_clipboard_section_general);
-        sectionMetadata = GboardSettingsText.get(
-                context,
-                R.string.gboard_patches_clipboard_section_metadata);
-        sectionLayout = GboardSettingsText.get(
-                context,
-                R.string.gboard_patches_clipboard_section_layout);
         sectionRetention = GboardSettingsText.get(
                 context,
                 R.string.gboard_patches_clipboard_section_retention);
-        sectionExtensions = GboardSettingsText.get(
-                context,
-                R.string.gboard_patches_clipboard_section_extensions);
     }
 
     private boolean canQueryFeatureAvailability(Context context) {

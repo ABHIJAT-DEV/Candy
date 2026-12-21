@@ -43,7 +43,7 @@ final class GboardClipboardRuntimeSupport {
     static final long INFINITE_TTL_MS = -1L;
     static final int INFINITE_TTL_MINUTES = -1;
     static final int INFINITE_MAX_COUNT = -1;
-    static final int DEFAULT_TTL_MINUTES = 60;
+    static final int DEFAULT_TTL_MINUTES = 48 * 60;
     static final int DEFAULT_MAX_COUNT = 100;
     static final int DEFAULT_PREVIEW_LINES = 5;
 

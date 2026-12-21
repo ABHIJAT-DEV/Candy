@@ -23,7 +23,9 @@ public final class GboardClipboardContentLimitSettingsRow {
                         R.string.gboard_patches_clipboard_content_limit_title),
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_clipboard_content_limit_summary),
-                Integer.toString(currentValue),
+                GboardSettingsText.format(context,
+                        R.string.gboard_patches_clipboard_content_limit_value,
+                        String.format(java.util.Locale.US, "%,d", currentValue)),
                 true,
                 () -> GboardPatchesSettingsContract.showPositiveIntegerDialog(
                         host,
