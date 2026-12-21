@@ -43,7 +43,7 @@ typealias MutableField = PixelBoardMutableField
 typealias MutableMethod = PixelBoardMutableMethod
 typealias ExternalLabel = PixelBoardExternalLabel
 typealias Option<T> = PixelBoardOption<T>
-typealias PatchBuilder = PixelBoardPatchBuilder
+typealias PatchBuilder<T> = PixelBoardPatchBuilder<T>
 
 inline fun resourcePatch(
     name: String? = null,
@@ -59,7 +59,7 @@ inline fun bytecodePatch(
     noinline block: BytecodePatchBuilder.() -> Unit = {},
 ): BytecodePatch = pixelboardBytecodePatch(name, description, default, block)
 
-inline fun PatchBuilder.stringOption(
+inline fun PatchBuilder<*>.stringOption(
     key: String,
     default: String? = null,
     values: Map<String, String>? = null,

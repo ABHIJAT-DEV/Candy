@@ -8,6 +8,7 @@
  */
 package com.akshaykadam.pixelboard.patches.gboard.registry
 
+import com.akshaykadam.pixelboard.patches.shared.Compatibility
 import com.akshaykadam.pixelboard.patches.shared.Patch
 import com.akshaykadam.pixelboard.patches.shared.ResourcePatchBuilder
 import com.akshaykadam.pixelboard.patches.shared.resourcePatch
@@ -166,11 +167,11 @@ object GboardPublishedPatchCatalog {
             PublishedPatch(
                 name = patch.name!!,
                 description = patch.description,
-                use = patch.use,
+                use = patch.default,
                 dependencies = patch.dependencies.mapNotNull { dependency -> dependency.name }.sorted(),
-                compatiblePackages = patch.compatiblePackages?.associate { (packageName, versions) ->
-                    packageName to versions
-                },
+                compatiblePackages = patch.compatibility?.mapNotNull { compatibility ->
+                    compatibility.publishedPackageVersions()
+                }?.toMap(),
                 options = patch.options.values.map { option ->
                     PublishedPatch.Option(
                         key = option.key,
@@ -195,6 +196,16 @@ object GboardPublishedPatchCatalog {
         }
 
         return gson.toJson(inventory) + "\n"
+    }
+
+
+    private fun Compatibility.publishedPackageVersions(): Pair<String, Set<String>?>? {
+        val packageName = packageName ?: return null
+        val listedTargets = targets.filter { target -> !target.isExperimental }.ifEmpty { targets }
+        if (listedTargets.isEmpty() || listedTargets.any { target -> target.version == null }) {
+            return packageName to null
+        }
+        return packageName to listedTargets.mapTo(linkedSetOf()) { target -> target.version!! }
     }
 
     private class PublishedPatch(
