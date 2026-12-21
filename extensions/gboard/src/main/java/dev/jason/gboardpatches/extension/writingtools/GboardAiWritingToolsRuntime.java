@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import dev.jason.gboardpatches.extension.settings.GboardExpressiveLookSettings;
+
 /**
  * PixelBoard runtime engine for Gboard 18.0.3 AI Writing Tools and Proofread capabilities.
  * Controls feature flags, model versions, and text stylization hooks dynamically.
@@ -568,6 +570,20 @@ public final class GboardAiWritingToolsRuntime {
             }
             String flagName = readFlagName(receiver);
             Context context = resolveContext();
+            // PixelBoard (GPL-3.0) Expressive look: rounded top corners and
+            // Belka rounded keycaps, forced only while the toggle is on.
+            if (GboardExpressiveLookSettings.isExpressiveLookPhenotypeFlag(flagName)) {
+                boolean enabled = GboardExpressiveLookSettings.isEnabled(context);
+                Object target = GboardExpressiveLookSettings.computeOverrideValue(
+                        flagName, originalResult, enabled);
+                if (target != null && !target.equals(originalResult)) {
+                    logLimited(FLAG_LOG_COUNT,
+                            "flag=" + flagName
+                                    + ", original=" + describe(originalResult)
+                                    + ", enforced=" + describe(target));
+                }
+                return target;
+            }
             // The renamed package receives no server-side Phenotype config, so stock
             // features that default to false in decompiled code (such as Device Intelligence
             // autofill chips, emoji scaling, access points menu redesign, autofill quick settings
