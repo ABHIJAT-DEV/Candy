@@ -5,8 +5,6 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -43,18 +41,7 @@ public final class GboardAccessPointCountSettingsFeatureTest {
         Assert.assertEquals("6", count.getCurrentValue());
         Assert.assertTrue(count.isEnabled());
 
-        GboardPatchesSettingsContract.PreviewSpec preview = toggle.getPreviewSpec();
-        Assert.assertNotNull(preview);
-        Assert.assertEquals("", preview.getMessage());
-        Assert.assertEquals(1, preview.getMediaItems().size());
-        GboardPatchesSettingsContract.PreviewImage image =
-                (GboardPatchesSettingsContract.PreviewImage) preview.getMediaItems().get(0);
-        Assert.assertEquals("settings-previews/accesspointcount/enabled.png",
-                image.getAssetPath());
-        Assert.assertEquals("", image.getCaption());
-        Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
-                image.getAssetPath())));
+        Assert.assertNull(toggle.getPreviewSpec());
     }
 
     @Test

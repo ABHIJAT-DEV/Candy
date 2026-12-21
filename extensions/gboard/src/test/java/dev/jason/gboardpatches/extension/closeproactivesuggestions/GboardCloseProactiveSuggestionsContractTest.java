@@ -10,8 +10,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
 import java.lang.reflect.Proxy;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
@@ -61,7 +59,7 @@ public final class GboardCloseProactiveSuggestionsContractTest {
     }
 
     @Test
-    public void patchesScreenHasOneSummarylessDefaultOnToggleAndOnePreviewImage() {
+    public void patchesScreenHasOneSummarylessDefaultOnToggleAndNoPreview() {
         GboardCloseProactiveSuggestionsSettingsFeature feature =
                 new GboardCloseProactiveSuggestionsSettingsFeature(
                         RuntimeEnvironment.getApplication());
@@ -76,17 +74,7 @@ public final class GboardCloseProactiveSuggestionsContractTest {
                 (GboardPatchesSettingsContract.ToggleRow) screen.getRows().get(0);
         Assert.assertTrue(row.isChecked());
         Assert.assertEquals("", row.getSummary());
-        Assert.assertEquals(1, row.getPreviewSpec().getMediaItems().size());
-        GboardPatchesSettingsContract.PreviewImage preview =
-                (GboardPatchesSettingsContract.PreviewImage)
-                        row.getPreviewSpec().getMediaItems().get(0);
-        Assert.assertEquals(
-                "settings-previews/closeproactivesuggestions/"
-                        + "01_close_proactive_suggestions.png",
-                preview.getAssetPath());
-        Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
-                preview.getAssetPath())));
+        Assert.assertNull(row.getPreviewSpec());
     }
 
     private static SharedPreferences throwingPreferences() {
