@@ -153,7 +153,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
 }
 
 object GboardPublishedPatchCatalog {
-    val publishedRegistrations: Set<Patch<*>> = linkedSetOf(
+    val publishedRegistrations: Set<Patch> = linkedSetOf(
         gboardAdvancedVoiceTypingPatch,
         gboardAiWritingToolsPatch,
         gboardSignatureBypassPatch,

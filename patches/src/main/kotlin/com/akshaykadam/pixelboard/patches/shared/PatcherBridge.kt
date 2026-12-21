@@ -29,7 +29,7 @@ import com.android.tools.smali.dexlib2.iface.Field as DexlibField
 import com.android.tools.smali.dexlib2.iface.Method as DexlibMethod
 import java.io.File
 
-typealias Patch<T> = PixelBoardPatch<T>
+typealias Patch = PixelBoardPatch
 typealias BytecodePatch = PixelBoardBytecodePatch
 typealias BytecodePatchBuilder = PixelBoardBytecodePatchBuilder
 typealias BytecodePatchContext = PixelBoardBytecodePatchContext
@@ -43,7 +43,7 @@ typealias MutableField = PixelBoardMutableField
 typealias MutableMethod = PixelBoardMutableMethod
 typealias ExternalLabel = PixelBoardExternalLabel
 typealias Option<T> = PixelBoardOption<T>
-typealias PatchBuilder<T> = PixelBoardPatchBuilder<T>
+typealias PatchBuilder = PixelBoardPatchBuilder
 
 inline fun resourcePatch(
     name: String? = null,
@@ -59,7 +59,7 @@ inline fun bytecodePatch(
     noinline block: BytecodePatchBuilder.() -> Unit = {},
 ): BytecodePatch = pixelboardBytecodePatch(name, description, default, block)
 
-inline fun PatchBuilder<*>.stringOption(
+inline fun PatchBuilder.stringOption(
     key: String,
     default: String? = null,
     values: Map<String, String>? = null,

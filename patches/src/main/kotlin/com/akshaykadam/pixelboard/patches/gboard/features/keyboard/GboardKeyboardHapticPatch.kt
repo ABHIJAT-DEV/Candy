@@ -22,6 +22,7 @@ private val PRESS_EFFECT_PLAYER_CLASSES = listOf(
     "Lpiq;", // 18.6.3 text handle / cursor drag haptics
     "Lprr;", // 18.8.3 text handle / cursor drag haptics
     "Lsvt;", // 18.6.10 text handle / cursor drag haptics
+    "Lafyw;", // 18.8.4 PressEffectPlayerImpl
 )
 
 internal val gboardKeyboardHapticPatch = bytecodePatch(
@@ -32,16 +33,6 @@ internal val gboardKeyboardHapticPatch = bytecodePatch(
 
     execute {
         val candidateClasses = mutableSetOf<MutableClass>()
-
-        try {
-            val matchingClasses = getAllClassesWithString(
-                "com/google/android/libraries/inputmethod/keypresseffect/module/PressEffectPlayerImpl"
-            )
-            for (classDef in matchingClasses) {
-                mutableClassDefByOrNull(classDef.type)?.let { candidateClasses.add(it) }
-            }
-        } catch (_: Throwable) {
-        }
 
         for (classType in PRESS_EFFECT_PLAYER_CLASSES) {
             mutableClassDefByOrNull(classType)?.let { candidateClasses.add(it) }
