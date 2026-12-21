@@ -10,7 +10,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardSecondToolbarLifecyclePatch = bytecodePatch(
-    description = "接入 Second Toolbar Row 的 input session lifecycle。",
+    description = "Wire the Second Toolbar Row into the input session lifecycle.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

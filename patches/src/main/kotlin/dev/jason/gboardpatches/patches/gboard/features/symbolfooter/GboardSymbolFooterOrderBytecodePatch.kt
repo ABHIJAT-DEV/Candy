@@ -30,7 +30,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 private const val EXPRESSION_CORPUS_MANAGER_CLASS = "Lgzo;"
 
 internal val gboardSymbolFooterOrderBytecodePatch = bytecodePatch(
-    description = "依使用者設定重排 expression footer corpus list。"
+    description = "Reorder the expression footer corpus list according to the user setting."
 ) {
     dependsOn(gboardPatchesExtensionCarrierPatch)
 

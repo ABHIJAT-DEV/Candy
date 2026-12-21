@@ -10,7 +10,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardTopRowPanelLifecyclePatch = bytecodePatch(
-    description = "接入 Snippets & Scripts 工具列浮動面板的 input session lifecycle。",
+    description = "Wire the Snippets & Scripts toolbar floating panel into the input session lifecycle.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

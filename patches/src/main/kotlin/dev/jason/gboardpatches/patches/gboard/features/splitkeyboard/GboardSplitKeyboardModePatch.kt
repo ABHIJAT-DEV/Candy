@@ -22,7 +22,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 
 internal val gboardSplitKeyboardModePatch = bytecodePatch(
-    description = "加入自動分離生命週期與目前已分離時的還原動作橋接",
+    description = "Add the auto-split lifecycle and the restore-action bridge for when already split.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

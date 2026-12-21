@@ -102,7 +102,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.GBOARD_PACKAGE_NAME
 val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
     featureId = "emoji_kitchen_browse",
     name = "Emoji Kitchen Browse",
-    description = "啟用表情符號廚房右側展開瀏覽按鈕\nEnable the Emoji Kitchen expand browse button.",
+    description = "Enable the Emoji Kitchen expand browse button.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -117,7 +117,7 @@ val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
 val gboardKeypressHapticsPatch = gboardPublicResourcePatch(
     featureId = "keypress_haptics",
     name = "Keypress Vibration Intensity Control",
-    description = "將按鍵震動由持續時間改為力度控制。\nControl keypress vibration intensity instead of duration.",
+    description = "Control keypress vibration intensity instead of duration.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -149,7 +149,7 @@ private fun gboardPublicResourcePatch(
 val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
     featureId = "english_qwerty_up_flick_uppercase",
     name = "English QWERTY Up-Flick Uppercase",
-    description = "英文 QWERTY 鍵盤上滑大小寫\nFlick up on the English QWERTY keyboard to toggle uppercase and lowercase.",
+    description = "Flick up on the English QWERTY keyboard to toggle uppercase and lowercase.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -164,8 +164,7 @@ val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
 val gboardHideLongPressAccentsPatch = gboardPublicResourcePatch(
     featureId = "hide_long_press_accents",
     name = "Hide Long-Press Accents",
-    description = "在拉丁字母長按彈窗中隱藏重音字母，保留符號與長按編輯快捷鍵\n" +
-        "Hide accented Latin letter variants in long-press popups while keeping symbols and editing shortcuts.",
+    description = "Hide accented Latin letter variants in long-press popups while keeping symbols and editing shortcuts.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -181,8 +180,7 @@ val gboardHideLongPressAccentsPatch = gboardPublicResourcePatch(
 val gboardLongPressQuickActionsPatch = gboardPublicResourcePatch(
     featureId = "long_press_editing_shortcuts",
     name = "Long-Press Editing Shortcuts",
-    description = "在英文 QWERTY 與注音鍵盤加入全選、復原、複製、剪下、貼上與重做長按快捷鍵\n" +
-        "Add Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts " +
+    description = "Add Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts " +
         "to English QWERTY and Zhuyin.",
     default = true,
 ) {
@@ -198,8 +196,7 @@ val gboardLongPressQuickActionsPatch = gboardPublicResourcePatch(
 val gboardSpacebarLogoPatch = gboardPublicResourcePatch(
     featureId = "g_logo_on_spacebar",
     name = "G Logo on Spacebar",
-    description = "自訂空白鍵圖示、圖片、顏色及大小，並隱藏語言名稱\n" +
-        "Choose a built-in or imported spacebar image, its colors and size, and hide the language label.",
+    description = "Choose a built-in or imported spacebar image, its colors and size, and hide the language label.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -214,8 +211,7 @@ val gboardSpacebarLogoPatch = gboardPublicResourcePatch(
 val gboardManualIncognitoModePatch = gboardPublicResourcePatch(
     featureId = "incognito_mode_toggle",
     name = "Incognito Mode Toggle",
-    description = "在 Access Point 工具列新增無痕模式切換按鈕，並可設定無痕模式下是否啟用剪貼簿與語音輸入\n" +
-        "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
+    description = "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -233,8 +229,7 @@ val gboardManualIncognitoModePatch = gboardPublicResourcePatch(
 val gboardEditingAccessPointsPatch = gboardPublicResourcePatch(
     featureId = "editing_access_points",
     name = "Toolbar Editing Buttons",
-    description = "將全選、複製、剪下、貼上、向前刪除、行首／行尾、Tab 與方向鍵等按鈕加入選單。\n" +
-        "Add editing and cursor buttons such as Select All, Copy, Cut, Paste, Forward Delete, " +
+    description = "Add editing and cursor buttons such as Select All, Copy, Cut, Paste, Forward Delete, " +
         "Home/End, Tab, and arrows to the menu.",
     default = true,
 ) {
@@ -251,8 +246,7 @@ val gboardEditingAccessPointsPatch = gboardPublicResourcePatch(
 val gboardFloatingWebSearchPatch = gboardPublicResourcePatch(
     featureId = "floating_web_search",
     name = "Floating Web Search",
-    description = "直接從 Gboard 開啟懸浮網頁，快速搜尋需要的資訊。\n" +
-        "Open a floating web page directly from Gboard to quickly search for the information you need.",
+    description = "Open a floating web page directly from Gboard to quickly search for the information you need.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -269,8 +263,7 @@ val gboardFloatingWebSearchPatch = gboardPublicResourcePatch(
 val gboardSimpleCalculatorPatch = gboardPublicResourcePatch(
     featureId = "simple_calculator",
     name = "Simple Calculator",
-    description = "直接輸入算式，在 Gboard 推薦列顯示可捲動算式與答案。\n" +
-        "Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row.",
+    description = "Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -286,8 +279,7 @@ val gboardSimpleCalculatorPatch = gboardPublicResourcePatch(
 val gboardSwipeDismissPatch = gboardPublicResourcePatch(
     featureId = "swipe_down_to_dismiss_keyboard",
     name = "Swipe Down to Dismiss Keyboard",
-    description = "從建議列或工具列向下滑動以關閉鍵盤。\n" +
-        "Swipe down from the suggestions or toolbar to close the keyboard.",
+    description = "Swipe down from the suggestions or toolbar to close the keyboard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -303,8 +295,7 @@ val gboardSwipeDismissPatch = gboardPublicResourcePatch(
 val gboardShiftDeletePatch = gboardPublicResourcePatch(
     featureId = "shift_backspace_forward_delete",
     name = "Shift + Backspace Forward Delete",
-    description = "按住 Shift 再按退格鍵，會刪除游標右邊的字，作用等同電腦鍵盤的 Delete 鍵。\n" +
-        "Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard.",
+    description = "Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -320,8 +311,7 @@ val gboardShiftDeletePatch = gboardPublicResourcePatch(
 val gboardAdvancedVoiceTypingPatch = gboardPublicResourcePatch(
     featureId = "advanced_voice_typing",
     name = "Advanced Voice Typing",
-    description = "啟用進階語音輸入（包含自動標點功能），並另外為不支援進階語音輸入的繁體中文語音啟用自動標點\n" +
-        "Enable Advanced Voice Typing with automatic punctuation, and separately enable automatic punctuation for Traditional Chinese voice typing, which does not support Advanced Voice Typing.",
+    description = "Enable Advanced Voice Typing with automatic punctuation, and separately enable automatic punctuation for Traditional Chinese voice typing, which does not support Advanced Voice Typing.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -336,8 +326,7 @@ val gboardAdvancedVoiceTypingPatch = gboardPublicResourcePatch(
 val gboardBluetoothMicrophonePatch = gboardPublicResourcePatch(
     featureId = "use_bluetooth_microphone",
     name = "Use Bluetooth Microphone",
-    description = "啟用 語音輸入 -> 使用藍芽麥克風\n" +
-        "Enable Voice typing -> Use Bluetooth microphone.",
+    description = "Enable Voice typing -> Use Bluetooth microphone.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -353,8 +342,7 @@ val gboardBluetoothMicrophonePatch = gboardPublicResourcePatch(
 val gboardCursorTrackpadPatch = gboardPublicResourcePatch(
     featureId = "enable_cursor_trackpad_mode",
     name = "Enable cursor trackpad mode",
-    description = "長按空白鍵開啟游標觸控板與鎖定模式\n" +
-        "Long-press the space bar to use cursor trackpad and lock modes.",
+    description = "Long-press the space bar to use cursor trackpad and lock modes.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -370,7 +358,7 @@ val gboardCursorTrackpadPatch = gboardPublicResourcePatch(
 val gboardSplitKeyboardPatch = gboardPublicResourcePatch(
     featureId = "enable_split_keyboard",
     name = "Enable split keyboard",
-    description = "啟用分離式鍵盤\nEnable the split keyboard layout.",
+    description = "Enable the split keyboard layout.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -387,7 +375,7 @@ val gboardSplitKeyboardPatch = gboardPublicResourcePatch(
 val gboardAccessibilityLayoutPatch = gboardPublicResourcePatch(
     featureId = "enable_accessibility_layout",
     name = "Enable accessibility layout",
-    description = "啟用無障礙鍵盤配置\nEnable accessibility layout.",
+    description = "Enable accessibility layout.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -403,8 +391,7 @@ val gboardAccessibilityLayoutPatch = gboardPublicResourcePatch(
 val gboardRoundedKeyboardPanelPatch = gboardPublicResourcePatch(
     featureId = "rounded_keyboard_panel",
     name = "Rounded Keyboard Panel",
-    description = "自訂鍵盤面板哪些角落呈現圓角，並分別設定上方與下方半徑。\n" +
-        "Customize which corners of the keyboard panel are rounded, and set the top and bottom radii separately.",
+    description = "Customize which corners of the keyboard panel are rounded, and set the top and bottom radii separately.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -419,8 +406,7 @@ val gboardRoundedKeyboardPanelPatch = gboardPublicResourcePatch(
 val gboardExpressiveLookPatch = gboardPublicResourcePatch(
     featureId = "expressive_look",
     name = "Expressive Look",
-    description = "圓角頂部、太陽放射狀工具列按鈕與按鍵彈跳動畫（PixelBoard）。\n" +
-        "Rounded top corners, sunburst toolbar buttons and key bounce animation (PixelBoard).",
+    description = "Rounded top corners, sunburst toolbar buttons and key bounce animation (PixelBoard).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -439,8 +425,7 @@ val gboardExpressiveLookPatch = gboardPublicResourcePatch(
 val gboardFrostedGlassPatch = gboardPublicResourcePatch(
     featureId = "frosted_glass",
     name = "Frosted Glass",
-    description = "為鍵盤加入即時背景模糊與自訂主題透明度。\n" +
-        "Add live background blur and custom-theme opacity to the keyboard.",
+    description = "Add live background blur and custom-theme opacity to the keyboard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -456,8 +441,7 @@ val gboardFrostedGlassPatch = gboardPublicResourcePatch(
 val gboardAccessPointCountPatch = gboardPublicResourcePatch(
     featureId = "access_point_count",
     name = "Top Toolbar Item Count",
-    description = "自訂 Gboard 頂端工具列項目數量\n" +
-        "Customize the Gboard top toolbar item count.",
+    description = "Customize the Gboard top toolbar item count.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -473,8 +457,7 @@ val gboardAccessPointCountPatch = gboardPublicResourcePatch(
 val gboardCloseProactiveSuggestionsPatch = gboardPublicResourcePatch(
     featureId = "close_proactive_suggestions",
     name = "Close Proactive Suggestions",
-    description = "在主動建議列顯示關閉按鈕\n" +
-        "Show a dismiss button in the proactive suggestions bar.",
+    description = "Show a dismiss button in the proactive suggestions bar.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -490,8 +473,7 @@ val gboardCloseProactiveSuggestionsPatch = gboardPublicResourcePatch(
 val gboardCustomThemePatch = gboardPublicResourcePatch(
     featureId = "custom_theme",
     name = "Custom Theme",
-    description = "支援匯入自訂 ZIP 主題，並支援從 Rboard 官方儲存庫匯入精美主題。\n" +
-        "Import custom ZIP themes and beautiful themes from the official Rboard repository.",
+    description = "Import custom ZIP themes and beautiful themes from the official Rboard repository.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -508,7 +490,7 @@ val gboardCustomThemePatch = gboardPublicResourcePatch(
 val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
     featureId = "custom_symbols",
     name = "Custom Symbols",
-    description = "新增獨立的特殊符號分頁，長按逗號->愛心\nAdd a dedicated custom symbols tab and replace the long-press comma entry with a heart shortcut.",
+    description = "Add a dedicated custom symbols tab and replace the long-press comma entry with a heart shortcut.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -522,8 +504,7 @@ val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
 val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
     featureId = "swipeable_custom_top_row",
     name = "Snippets & Scripts",
-    description = "透過工具列懸浮面板輸入常用文字片段或執行 JavaScript 腳本\n" +
-        "Insert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
+    description = "Insert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -540,8 +521,7 @@ val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
 val gboardSecondToolbarRowPatch = gboardPublicResourcePatch(
     featureId = "second_toolbar_row",
     name = "Second Toolbar Row",
-    description = "新增常駐的第二排 Gboard 工具列按鈕，打字出現候選字時也不會消失\n" +
-        "Keep a persistent second row of Gboard toolbar buttons visible even while typing.",
+    description = "Keep a persistent second row of Gboard toolbar buttons visible even while typing.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -558,7 +538,7 @@ val gboardSecondToolbarRowPatch = gboardPublicResourcePatch(
 val gboardDeveloperOptionsPatch = gboardPublicResourcePatch(
     featureId = "developer_options",
     name = "Developer options",
-    description = "啟用 開發人員選項 與 Flag 編輯器，你可以自己修改Flag的值\nEnable Developer options and the Flag Editor, allowing you to modify flag values.",
+    description = "Enable Developer options and the Flag Editor, allowing you to modify flag values.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -573,7 +553,7 @@ val gboardDeveloperOptionsPatch = gboardPublicResourcePatch(
 val gboardSymbolsFooterOrderPatch = gboardPublicResourcePatch(
     featureId = "emojis_stickers_gifs_tab_order",
     name = "Emojis, stickers & GIFs Tab Order",
-    description = "自訂 Gboard「Emojis, stickers & GIFs」底部 tabs 的排序，支援拖曳調整\nCustomize the bottom tab order in Gboard's Emojis, stickers & GIFs panel with drag-and-drop reordering.",
+    description = "Customize the bottom tab order in Gboard's Emojis, stickers & GIFs panel with drag-and-drop reordering.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -589,7 +569,7 @@ val gboardSymbolsFooterOrderPatch = gboardPublicResourcePatch(
 val gboardClipboardEnhancementsPatch = gboardPublicResourcePatch(
     featureId = "clipboard_enhancements",
     name = "Clipboard Enhancements",
-    description = "增強剪貼簿的保留時間、數量上限、預覽行數、倒數/建立時間、順序編號與欄數\nEnhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count.",
+    description = "Enhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -610,7 +590,7 @@ val gboardClipboardEnhancementsPatch = gboardPublicResourcePatch(
 val gboardClipboardContentLimitPatch = gboardPublicResourcePatch(
     featureId = "clipboard_custom_character_limit",
     name = "Clipboard Custom Character Limit",
-    description = "自訂每個文字剪貼簿項目的最大字元數\nCustomize the maximum character count for each text clipboard item.",
+    description = "Customize the maximum character count for each text clipboard item.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -626,7 +606,7 @@ val gboardClipboardContentLimitPatch = gboardPublicResourcePatch(
 val gboardWebClipboardPatch = gboardPublicResourcePatch(
     featureId = "web_clipboard",
     name = "Web Clipboard",
-    description = "新增手機自架的 Web Clipboard，支援瀏覽器同步、配對碼與快速設定開關\nAdd the phone-hosted Web Clipboard with browser sync, pairing, and a Quick Settings Tile.",
+    description = "Add the phone-hosted Web Clipboard with browser sync, pairing, and a Quick Settings Tile.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -644,7 +624,7 @@ val gboardWebClipboardPatch = gboardPublicResourcePatch(
 val gboardDeviceIntelligencePatch = gboardPublicResourcePatch(
     featureId = "enable_inline_autofill_suggestions",
     name = "Enable Inline Autofill Suggestions",
-    description = "啟用內嵌自動填入建議\nEnable Inline Autofill Suggestions",
+    description = "Enable Inline Autofill Suggestions",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -660,7 +640,7 @@ val gboardDeviceIntelligencePatch = gboardPublicResourcePatch(
 val gboardGrammarCheckerFlagPatch = gboardPublicResourcePatch(
     featureId = "grammar_checker",
     name = "Grammar Checker",
-    description = "啟用 修正和建議 > 文法檢查\nEnable Text correction > Grammar check.",
+    description = "Enable Text correction > Grammar check.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -676,7 +656,7 @@ val gboardGrammarCheckerFlagPatch = gboardPublicResourcePatch(
 val gboardInlineSuggestionsFlagPatch = gboardPublicResourcePatch(
     featureId = "inline_suggestions",
     name = "Inline Suggestions",
-    description = "啟用 修正和建議 > 智慧撰寫\nEnable Text correction > Smart Compose.",
+    description = "Enable Text correction > Smart Compose.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -692,7 +672,7 @@ val gboardInlineSuggestionsFlagPatch = gboardPublicResourcePatch(
 val gboardKeyShapeSelectionFlagPatch = gboardPublicResourcePatch(
     featureId = "key_shape_selection",
     name = "Key Shape Selection",
-    description = "啟用圓角按鍵，主題詳情 > 按鍵形狀\nEnable Key shape in Theme details.",
+    description = "Enable Key shape in Theme details.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -708,7 +688,7 @@ val gboardKeyShapeSelectionFlagPatch = gboardPublicResourcePatch(
 val gboardAiWritingToolsPatch = gboardPublicResourcePatch(
     featureId = "ai_writing_tools",
     name = "AI Writing Tools",
-    description = "啟用 AI 撰寫工具，支援所有語言\nEnable AI writing tools with support for all languages.",
+    description = "Enable AI writing tools with support for all languages.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -724,8 +704,7 @@ val gboardAiWritingToolsPatch = gboardPublicResourcePatch(
 val gboardOcrScanTextPatch = gboardPublicResourcePatch(
     featureId = "enable_ocr_scan_text",
     name = "Enable OCR / Scan Text",
-    description = "啟用 OCR / 掃描文字功能，支援 拉丁、中文、日文、韓文 與 天城文 辨識後端\n" +
-        "Enable the OCR / Scan Text feature with Latin, Chinese, Japanese, Korean, and Devanagari recognition backends.",
+    description = "Enable the OCR / Scan Text feature with Latin, Chinese, Japanese, Korean, and Devanagari recognition backends.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -740,7 +719,7 @@ val gboardOcrScanTextPatch = gboardPublicResourcePatch(
 val gboardSettingsHomepagePatch = gboardPublicResourcePatch(
     featureId = "settings_homepage_override",
     name = "Settings Homepage Override",
-    description = "強制使用新版 Gboard 設定頁面\nForce the new Gboard settings homepage.",
+    description = "Force the new Gboard settings homepage.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -756,7 +735,7 @@ val gboardSettingsHomepagePatch = gboardPublicResourcePatch(
 val gboardLatinGlobeKeyIgnoreIntervalPatch = gboardPublicResourcePatch(
     featureId = "latin_globe_key_ignore_interval",
     name = "Latin Globe Key Ignore Interval",
-    description = "新增英文鍵盤地球鍵忽略時間覆寫，可獨立控制輸入後切語言延遲\nAdd an independent English globe key ignore interval override for post-typing language-switch delay.",
+    description = "Add an independent English globe key ignore interval override for post-typing language-switch delay.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -772,8 +751,7 @@ val gboardLatinGlobeKeyIgnoreIntervalPatch = gboardPublicResourcePatch(
 val gboardPackageRenamePatch = gboardPublicResourcePatch(
     featureId = "package_rename",
     name = "Package Rename",
-    description = "將套件名稱改成可自訂的值(預設 dev.jason.com...latin)，並可自訂 App 名稱，以便共存安裝\n" +
-        "Rename the package to a configurable name (default dev.jason.com...latin) and allow a " +
+    description = "Rename the package to a configurable name (default dev.jason.com...latin) and allow a " +
         "custom app name so it can be installed alongside the official Gboard.",
     default = true
 ) {
@@ -789,7 +767,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
             "Gboard Mod" to "Gboard Mod",
             "GboardWu" to "GboardWu",
         ),
-        title = "App 名稱 / App name",
+        title = "App name",
         description = "",
         required = true,
     ) { value ->
@@ -803,11 +781,8 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
             GBOARD_DEFAULT_PATCHED_PACKAGE_NAME to GBOARD_DEFAULT_PATCHED_PACKAGE_NAME,
             GBOARD_PACKAGE_NAME to GBOARD_PACKAGE_NAME,
         ),
-        title = "套件名稱 / Package name",
-        description = "必須是有效的 Android 套件名稱。選官方套件名稱 com.google.android.inputmethod.latin " +
-            "時只改 App 名稱、不改套件名稱，無法與官方 Gboard 共存安裝；" +
-            "其他工具改過的套件名稱不受支援。\n" +
-            "Must be a valid Android package name. Choosing the official package " +
+        title = "Package name",
+        description = "Must be a valid Android package name. Choosing the official package " +
             "com.google.android.inputmethod.latin changes only the app name and keeps the " +
             "package, so it cannot be installed alongside the official Gboard. " +
             "Packages renamed by other tools are not supported.",
@@ -829,7 +804,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
 val gboardSignatureBypassPatch = gboardPublicResourcePatch(
     featureId = "add_gboard_signature_bypass",
     name = "Add Gboard Signature Bypass",
-    description = "攔截 Gboard 的簽章白名單檢查並強制通過\nBypass Gboard signature whitelist checks and force them to pass.",
+    description = "Bypass Gboard signature whitelist checks and force them to pass.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

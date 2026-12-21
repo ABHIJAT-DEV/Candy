@@ -8,7 +8,7 @@ internal const val SECOND_TOOLBAR_FEATURE_MARKER =
     "dev.jason.gboardpatches.feature.second_toolbar"
 
 internal val gboardSecondToolbarFeatureMarkerPatch = resourcePatch(
-    description = "標記 Second Toolbar Row feature 已被打入 target APK。",
+    description = "Mark the Second Toolbar Row feature as patched into the target APK.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     finalize { applyFeatureMarker(SECOND_TOOLBAR_FEATURE_MARKER) }

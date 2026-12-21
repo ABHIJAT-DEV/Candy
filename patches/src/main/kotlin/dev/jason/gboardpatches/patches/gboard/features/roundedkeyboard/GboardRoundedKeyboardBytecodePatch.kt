@@ -29,7 +29,7 @@ private const val WRAPPER_COPY_WITH_RADII_HELPER =
     "jasondevRoundedKeyboardCopyWithRadii"
 
 internal val gboardRoundedKeyboardBytecodePatch = bytecodePatch(
-    description = "套用可設定的鍵盤面板圓角。",
+    description = "Apply the configurable keyboard panel corner rounding.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

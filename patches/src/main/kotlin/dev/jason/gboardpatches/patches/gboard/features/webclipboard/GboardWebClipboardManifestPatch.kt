@@ -13,7 +13,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Document
 
 internal val gboardWebClipboardManifestPatch = resourcePatch(
-    description = "注入 Web Clipboard 所需 manifest components、permissions 與 tile drawable。"
+    description = "Inject the manifest components, permissions, and tile drawable Web Clipboard needs."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

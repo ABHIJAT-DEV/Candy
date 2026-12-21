@@ -17,7 +17,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 
 internal val gboardSplitKeyboardAccessPointPatch = bytecodePatch(
-    description = "啟用 split Access Point 狀態並補入 Access Points 排序清單",
+    description = "Enable the split Access Point state and add it to the Access Points ordering list.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

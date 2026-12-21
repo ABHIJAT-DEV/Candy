@@ -14,7 +14,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardAccessPointContributionsPatch = bytecodePatch(
-    description = "集中注入 synthetic Access Point catalog 與 controller delegate。",
+    description = "Inject the synthetic Access Point catalog and controller delegate in one place.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
