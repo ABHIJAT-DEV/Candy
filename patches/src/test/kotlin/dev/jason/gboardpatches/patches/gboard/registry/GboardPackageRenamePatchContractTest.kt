@@ -47,8 +47,8 @@ class GboardPackageRenamePatchContractTest {
         assertEquals(APP_DISPLAY_NAME_PRESETS, option.values)
         assertEquals(1, patch.dependencies.size)
         assertEquals(
-            "將套件名稱改成可共存安裝的自訂值，選官方套件名稱時不改；" +
-                "改名時僅支援單一 APK 產物，不可搭配原套件名稱的 split APK。",
+            "Rename the package to a custom value that can be installed alongside the official app; leave it unchanged when the official package name is chosen. " +
+                "Renaming supports a single APK artifact only and cannot be combined with split APKs of the original package name.",
             patch.dependencies.single().description,
         )
         assertEquals("com.google.android.inputmethod.latin", GBOARD_PACKAGE_NAME)
@@ -148,21 +148,17 @@ class GboardPackageRenamePatchContractTest {
     private companion object {
         const val TARGET_VERSION = "18.8.3.1022711984-release-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
-            "將套件名稱改成可自訂的值(預設 dev.jason.com...latin)，並可自訂 App 名稱，以便共存安裝\n" +
-                "Rename the package to a configurable name (default dev.jason.com...latin) and " +
+            "Rename the package to a configurable name (default dev.jason.com...latin) and " +
                 "allow a custom app name so it can be installed alongside the official Gboard."
         const val PACKAGE_NAME_OPTION_KEY = "package_name"
-        const val PACKAGE_NAME_OPTION_TITLE = "套件名稱 / Package name"
+        const val PACKAGE_NAME_OPTION_TITLE = "Package name"
         const val PACKAGE_NAME_OPTION_DESCRIPTION =
-            "必須是有效的 Android 套件名稱。選官方套件名稱 com.google.android.inputmethod.latin " +
-                "時只改 App 名稱、不改套件名稱，無法與官方 Gboard 共存安裝；" +
-                "其他工具改過的套件名稱不受支援。\n" +
-                "Must be a valid Android package name. Choosing the official package " +
+            "Must be a valid Android package name. Choosing the official package " +
                 "com.google.android.inputmethod.latin changes only the app name and keeps the " +
                 "package, so it cannot be installed alongside the official Gboard. " +
                 "Packages renamed by other tools are not supported."
         const val APP_DISPLAY_NAME_OPTION_KEY = "app_display_name"
-        const val APP_DISPLAY_NAME_OPTION_TITLE = "App 名稱 / App name"
+        const val APP_DISPLAY_NAME_OPTION_TITLE = "App name"
         const val APP_DISPLAY_NAME_OPTION_DESCRIPTION = ""
         const val APP_DISPLAY_NAME_DEFAULT = "GboardWu"
         val APP_DISPLAY_NAME_PRESETS = linkedMapOf(

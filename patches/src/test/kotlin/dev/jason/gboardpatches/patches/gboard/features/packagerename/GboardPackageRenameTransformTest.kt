@@ -73,7 +73,7 @@ class GboardPackageRenameTransformTest {
     fun `application display name accepts safe unicode and rejects unsafe values`() {
         listOf(
             "Gboard Dev",
-            "Jason 鍵盤",
+            "Jason Keyboard",
             "Keyboard 🚀",
             "x".repeat(MAX_GBOARD_APP_DISPLAY_NAME_CODE_POINTS),
         ).forEach { value ->
@@ -115,7 +115,7 @@ class GboardPackageRenameTransformTest {
         val manifest = loadManifest()
         val resources = displayNameResources()
         val locales = listOf(
-            parse("<resources><string name=\"ime_name\">原生鍵盤</string></resources>", true),
+            parse("<resources><string name=\"ime_name\">Stock keyboard</string></resources>", true),
             parse("<resources><string name=\"ime_name\">Native keyboard</string></resources>", true),
         )
         val beforeLocales = locales.map(::serialize)
@@ -145,20 +145,20 @@ class GboardPackageRenameTransformTest {
 
         applyGboardApplicationDisplayName(manifest, "GboardWu", resources)
         assertEquals(once, listOf(serialize(manifest), serialize(resources)))
-        applyGboardApplicationDisplayName(manifest, "鍵盤 🚀", resources)
+        applyGboardApplicationDisplayName(manifest, "Keyboard 🚀", resources)
 
         val entries = elements(resources, "string").filter {
             it.getAttribute("name") == "gboard_patches_app_display_name"
         }
         assertEquals(1, entries.size)
-        assertEquals("\"鍵盤 🚀\"", entries.single().textContent)
+        assertEquals("\"Keyboard 🚀\"", entries.single().textContent)
     }
 
     @Test
     fun `display name preserves literal Android punctuation spaces and Unicode through XML`() {
         val manifest = loadManifest()
         val resources = displayNameResources()
-        val displayName = "Jason's <&> \"鍵盤\" \\  100% 🚀"
+        val displayName = "Jason's <&> \"Keyboard\" \\  100% 🚀"
 
         applyGboardApplicationDisplayName(manifest, displayName, resources)
 
@@ -166,7 +166,7 @@ class GboardPackageRenameTransformTest {
         val entry = elements(roundTrip, "string").single {
             it.getAttribute("name") == "gboard_patches_app_display_name"
         }
-        assertEquals("\"Jason\\'s <&> \\\"鍵盤\\\" \\\\  100% 🚀\"", entry.textContent)
+        assertEquals("\"Jason\\'s <&> \\\"Keyboard\\\" \\\\  100% 🚀\"", entry.textContent)
         assertEquals("false", entry.getAttribute("formatted"))
     }
 

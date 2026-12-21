@@ -17,8 +17,7 @@ class GboardEnglishQwertyPatchRegistrySourceTest {
         assertTrue(source.contains("name = \"English QWERTY Up-Flick Uppercase\""))
         assertTrue(
             source.contains(
-                "description = \"英文 QWERTY 鍵盤上滑大小寫\\n" +
-                    "Flick up on the English QWERTY keyboard to toggle uppercase and lowercase.\""
+                "description = \"Flick up on the English QWERTY keyboard to toggle uppercase and lowercase.\""
             )
         )
         assertFalse(source.contains("name = \"English QWERTY Slide Uppercase Toggle\""))
@@ -73,8 +72,8 @@ class GboardEnglishQwertyPatchRegistrySourceTest {
 
         val patchBlock = source.substring(patchStart, nextPatchStart)
         assertFalse(patchBlock.contains("booleanOption("))
-        assertFalse(patchBlock.contains("title = \"啟用英文鍵盤上滑大寫\""))
-        assertFalse(patchBlock.contains("\"啟用\" to true"))
+        assertFalse(patchBlock.contains("title = \"Enable English Up-Flick Uppercase\""))
+        assertFalse(patchBlock.contains("\"Enable\" to true"))
     }
 
     private fun readSource(): String =
