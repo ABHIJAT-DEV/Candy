@@ -213,7 +213,7 @@
     <string name="gboard_patches_top_row_editor_show_in_toolbar_summary">Registers this action as a toolbar button (also available in Second Toolbar) for one-tap execution. Restart Gboard after adding or removing buttons.</string>
     <string name="gboard_patches_top_row_editor_toolbar_icon_label">Toolbar icon</string>
     <string name="gboard_patches_top_row_editor_toolbar_label_label">Short badge text (optional)</string>
-    <string name="gboard_patches_top_row_editor_toolbar_label_hint">Auto-generated if blank. Press Enter or type %1$s for a new line (e.g. AI, Pr, 譯, हि).</string>
+    <string name="gboard_patches_top_row_editor_toolbar_label_hint">Auto-generated if blank. Press Enter or type %1$s for a new line (e.g. AI, Pr, Tr, हि).</string>
     <string name="gboard_patches_top_row_editor_script_label">JavaScript</string>
     <string name="gboard_patches_top_row_editor_script_hint">JavaScript</string>
     <string name="gboard_patches_top_row_editor_timeout_label">Timeout (ms)</string>

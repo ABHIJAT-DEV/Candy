@@ -26,7 +26,7 @@ public final class GboardCalculatorSettingsContractTest {
     public void usageSectionContainsTheTwoRequestedRowsAndAllLimits() throws Exception {
         String feature = read("src/main/java/dev/jason/gboardpatches/extension/calculator/"
                 + "GboardCalculatorSettingsFeature.java");
-        String text = GboardSettingsTextFiles.englishAndTraditionalChinese();
+        String text = GboardSettingsTextFiles.english();
 
         Assert.assertTrue(feature.indexOf("usageTitle,") < feature.indexOf("limitsTitle,"));
         Assert.assertTrue(text.contains("Inline result suggestion"));
