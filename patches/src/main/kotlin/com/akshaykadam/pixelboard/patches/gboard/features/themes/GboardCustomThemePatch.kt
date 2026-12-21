@@ -7,6 +7,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.isOpcode
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_BETA
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
@@ -44,9 +45,41 @@ internal val gboardCustomThemePatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        wirePreferencesSingleton()
-        wireCustomThemeDeletionSupport()
-        wireNativeThemeListingUi()
+        // Custom theme is the one carrier extra that hard-fails (error(...))
+        // when its structural anchors move. On 18.8.4-beta each wire step
+        // fails soft with a warning instead of aborting the bundle; other
+        // versions keep the hard failure. Partial mutations before a failed
+        // step are possible but still preferable to losing every patch.
+        if (packageMetadata.versionName != GBOARD_1884_BETA) {
+            wirePreferencesSingleton()
+            wireCustomThemeDeletionSupport()
+            wireNativeThemeListingUi()
+        } else {
+            try {
+                wirePreferencesSingleton()
+            } catch (failure: Throwable) {
+                System.err.println(
+                    "⚠️ Warning: Custom theme preferences singleton did not match " +
+                        "this Gboard build (${failure.message}); skipping (stock behaviour kept)",
+                )
+            }
+            try {
+                wireCustomThemeDeletionSupport()
+            } catch (failure: Throwable) {
+                System.err.println(
+                    "⚠️ Warning: Custom theme deletion support did not match " +
+                        "this Gboard build (${failure.message}); skipping (stock behaviour kept)",
+                )
+            }
+            try {
+                wireNativeThemeListingUi()
+            } catch (failure: Throwable) {
+                System.err.println(
+                    "⚠️ Warning: Custom theme native theme listing UI did not match " +
+                        "this Gboard build (${failure.message}); skipping (stock behaviour kept)",
+                )
+            }
+        }
     }
 }
 

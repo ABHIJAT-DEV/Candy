@@ -150,7 +150,10 @@ public final class GboardFeaturesMenuAccessibilityRuntime {
                 if (context != null) {
                     String packageName = context.getPackageName();
                     String version = context.getPackageManager().getPackageInfo(packageName, 0).versionName;
-                    String name = "18.8.3.1022711984-release-arm64-v8a".equals(version)
+                    // 0x7f1406f3 is "More features opened" on both 18.8.3
+                    // and 18.8.4-beta (value-verified).
+                    String name = ("18.8.3.1022711984-release-arm64-v8a".equals(version)
+                            || "18.8.4.1022711984-beta-arm64-v8a".equals(version))
                             ? "string_0x7f1406f3" : "string_0x7f14085b";
                     int resId = context.getResources().getIdentifier(name, "string", packageName);
                     if (resId != 0) {

@@ -90,19 +90,31 @@ internal val gboardClipboardClearBytecodePatch = bytecodePatch(
             method.containsString("state are not defined in ClipboardStateType")
         } ?: return@execute
 
-        val deleteItemsMethod = findDeleteItemsMethod(keyboardClass) ?: return@execute
-        val adapterField = findAdapterField(keyboardClass, deleteItemsMethod) ?: return@execute
-        val adapterClass = mutableClassDefByOrNull(adapterField.type) ?: return@execute
-        val itemsField = adapterClass.fields.firstOrNull { field ->
+        // Structural resolution; on 18.8.4-beta this yields adapter b:Llin;,
+        // items o:List, item Llgq; (id d:J, pinned n()Z), delete ap, notify bx.
+        val deleteItemsMethod = findDeleteItemsMethod(keyboardClass)
+        val adapterField = deleteItemsMethod?.let { findAdapterField(keyboardClass, it) }
+        val adapterClass = adapterField?.let { mutableClassDefByOrNull(it.type) }
+        val itemsField = adapterClass?.fields?.firstOrNull { field ->
             field.type == "Ljava/util/List;"
-        } ?: return@execute
-        val itemType = findItemType(keyboardClass, deleteItemsMethod) ?: return@execute
-        val itemClass = mutableClassDefByOrNull(itemType) ?: return@execute
-        val idField = itemClass.fields.firstOrNull { field ->
+        }
+        val itemType = deleteItemsMethod?.let { findItemType(keyboardClass, it) }
+        val itemClass = itemType?.let { mutableClassDefByOrNull(it) }
+        val idField = itemClass?.fields?.firstOrNull { field ->
             field.type == "J"
-        } ?: return@execute
-        val isPinnedMethodName = findIsPinnedMethodName(keyboardClass, itemType) ?: return@execute
-        val notifyDataSetChangedMethod = findNotifyDataSetChangedMethod(adapterClass) ?: return@execute
+        }
+        val isPinnedMethodName = itemType?.let { findIsPinnedMethodName(keyboardClass, it) }
+        val notifyDataSetChangedMethod = adapterClass?.let { findNotifyDataSetChangedMethod(it) }
+        if (deleteItemsMethod == null || adapterField == null || adapterClass == null ||
+            itemsField == null || itemType == null || idField == null ||
+            isPinnedMethodName == null || notifyDataSetChangedMethod == null
+        ) {
+            System.err.println(
+                "⚠️ Warning: Clipboard clear structural targets not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
         val updateSectionHeadersMethod = adapterClass.methods.firstOrNull { method ->
             method.parameterTypes == listOf("Z") && method.returnType == "V"
         }
@@ -149,7 +161,9 @@ private fun findDeleteItemsMethod(keyboardClass: MutableClass): MutableMethod? =
             instructions.any { instruction ->
                 instruction.isOpcode("INVOKE_INTERFACE") &&
                     ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-                        ref.name == "z" &&
+                        // Stock name is z; 18.8.4-beta renames it to A on Llku.
+                        // The other (SparseArray, Z) method only calls List.addAll.
+                        !ref.definingClass.startsWith("Ljava/") &&
                             ref.parameterTypes == listOf("Ljava/util/Collection;") &&
                             ref.returnType == "V"
                     } == true
@@ -257,25 +271,36 @@ private fun hookClipboardActivate(activateMethod: MutableMethod) {
         return
     }
 
-    // In ClipboardKeyboard.e(EditorInfo, Object), locate the second eW(...)Landroid/view/View;
-    // where the preceding sget-object fetches header view type 'a', then capture move-result-object.
+    // In ClipboardKeyboard.e(EditorInfo, Object), locate the header view lookup
+    // where the preceding sget-object fetches header view type 'a', then capture
+    // move-result-object. Stock calls it eW(...); 18.8.4-beta calls it
+    // cX(Lagpf;)Landroid/view/View; with the sget field type as the parameter.
     var headerResultIndex = -1
     var headerReg = -1
     for (i in 1 until instructions.size - 1) {
         val invoke = instructions[i]
         if (!invoke.isOpcode("INVOKE_VIRTUAL")) continue
         val methodRef = (invoke as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        if (methodRef.name != "eW" || methodRef.returnType != "Landroid/view/View;") continue
+        if (methodRef.returnType != "Landroid/view/View;") continue
         val sget = instructions[i - 1]
         val fieldRef = (sget as? ReferenceInstruction)?.reference as? FieldReference ?: continue
         if (fieldRef.name != "a") continue
+        if (methodRef.name != "eW" &&
+            methodRef.parameterTypes != listOf(fieldRef.type)
+        ) continue
         val moveResult = instructions[i + 1]
         if (!moveResult.isOpcode("MOVE_RESULT_OBJECT")) continue
         headerReg = (moveResult as? OneRegisterInstruction)?.registerA ?: continue
         headerResultIndex = i + 1
         break
     }
-    if (headerResultIndex < 0 || headerReg < 0 || headerReg > 15) return
+    if (headerResultIndex < 0 || headerReg < 0 || headerReg > 15) {
+        System.err.println(
+            "⚠️ Warning: Clipboard clear header view not found; " +
+                "skipping activation hook (stock behaviour kept)",
+        )
+        return
+    }
 
     // Keyboard.e copies p0 -> v0 in its prologue; locate that local alias so invoke-static stays <= v15.
     val selfAlias = instructions.firstOrNull { instruction ->

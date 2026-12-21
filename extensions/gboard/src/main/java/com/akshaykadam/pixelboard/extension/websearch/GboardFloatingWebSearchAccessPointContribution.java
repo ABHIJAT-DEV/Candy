@@ -39,9 +39,21 @@ public final class GboardFloatingWebSearchAccessPointContribution {
                     || !(original instanceof Set<?> collection)) {
                 return original;
             }
-            Class<?> immutableCollection = Class.forName(
-                    "xaf", false, original.getClass().getClassLoader());
-            if (!immutableCollection.isInstance(original)) return original;
+            // Catalog class: aucu on 18.8.4-beta, xaf on 18.8.3. The copy
+            // method keeps the name n(Collection) on both.
+            Class<?> immutableCollection = null;
+            for (String catalogName : new String[]{"aucu", "xaf"}) {
+                try {
+                    Class<?> candidate = Class.forName(
+                            catalogName, false, original.getClass().getClassLoader());
+                    if (candidate.isInstance(original)) {
+                        immutableCollection = candidate;
+                        break;
+                    }
+                } catch (Throwable ignoredCandidate) {
+                }
+            }
+            if (immutableCollection == null) return original;
             List<String> values = copyStrings(collection);
             if (values.size() != collection.size() || values.contains(TOKEN)) return original;
             values.add(TOKEN);
@@ -69,10 +81,19 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             Object builder = active.descriptorBuilderFactory.invoke(null);
             active.builderTokenMethod.invoke(builder, TOKEN);
             active.builderIconResourceMethod.invoke(builder, GOOGLE_G_DRAWABLE_ID);
-            active.builderLabelTextField.set(builder, label(safeContext));
+            Field labelField = active.builderLabelTextField;
+            if (labelField == null) {
+                // Beta builder is abstract (aads); the label String lives on
+                // the concrete builder instance (aaep.d).
+                labelField = builder.getClass().getDeclaredField("d");
+                labelField.setAccessible(true);
+            }
+            labelField.set(builder, label(safeContext));
             active.builderRunnableMethod.invoke(builder, new OpenAction(safeContext));
             Object descriptor = active.builderBuildMethod.invoke(builder);
-            active.controllerRegisterMethod.invoke(controller, descriptor, false);
+            Object registerTarget = active.registerTarget(controller);
+            if (registerTarget == null) return;
+            active.controllerRegisterMethod.invoke(registerTarget, descriptor, false);
         } catch (Throwable ignored) {
             // A synthetic Access Point must fail closed.
         }
@@ -149,12 +170,28 @@ public final class GboardFloatingWebSearchAccessPointContribution {
         final Method builderIconResourceMethod;
         final Field builderLabelTextField;
         final Method controllerRegisterMethod;
+        // Beta only: field chain from the controller (aaig) to the register
+        // receiver (aajn): aaig.j:aajf, then aajf.b:aajn. Null on stock,
+        // where the controller itself receives the register call.
+        final Field registerChainFirst;
+        final Field registerChainSecond;
 
         Handles(ClassLoader classLoader, Class<?> controllerClass, Method descriptorBuilderFactory,
                 Method builderTokenMethod, Method builderRunnableMethod,
                 Method builderBuildMethod, Method builderIconResourceMethod,
                 Field builderLabelTextField,
                 Method controllerRegisterMethod) {
+            this(classLoader, controllerClass, descriptorBuilderFactory, builderTokenMethod,
+                    builderRunnableMethod, builderBuildMethod, builderIconResourceMethod,
+                    builderLabelTextField, controllerRegisterMethod, null, null);
+        }
+
+        Handles(ClassLoader classLoader, Class<?> controllerClass, Method descriptorBuilderFactory,
+                Method builderTokenMethod, Method builderRunnableMethod,
+                Method builderBuildMethod, Method builderIconResourceMethod,
+                Field builderLabelTextField,
+                Method controllerRegisterMethod,
+                Field registerChainFirst, Field registerChainSecond) {
             this.classLoader = classLoader;
             this.controllerClass = controllerClass;
             this.descriptorBuilderFactory = descriptorBuilderFactory;
@@ -164,9 +201,23 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             this.builderIconResourceMethod = builderIconResourceMethod;
             this.builderLabelTextField = builderLabelTextField;
             this.controllerRegisterMethod = controllerRegisterMethod;
+            this.registerChainFirst = registerChainFirst;
+            this.registerChainSecond = registerChainSecond;
+        }
+
+        Object registerTarget(Object controller) throws Throwable {
+            if (registerChainFirst == null) return controller;
+            Object first = registerChainFirst.get(controller);
+            if (first == null || registerChainSecond == null) return null;
+            return registerChainSecond.get(first);
         }
 
         static Handles resolve(ClassLoader classLoader) throws Throwable {
+            try {
+                return resolve1884(classLoader);
+            } catch (Throwable betaFailure) {
+                // Fall through to the 18.8.3 shapes below.
+            }
             Class<?> descriptor = Class.forName("mvd", false, classLoader);
             Class<?> builder = Class.forName("muy", false, classLoader);
             Class<?> controller = Class.forName("myf", false, classLoader);
@@ -186,6 +237,37 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             return new Handles(classLoader, controller, descriptorBuilderFactory, builderTokenMethod,
                     builderRunnableMethod, builderBuildMethod, builderIconResourceMethod,
                     builderLabelTextField, controllerRegisterMethod);
+        }
+
+        /**
+         * Gboard 18.8.4-beta shapes: descriptor aadx (factory m()aads, which
+         * pre-sets every required AutoValue bit), abstract builder aads with
+         * token q(String), icon l(int), runnable v(Runnable), build b()aadx;
+         * label String on concrete builder aaep.d; register aajn.g(aadx, Z),
+         * reached from controller aaig via j:aajf then b:aajn.
+         */
+        private static Handles resolve1884(ClassLoader classLoader) throws Throwable {
+            Class<?> descriptor = Class.forName("aadx", false, classLoader);
+            Class<?> builder = Class.forName("aads", false, classLoader);
+            Class<?> controller = Class.forName("aaig", false, classLoader);
+            Class<?> registerOwner = Class.forName("aajn", false, classLoader);
+            Method descriptorBuilderFactory = method(descriptor, "m", builder, true);
+            Method builderTokenMethod = method(builder, "q", void.class, false, String.class);
+            Method builderRunnableMethod = method(builder, "v", void.class, false, Runnable.class);
+            Method builderBuildMethod = method(builder, "b", descriptor, false);
+            Method builderIconResourceMethod = method(builder, "l", void.class, false, int.class);
+            Method controllerRegisterMethod = method(
+                    registerOwner, "g", void.class, false, descriptor, boolean.class);
+            Field chainFirst = controller.getDeclaredField("j");
+            Field chainSecond = chainFirst.getType().getDeclaredField("b");
+            if (chainSecond.getType() != registerOwner) {
+                throw new NoSuchFieldException("aajf.b:aajn");
+            }
+            chainFirst.setAccessible(true);
+            chainSecond.setAccessible(true);
+            return new Handles(classLoader, controller, descriptorBuilderFactory, builderTokenMethod,
+                    builderRunnableMethod, builderBuildMethod, builderIconResourceMethod,
+                    null, controllerRegisterMethod, chainFirst, chainSecond);
         }
 
         private static Method method(Class<?> owner, String name, Class<?> result,

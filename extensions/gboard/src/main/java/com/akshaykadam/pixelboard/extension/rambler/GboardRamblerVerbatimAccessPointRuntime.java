@@ -37,6 +37,7 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
     private static final int DEFAULT_MENU_HOLDER_ID_18610 = 0x7f0b2a2f;
 
     private static final String[][] ACCESS_POINT_TARGETS = new String[][]{
+            {"aadx", "aads", "aaeo"}, // Gboard 18.8.4-beta (builder abstract, fields on aaep)
             {"mvd", "muy", "mvp"}, // Gboard 18.8.3
             {"pzl", "pzg", "pzw"}, // Gboard 18.6.10
             {"mmm", "mmh", "mmw"}, // Gboard 18.6.3
@@ -169,14 +170,24 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
         }
         classes.setExtra.invoke(builder, "highlighted", Boolean.valueOf(enabled));
         classes.setExtra.invoke(builder, "not_close_more_access_points", Boolean.TRUE);
-        try {
-            Class<?> pwuClass = Class.forName("pwu", false, appContext.getClassLoader());
-            Object[] constants = pwuClass.getEnumConstants();
-            if (constants != null && constants.length > 0) {
-                classes.setExtra.invoke(builder, "widget_modes", new HashSet<Object>(Arrays.asList(constants)));
+        boolean widgetModesSet = false;
+        // widget_modes enum: zyw on 18.8.4-beta, pwu on 18.8.3. The consumer
+        // only needs a Set containing the mode, so all constants work.
+        for (String enumName : new String[]{"zyw", "pwu"}) {
+            try {
+                Class<?> enumClass = Class.forName(enumName, false, appContext.getClassLoader());
+                Object[] constants = enumClass.getEnumConstants();
+                if (constants != null && constants.length > 0) {
+                    classes.setExtra.invoke(builder, "widget_modes",
+                            new HashSet<Object>(Arrays.asList(constants)));
+                    widgetModesSet = true;
+                    break;
+                }
+            } catch (Throwable ignoredCandidate) {
             }
-        } catch (Throwable t) {
-            Log.w(TAG, "widget_modes setup failed", t);
+        }
+        if (!widgetModesSet) {
+            Log.w(TAG, "widget_modes setup failed");
         }
         classes.setOnClick.invoke(builder, new Runnable() {
             @Override
@@ -196,7 +207,9 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
             }
         } catch (Throwable ignored) {
         }
-        return "mvd".equals(definitionClass.getName()) ? MENU_HOLDER_ID_1883 : DEFAULT_MENU_HOLDER_ID_18610;
+        String defName = definitionClass.getName();
+        return ("mvd".equals(defName) || "aadx".equals(defName))
+                ? MENU_HOLDER_ID_1883 : DEFAULT_MENU_HOLDER_ID_18610;
     }
 
     private static ResolvedClasses resolveClasses(ClassLoader classLoader) {
@@ -225,9 +238,15 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
                     continue;
                 }
 
-                Field[] iconFields = findFieldsByType(builderClass, Icon.class);
+                // Beta builder aads is abstract; String/Icon fields live on
+                // the concrete builder aaep (d/q String, c Icon).
+                Class<?> fieldOwner = builderClass;
+                if ("aads".equals(builderClass.getName())) {
+                    fieldOwner = Class.forName("aaep", false, classLoader);
+                }
+                Field[] iconFields = findFieldsByType(fieldOwner, Icon.class);
                 Field iconField = iconFields.length > 0 ? iconFields[0] : null;
-                Field[] stringFields = findFieldsByType(builderClass, String.class);
+                Field[] stringFields = findFieldsByType(fieldOwner, String.class);
 
                 ResolvedClasses resolved = new ResolvedClasses(
                         defClass,

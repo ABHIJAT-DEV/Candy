@@ -71,6 +71,22 @@ internal val gboardClipboardRecentLimitPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
+        // Gboard 18.8.4-beta: Lliu.k(Context, Z)Laubf regs=21 (const/4 v11, 5
+        // sizes the format array, then if-ge distinct-times, v11) and the live
+        // trim Llin.F()V regs=6 (const/4 v4, 5 then if-gt). No legacy builder.
+        val betaList = findMutableMethodOrNull(
+            GboardMethodTarget("Lliu;", "k", listOf("Landroid/content/Context;", "Z"), "Laubf;"),
+        )
+        val betaTrim = findMutableMethodOrNull(GboardMethodTarget("Llin;", "F", emptyList(), "V"))
+        if (betaList == null && betaTrim == null) {
+            System.err.println(
+                "⚠️ Warning: Clipboard recent-limit beta targets not found; " +
+                    "trying stock targets (stock behaviour kept if none match)",
+            )
+        }
+        betaList?.raiseLimitReusedByArray()
+        betaTrim?.raiseLimitBeforeCompare("IF_GT")
+
         findMutableMethodOrNull(CLIPBOARD_LIST_BUILDER)?.raiseLimitReusedByArray()
         findMutableMethodOrNull(CLIPBOARD_LEGACY_LIST_BUILDER)?.raiseLimitBeforeCompare("IF_GT")
         findMutableMethodOrNull(CLIPBOARD_LIVE_TRIM)?.raiseLimitBeforeCompare("IF_GT")

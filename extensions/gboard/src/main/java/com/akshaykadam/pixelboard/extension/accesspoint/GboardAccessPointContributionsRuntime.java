@@ -69,6 +69,31 @@ public final class GboardAccessPointContributionsRuntime {
             return;
         }
         ClassLoader loader = controller.getClass().getClassLoader();
+        // Gboard 18.8.4-beta: controller aaig holds the master catalog
+        // directly in field b:aucu (the order helper aa gh has no catalog
+        // field). Registration checks that catalog, so expand it in place.
+        if ("aaig".equals(controller.getClass().getName())) {
+            Class<?> catalogType1884 = Class.forName("aucu", false, loader);
+            Field catalogField = controller.getClass().getDeclaredField("b");
+            if (catalogField.getType() != catalogType1884) {
+                throw new NoSuchFieldException("aaig.b:aucu");
+            }
+            catalogField.setAccessible(true);
+            Object stockCatalog = catalogField.get(controller);
+            if (!(stockCatalog instanceof Set<?>)
+                    || !catalogType1884.isInstance(stockCatalog)) {
+                throw new IllegalStateException("AP master catalog must be an immutable Set");
+            }
+            Object expandedCatalog = includeOrderCatalog(context, stockCatalog);
+            if (!(expandedCatalog instanceof Set<?>)
+                    || !catalogType1884.isInstance(expandedCatalog)) {
+                throw new IllegalStateException("AP contribution must retain immutable Set");
+            }
+            if (expandedCatalog != stockCatalog) {
+                catalogField.set(controller, expandedCatalog);
+            }
+            return;
+        }
         Class<?> controllerType = Class.forName("myf", false, loader);
         Class<?> orderType = Class.forName("mxq", false, loader);
         Class<?> catalogType = Class.forName("xaf", false, loader);

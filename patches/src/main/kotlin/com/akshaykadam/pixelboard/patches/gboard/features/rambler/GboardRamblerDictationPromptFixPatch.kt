@@ -24,6 +24,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private val ramblerOnVoiceTextTargets = listOf(
+    // Gboard 18.8.4-beta: Lkoy.j(Lbbhr, Laksc, String)V regs=21; the session
+    // bundle builder Lkoy.u(Lwkw)Bundle carries user_preferences/session_type.
+    GboardMethodTarget("Lkoy;", "j", listOf("Lbbhr;", "Laksc;", "Ljava/lang/String;"), "V"),
     GboardMethodTarget("Lfiu;", "j", listOf("Labhx;", "Lsmg;", "Ljava/lang/String;"), "V"),
     GboardMethodTarget("Lisi;", "j", listOf("Ladxp;", "Lvni;", "Ljava/lang/String;"), "V"),
     GboardMethodTarget(
@@ -65,7 +68,14 @@ internal val gboardRamblerDictationPromptFixPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        ramblerOnVoiceTextTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) }?.let { method ->
+        val onVoiceText = ramblerOnVoiceTextTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) }
+        if (onVoiceText == null) {
+            System.err.println(
+                "⚠️ Warning: Rambler dictation on-voice-text target not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+        }
+        onVoiceText?.let { method ->
             val implementation = method.implementation
             val instructions = implementation?.instructions
             val call = RuntimeCallId.RAMBLER_DICTATION_RUNTIME_FILTER_VOICE_TEXT
@@ -81,7 +91,14 @@ internal val gboardRamblerDictationPromptFixPatch = bytecodePatch(
             }
         }
 
-        findSessionBundleBuilderMethod()?.applySessionBundlePreferencesHook()
+        val bundleBuilder = findSessionBundleBuilderMethod()
+        if (bundleBuilder == null) {
+            System.err.println(
+                "⚠️ Warning: Rambler session bundle builder not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+        }
+        bundleBuilder?.applySessionBundlePreferencesHook()
     }
 }
 

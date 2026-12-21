@@ -68,8 +68,19 @@ internal val gboardLanguageCycleDedupePatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
+        var matched = false
         LANGUAGE_CYCLE_TARGETS.forEach { target ->
-            findMutableMethodOrNull(target.method)?.routeNextEntryCalls(target)
+            findMutableMethodOrNull(target.method)?.let {
+                matched = true
+                it.routeNextEntryCalls(target)
+            }
+        }
+        if (!matched) {
+            // 18.8.4-beta entry/manager shapes are not derived yet.
+            System.err.println(
+                "⚠️ Warning: Language cycle dedupe target not found; " +
+                    "skipping (stock behaviour kept)",
+            )
         }
     }
 }

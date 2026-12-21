@@ -19,7 +19,9 @@ private const val STOCK_DEFAULT_RETENTION_HOURS = "1"
 private const val DEFAULT_RETENTION_HOURS = "48"
 private const val CLIPBOARD_HISTORY_RETENTION_KEY = 0x7f140914 // "clipboard_history_retention" (18.5.3)
 private const val CLIPBOARD_HISTORY_RETENTION_KEY_1863 = 0x7f1408fb // "clipboard_history_retention" (18.6.3)
+private const val CLIPBOARD_HISTORY_RETENTION_KEY_1884 = 0x7f14090c // "clipboard_history_retention" (18.8.4-beta, value-verified)
 private val CLIPBOARD_HISTORY_RETENTION_KEYS = setOf(
+    CLIPBOARD_HISTORY_RETENTION_KEY_1884,
     CLIPBOARD_HISTORY_RETENTION_KEY,
     CLIPBOARD_HISTORY_RETENTION_KEY_1863,
 )
@@ -45,6 +47,8 @@ private val CLIPBOARD_RETENTION_GETTER_18610 = GboardMethodTarget(
     "J",
 )
 private val CLIPBOARD_RETENTION_GETTERS = listOf(
+    // Gboard 18.8.4-beta: Lliu.a(Context)J regs=11, key const then "1" fallback.
+    GboardMethodTarget("Lliu;", "a", listOf("Landroid/content/Context;"), "J"),
     CLIPBOARD_RETENTION_GETTER,
     CLIPBOARD_RETENTION_GETTER_1863,
     GboardMethodTarget("Lfsg;", "a", listOf("Landroid/content/Context;"), "J"),
@@ -57,8 +61,18 @@ internal val gboardClipboardDefaultRetentionPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
+        var matched = false
         CLIPBOARD_RETENTION_GETTERS.forEach { target ->
-            findMutableMethodOrNull(target)?.useDefaultRetention()
+            findMutableMethodOrNull(target)?.let {
+                matched = true
+                it.useDefaultRetention()
+            }
+        }
+        if (!matched) {
+            System.err.println(
+                "⚠️ Warning: Clipboard default-retention getter not found; " +
+                    "skipping (stock behaviour kept)",
+            )
         }
     }
 }

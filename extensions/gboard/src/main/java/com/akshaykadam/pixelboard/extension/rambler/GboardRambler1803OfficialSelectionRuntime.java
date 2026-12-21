@@ -107,7 +107,20 @@ public final class GboardRambler1803OfficialSelectionRuntime {
 
             ClassLoader loader = context.getClassLoader();
 
-            // 0. In 18.5.3+: check nca.a(Context) only if it confirms true
+            // 0. In 18.8.4-beta: check aasq.a(Context) only if it confirms true
+            try {
+                Class<?> support = Class.forName("aasq", false, loader);
+                Method selection = support.getDeclaredMethod("a", Context.class);
+                selection.setAccessible(true);
+                Object value = selection.invoke(null, context);
+                if (Boolean.TRUE.equals(value)) {
+                    officialRamblerSelected = Boolean.TRUE;
+                    return Boolean.TRUE;
+                }
+            } catch (Throwable ignored) {
+            }
+
+            // 0b. In 18.5.3+: check nca.a(Context) only if it confirms true
             try {
                 Class<?> support = Class.forName("nca", false, loader);
                 Method selection = support.getDeclaredMethod("a", Context.class);

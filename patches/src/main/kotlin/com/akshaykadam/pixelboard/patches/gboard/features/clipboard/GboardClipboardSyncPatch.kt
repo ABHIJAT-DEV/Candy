@@ -3,6 +3,7 @@ package com.akshaykadam.pixelboard.patches.gboard.features.clipboard
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_BETA
 import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
@@ -23,6 +24,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private val clipboardOnStartInputViewTargets = listOf(
+    // Gboard 18.8.4-beta: Llkd.n(Laeup, EditorInfo, Z, Map, Ladbj)Z regs=7,
+    // iget-object f:Llju; (the ClipboardDataHandler) near the top.
+    GboardMethodTarget(
+        "Llkd;", "n",
+        listOf("Laeup;", "Landroid/view/inputmethod/EditorInfo;", "Z", "Ljava/util/Map;", "Ladbj;"), "Z",
+    ),
     GboardMethodTarget(
         "Lfsp;", "fH", listOf("Lpho;", "Landroid/view/inputmethod/EditorInfo;", "Z", "Ljava/util/Map;", "Lojw;"), "Z",
     ),
@@ -60,7 +67,14 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
 
     execute {
         installScreenshotClipboardObserver()
-        val method = clipboardOnStartInputViewTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) } ?: return@execute
+        val method = clipboardOnStartInputViewTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) }
+        if (method == null) {
+            System.err.println(
+                "⚠️ Warning: Clipboard sync onStartInputView target not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
         val implementation = method.implementation ?: return@execute
         val instructions = implementation.instructions
         val call = RuntimeCallId.CLIPBOARD_SYNC_RUNTIME_SYNC_ON_START_INPUT_VIEW
@@ -69,7 +83,8 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
         }
 
         val igetFIndex = instructions.indexOfFirst { instruction ->
-            instruction.isFieldReference("Lfsp;->f:Lfsl;") ||
+            instruction.isFieldReference("Llkd;->f:Llju;") ||
+                instruction.isFieldReference("Lfsp;->f:Lfsl;") ||
                 instruction.isFieldReference("Lfrc;->f:Lfqx;") ||
                 instruction.isFieldReference("Lfml;->f:Lfmg;") ||
                 (instruction.opcode == Opcode.IGET_OBJECT &&
@@ -84,7 +99,11 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
             "p4"
         }
 
-        val observerStart = if (packageMetadata.versionName == GBOARD_1883_RELEASE) "v" else "q"
+        // Beta keeps the 18.8.3 observer-start name: Llju.v(Z)V regs=8.
+        val observerStart = if (
+            packageMetadata.versionName == GBOARD_1883_RELEASE ||
+            packageMetadata.versionName == GBOARD_1884_BETA
+        ) "v" else "q"
         method.addInstructions(
             igetFIndex + 1,
             """
@@ -105,24 +124,39 @@ private data class ScreenshotObserverTargets(
 private fun BytecodePatchContext.installScreenshotClipboardObserver() {
     val version = packageMetadata.versionName
     val (handler, importerOwner, startName, stopName) = when (version) {
+        // Gboard 18.8.4-beta: handler Llju (p observer, q name, b context, as
+        // 18.8.3), importer Lljm.call regs=8, start v(Z) regs=8, stop s() regs=4.
+        GBOARD_1884_BETA -> ScreenshotObserverTargets("Llju;", "Lljm;", "v", "s")
         GBOARD_1883_RELEASE -> ScreenshotObserverTargets("Lfsl;", "Lffi;", "v", "s")
         GBOARD_18610_RELEASE -> ScreenshotObserverTargets("Ljbn;", "Lipj;", "q", "n")
         else -> ScreenshotObserverTargets("Lfok;", "Lfch;", "q", "n")
     }
-    val stopReceiver = if (version == GBOARD_1883_RELEASE || version == GBOARD_18610_RELEASE) 5 else 4
+    val is1884 = version == GBOARD_1884_BETA
+    // Beta stop s() is regs=4 with this in v3 (iput p: v1, v3).
+    val stopReceiver = if (is1884) 3 else if (
+        version == GBOARD_1883_RELEASE || version == GBOARD_18610_RELEASE
+    ) 5 else 4
     val is1883 = version == GBOARD_1883_RELEASE
-    val importScratch = if (is1883) "v4" else if (stopReceiver == 5) "v2" else "v1"
+    val importScratch = if (is1883 || is1884) "v4" else if (stopReceiver == 5) "v2" else "v1"
     val observerField = "$handler->p:Landroid/database/ContentObserver;"
-    val contextField = "$handler->${if (is1883) "b" else "c"}:Landroid/content/Context;"
-    val importUri = if (is1883) "v9" else "v4"
-    val importName = if (is1883) "v1" else "p0"
-    val importNameRegister = if (is1883) 1 else 13
-    val importRegisterCount = if (is1883) 10 else 14
-    val startMethod = findMutableMethodOrNull(GboardMethodTarget(handler, startName, listOf("Z"), "V")) ?: return
-    val stopMethod = findMutableMethodOrNull(GboardMethodTarget(handler, stopName, emptyList(), "V")) ?: return
+    val contextField = "$handler->${if (is1883 || is1884) "b" else "c"}:Landroid/content/Context;"
+    // Beta importer: uri v7, name v1 (iput q: v1, v0), regs=8.
+    val importUri = if (is1884) "v7" else if (is1883) "v9" else "v4"
+    val importName = if (is1883 || is1884) "v1" else "p0"
+    val importNameRegister = if (is1883 || is1884) 1 else 13
+    val importRegisterCount = if (is1884) 8 else if (is1883) 10 else 14
+    val startMethod = findMutableMethodOrNull(GboardMethodTarget(handler, startName, listOf("Z"), "V"))
+    val stopMethod = findMutableMethodOrNull(GboardMethodTarget(handler, stopName, emptyList(), "V"))
     val importMethod = findMutableMethodOrNull(
         GboardMethodTarget(importerOwner, "call", emptyList(), "Ljava/lang/Object;"),
-    ) ?: return
+    )
+    if (startMethod == null || stopMethod == null || importMethod == null) {
+        System.err.println(
+            "⚠️ Warning: Screenshot clipboard observer targets not found; " +
+                "skipping (stock behaviour kept)",
+        )
+        return
+    }
 
     val start = startMethod.implementation ?: return
     val stop = stopMethod.implementation ?: return

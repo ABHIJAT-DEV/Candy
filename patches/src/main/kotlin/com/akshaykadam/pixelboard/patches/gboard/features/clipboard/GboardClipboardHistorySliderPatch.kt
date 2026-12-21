@@ -16,6 +16,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private val clipboardConfigTargets = listOf(
+    // Gboard 18.8.4-beta: Ljxx.b(Context, Laihu)V regs=12; slider check-cast,
+    // then Preference.d() on v9, context in p1.
+    GboardMethodTarget("Ljxx;", "b", listOf("Landroid/content/Context;", "Laihu;"), "V"),
     GboardMethodTarget("Lfbu;", "b", listOf("Landroid/content/Context;", "Lrfs;"), "V"),
     GboardMethodTarget("Lily;", "b", listOf("Landroid/content/Context;", "Luil;"), "V"),
     GboardMethodTarget(
@@ -54,7 +57,14 @@ internal val gboardClipboardHistorySliderPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        val method = clipboardConfigTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) } ?: return@execute
+        val method = clipboardConfigTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) }
+        if (method == null) {
+            System.err.println(
+                "⚠️ Warning: Clipboard history slider target not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
         val implementation = method.implementation ?: return@execute
         val instructions = implementation.instructions
         val call = RuntimeCallId.CLIPBOARD_HISTORY_RUNTIME_CONFIGURE_SLIDER
@@ -68,7 +78,13 @@ internal val gboardClipboardHistorySliderPatch = bytecodePatch(
                 (instruction.reference as? TypeReference)?.type ==
                     "Lcom/google/android/libraries/inputmethod/preferencewidgets/LabelSummarySliderPreference;"
         }
-        if (sliderCheckCastIndex == -1) return@execute
+        if (sliderCheckCastIndex == -1) {
+            System.err.println(
+                "⚠️ Warning: Clipboard history slider shape did not match this " +
+                    "Gboard build; skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
 
         // Find the Preference.d() call right after slider configuration
         val notifyChangedIndex = (sliderCheckCastIndex until instructions.size).firstOrNull { index ->

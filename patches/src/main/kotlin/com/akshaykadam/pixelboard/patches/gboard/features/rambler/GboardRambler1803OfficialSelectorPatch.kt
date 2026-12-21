@@ -123,6 +123,34 @@ private val RAMBLER_1853_TARGETS = RamblerTargets(
     micActivation = method("Lmql;", "B", listOf("Landroid/content/Context;"), "Z"),
 )
 
+// Gboard 18.8.4-beta: VoiceSettingsFragment aE/ab/e(Bundle), writer
+// aG(Z, Lahwy, Custom..., Custom...) static regs=5 (p0 is the boolean),
+// selection read Laasq.a(Context)Z (enable_jetson), mic Lzyi.E(Context)Z.
+// Default-selection Lkoy.gg()V is the dictation extension onCreate; its
+// exact semantics are unverified, the scope enter/exit injection is inert
+// if it never selects a default.
+private val RAMBLER_1884_BETA_TARGETS = RamblerTargets(
+    layout = method(VOICE_SETTINGS, "aE", emptyList(), "I"),
+    setup = method(VOICE_SETTINGS, "ab", emptyList(), "V"),
+    create = method(VOICE_SETTINGS, "e", listOf("Landroid/os/Bundle;"), "V"),
+    selectionWrite = method(
+        VOICE_SETTINGS,
+        "aG",
+        listOf(
+            "Z",
+            "Lahwy;",
+            "Lcom/google/android/libraries/inputmethod/preferencewidgets/" +
+                "CustomSelectorWithWidgetPreference;",
+            "Lcom/google/android/libraries/inputmethod/preferencewidgets/" +
+                "CustomSelectorWithWidgetPreference;",
+        ),
+        "V",
+    ),
+    selectionRead = method("Laasq;", "a", listOf("Landroid/content/Context;"), "Z"),
+    defaultSelection = method("Lkoy;", "gg", emptyList(), "V"),
+    micActivation = method("Lzyi;", "E", listOf("Landroid/content/Context;"), "Z"),
+)
+
 private fun method(
     owner: String,
     name: String,
@@ -138,11 +166,18 @@ internal val gboardRambler1803OfficialSelectorPatch = bytecodePatch(
 
     execute {
         val targets = when {
+            findMutableMethodOrNull(RAMBLER_1884_BETA_TARGETS.selectionRead) != null -> RAMBLER_1884_BETA_TARGETS
             findMutableMethodOrNull(RAMBLER_1853_TARGETS.selectionRead) != null -> RAMBLER_1853_TARGETS
             findMutableMethodOrNull(RAMBLER_1841_TARGETS.selectionRead) != null -> RAMBLER_1841_TARGETS
             findMutableMethodOrNull(RAMBLER_1831_TARGETS.selectionRead) != null -> RAMBLER_1831_TARGETS
             findMutableMethodOrNull(RAMBLER_1803_TARGETS.selectionRead) != null -> RAMBLER_1803_TARGETS
-            else -> return@execute
+            else -> {
+                System.err.println(
+                    "⚠️ Warning: Rambler official selector target not found; " +
+                        "skipping (stock behaviour kept)",
+                )
+                return@execute
+            }
         }
         findMutableMethodOrThrow(targets.layout)
             .applyScope(
@@ -176,6 +211,9 @@ internal val gboardRambler1803OfficialSelectorPatch = bytecodePatch(
 }
 
 private val ramblerFeedbackTargets = listOf(
+    // Gboard 18.8.4-beta feedback availability: Lkns.b(Context)Z
+    // (jetson_feedback descriptor, holder 0x7f0b2a6b). Not mic activation.
+    method("Lkns;", "b", listOf("Landroid/content/Context;"), "Z"),
     method("Lfhm;", "a", listOf("Landroid/content/Context;"), "Z"),
     method("Lfcx;", "a", listOf("Landroid/content/Context;"), "Z"),
 )

@@ -50,8 +50,26 @@ internal val gboardRamblerLocaleScriptFixPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        findVoiceImeSessionParamsMethod()?.patchVoiceImeSessionParams(this)
-        findJetsonLiteHinglishRuleMethods().forEach { it.patchHinglishOverrideRule() }
+        val voiceIme = findVoiceImeSessionParamsMethod()
+        if (voiceIme == null) {
+            System.err.println(
+                "⚠️ Warning: Rambler VoiceIme session params not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+        }
+        voiceIme?.patchVoiceImeSessionParams(this)
+        val hinglish = findJetsonLiteHinglishRuleMethods()
+        if (hinglish.isEmpty()) {
+            System.err.println(
+                "⚠️ Warning: Rambler Hinglish override rule not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+        }
+        hinglish.forEach { it.patchHinglishOverrideRule() }
+        // Gboard 18.8.4-beta S3 mutator: Lwmi.a(Lbbkp)V regs=21, session
+        // Lwkx (primary b:Lakqa;, flag n:Z), serialize Lwmr.a(Lakqa)Lbbkj;.
+        val betaS3 = findMutableMethodOrNull(GboardMethodTarget("Lwmi;", "a", listOf("Lbbkp;"), "V"))
+        betaS3?.patchS3PrimaryLanguage("Lwkx;", "Lakqa;", "Lwmr;->a(Lakqa;)Lbbkj;")
         findMutableMethodOrNull(s3RequestMutatorTarget)?.patchS3PrimaryLanguage(
             "Lkmy;", "Lrzf;", "Lzxh;->h(Lrzf;)Laalx;",
         )

@@ -233,8 +233,11 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        boolean useLegacyThemeResources = !"18.8.3.1022711984-release-arm64-v8a"
-                .equals(targetPackageVersionName(getPackageName()));
+        String targetVersion = targetPackageVersionName(getPackageName());
+        // 18.8.4-beta takes the 18.8.3 path: theme from Gboard's own
+        // SettingsActivity (style ids 0x7f150336/337 exist but are legacy).
+        boolean useLegacyThemeResources = !"18.8.3.1022711984-release-arm64-v8a".equals(targetVersion)
+                && !"18.8.4.1022711984-beta-arm64-v8a".equals(targetVersion);
         setTheme(resolveActivityTheme(useLegacyThemeResources));
         try {
             int dynamicAttr = getResources().getIdentifier("dynamicColorThemeOverlay", "attr", getPackageName());

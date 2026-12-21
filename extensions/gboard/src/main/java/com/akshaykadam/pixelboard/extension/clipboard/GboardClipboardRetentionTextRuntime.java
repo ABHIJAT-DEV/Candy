@@ -30,6 +30,8 @@ public final class GboardClipboardRetentionTextRuntime {
     static final int DESCRIPTION_1863 = 0x7f1401a0;
     private static final String VERSION_18610 = "18.6.10.1002251336-release-arm64-v8a";
     static final String VERSION_1883 = "18.8.3.1022711984-release-arm64-v8a";
+    // 18.8.4-beta keeps every 18.8.3 clipboard string/id value (verified).
+    static final String VERSION_1884_BETA = "18.8.4.1022711984-beta-arm64-v8a";
     static final int PIN_TIP_1883 = 0x7f1401a4;
     static final int INTRO_CARD_BODY_1883 = 0x7f0b01af;
     static final int EMPTY_SUBTITLE_1883 = 0x7f14019c;
@@ -69,7 +71,7 @@ public final class GboardClipboardRetentionTextRuntime {
                 return;
             }
             String version = gboardVersion(card.getContext());
-            int bodyId = VERSION_1883.equals(version) ? INTRO_CARD_BODY_1883
+            int bodyId = is1883Family(version) ? INTRO_CARD_BODY_1883
                     : VERSION_18610.equals(version) ? INTRO_CARD_BODY_18610 : INTRO_CARD_BODY_ID;
             View body = card.findViewById(bodyId);
             if (body instanceof TextView) {
@@ -83,7 +85,7 @@ public final class GboardClipboardRetentionTextRuntime {
     }
 
     static int replacementFor(Context context, int resId) {
-        boolean is1883 = VERSION_1883.equals(gboardVersion(context));
+        boolean is1883 = is1883Family(gboardVersion(context));
         if (is1883 && resId == EMPTY_SUBTITLE_1883) {
             return DESCRIPTION_1883;
         }
@@ -110,7 +112,7 @@ public final class GboardClipboardRetentionTextRuntime {
     static int resolveDescriptionRes(Context context) {
         try {
             String version = gboardVersion(context);
-            if (VERSION_1883.equals(version)) {
+            if (is1883Family(version)) {
                 return DESCRIPTION_1883;
             }
             if (VERSION_18610.equals(version)) {
@@ -123,6 +125,10 @@ public final class GboardClipboardRetentionTextRuntime {
         } catch (Throwable ignored) {
         }
         return DESCRIPTION;
+    }
+
+    static boolean is1883Family(String version) {
+        return VERSION_1883.equals(version) || VERSION_1884_BETA.equals(version);
     }
 
     private static String gboardVersion(Context context) {

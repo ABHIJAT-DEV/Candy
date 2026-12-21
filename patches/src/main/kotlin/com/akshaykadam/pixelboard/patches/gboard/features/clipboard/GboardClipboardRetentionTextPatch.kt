@@ -73,6 +73,15 @@ internal val gboardClipboardRetentionTextPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
+        // Gboard 18.8.4-beta (IDs value-verified unchanged from 18.8.3):
+        // pin tip Llgq.f()I const 0x7f1401a4, empty state Llnv.apply const
+        // 0x7f14019c, intro card ClipboardKeyboard.at() layout 0x7f0e0062.
+        findMutableMethodOrNull(GboardMethodTarget("Llgq;", "f", emptyList(), "I"))?.resolveStringAfterLoad(0x7f1401a4)
+        findMutableMethodOrNull(
+            GboardMethodTarget("Llnv;", "apply", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;"),
+        )?.resolveStringAfterLoad(0x7f14019c)
+        findMutableMethodOrNull(GboardMethodTarget(CLIPBOARD_INTRO_CARD.ownerDescriptor, "at", emptyList(), "V"))
+            ?.applyIntroCardTextAfterInflate(0x7f0e0062)
         findMutableMethodOrNull(GboardMethodTarget("Lfqz;", "f", emptyList(), "I"))?.resolveStringAfterLoad(0x7f1401a4)
         findMutableMethodOrNull(GboardMethodTarget("Lful;", "apply", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;"))
             ?.resolveStringAfterLoad(0x7f14019c)

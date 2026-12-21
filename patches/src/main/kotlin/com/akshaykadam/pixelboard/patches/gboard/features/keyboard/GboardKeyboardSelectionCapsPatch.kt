@@ -149,8 +149,10 @@ internal val gboardKeyboardSelectionCapsPatch = bytecodePatch(
 
     execute {
         val call = RuntimeCallId.KEYBOARD_RUNTIME_NEXT_SELECTION_CASE_FOR_KEY_EVENT
+        var matched = false
         SELECTION_CAPS_TARGETS.forEach { target ->
             val handleMethod = findMutableMethodOrNull(target.handleMethod) ?: return@forEach
+            matched = true
             val helperRef = "${target.latinImeClass}->$RECAP_HELPER_NAME(${target.eventClass})Z"
             val instructions = handleMethod.implementation?.instructions ?: return@forEach
             if (instructions.any { it.isMethodReference(helperRef) }) {
@@ -167,6 +169,13 @@ internal val gboardKeyboardSelectionCapsPatch = bytecodePatch(
                 body = buildHelperBody(target, call),
             )
             handleMethod.patchSelectionRecapFallback(target, helperRef)
+        }
+        if (!matched) {
+            // 18.8.4-beta event/delegate shapes are not derived yet.
+            System.err.println(
+                "⚠️ Warning: Selection caps target not found; " +
+                    "skipping (stock behaviour kept)",
+            )
         }
     }
 }

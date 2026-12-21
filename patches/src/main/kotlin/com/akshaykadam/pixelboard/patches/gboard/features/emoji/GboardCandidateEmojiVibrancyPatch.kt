@@ -90,11 +90,21 @@ internal val gboardCandidateEmojiVibrancyPatch = bytecodePatch(
 
         // Learn from Gboard's selection callback so its suggestion views keep their touch handlers.
         val candidateTargets = listOf(
+            // Gboard 18.8.4-beta: LatinIme.t(Laehe, Z)V regs=4, body is
+            // AbstractIme.u(Laehe, Z, Z) then return.
+            GboardMethodTarget(latinImeCandidateSelectionTarget.ownerDescriptor, "t", listOf("Laehe;", "Z"), "V"),
             GboardMethodTarget(latinImeCandidateSelectionTarget.ownerDescriptor, "t", listOf("Lozm;", "Z"), "V"),
             latinImeCandidateSelectionTarget18610,
             latinImeCandidateSelectionTarget,
         )
-        candidateTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) }?.let { method ->
+        val selectionMethod = candidateTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) }
+        if (selectionMethod == null) {
+            System.err.println(
+                "⚠️ Warning: Candidate emoji selection callback not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+        }
+        selectionMethod?.let { method ->
             val implementation = method.implementation ?: return@let
             val instructions = implementation.instructions
             val call = RuntimeCallId.CANDIDATE_EMOJI_RUNTIME_ON_CANDIDATE_SELECTED
