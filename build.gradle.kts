@@ -170,8 +170,33 @@ configure(extensionProjects) {
                     archiveFileName.set("payload-classes.jar")
                     destinationDirectory.set(layout.buildDirectory.dir("payload"))
                     dependsOn("${library.path}:verifyPayloadClasses")
+                    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
                     from(classesDirectory) {
                         include(patterns)
+                    }
+                    // AGP compiles a library's R class into a separate R jar,
+                    // not into the javac destination directory above, so
+                    // extension code referencing R (Gboard settings text uses
+                    // R.string/R.plurals as catalog keys) shipped with the
+                    // reference but no definition and crashed on device with
+                    // NoClassDefFoundError. Carry the generated R classes in
+                    // the payload next to the listed classes.
+                    from({
+                        val intermediates = library.layout.buildDirectory
+                            .dir("intermediates").get().asFile
+                        if (intermediates.isDirectory) {
+                            intermediates.walkTopDown()
+                                .filter {
+                                    it.isFile && it.name == "R.jar" &&
+                                        it.path.contains("r_class_jar")
+                                }
+                                .map { zipTree(it) }
+                                .toList()
+                        } else {
+                            emptyList()
+                        }
+                    }) {
+                        include("**/R.class", "**/R\$*.class")
                     }
                 }
                 dependencies {
