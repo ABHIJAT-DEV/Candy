@@ -10,9 +10,6 @@
 // Calculator runtime sources from source extensions/calculator are
 // merged into src/main/java; its payload group lists only those classes.
 
-extra["extensionCheckstyleSources"] = files()
-extra["payloadClassesTask"] = "compileReleaseJavaWithJavac"
-
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Base64
@@ -22,6 +19,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 import groovy.json.JsonSlurper
 import org.w3c.dom.Element
 import org.w3c.dom.Node
+
+extra["extensionCheckstyleSources"] = files()
+extra["payloadClassesTask"] = "compileReleaseJavaWithJavac"
 
 val extensionNamespace = "dev.jason.gboardpatches.extension"
 
