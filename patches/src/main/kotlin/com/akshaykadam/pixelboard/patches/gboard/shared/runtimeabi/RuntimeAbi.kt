@@ -40,6 +40,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CLIPBOARD_CLEAR_RUNTIME_ON_ACTIVATED("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardClearRuntime;->onClipboardActivated(Ljava/lang/Object;Landroid/view/View;)V"),
     CLIPBOARD_CLEAR_RUNTIME_ON_VIEW_STATE_CHANGED("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardClearRuntime;->onClipboardViewStateChanged(Ljava/lang/Object;I)V"),
     CLIPBOARD_CLEAR_RUNTIME_ON_DATA_UPDATED("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardClearRuntime;->onClipboardDataUpdated(Ljava/lang/Object;)V"),
+    CLIPBOARD_PREVIEW_TEXT_RUNTIME_CLEAN_PREVIEW("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardPreviewTextRuntime;->cleanPreview(Ljava/lang/String;)Ljava/lang/String;"),
     CLIPBOARD_RETENTION_TEXT_RUNTIME_RESOLVE_TEXT("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardRetentionTextRuntime;->resolveText(I)I"),
     CLIPBOARD_RETENTION_TEXT_RUNTIME_APPLY_INTRO_CARD_TEXT("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardRetentionTextRuntime;->applyIntroCardText(Landroid/view/View;)V"),
     RAMBLER_DICTATION_RUNTIME_FILTER_VOICE_TEXT("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerDictationRuntime;->filterVoiceText(Ljava/lang/Object;Ljava/lang/Object;)V"),

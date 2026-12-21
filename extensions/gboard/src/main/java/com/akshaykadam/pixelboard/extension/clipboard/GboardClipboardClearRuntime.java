@@ -28,6 +28,7 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 import com.akshaykadam.pixelboard.extension.keyboard.KeyboardThemeColors;
 import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
+import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettings;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -84,6 +85,7 @@ public final class GboardClipboardClearRuntime {
             return;
         }
         try {
+            GboardPatchesSettings.disableLegacyClipboardMetadata(headerView.getContext());
             synchronized (HEADER_BY_KEYBOARD) {
                 HEADER_BY_KEYBOARD.put(clipboardKeyboard, new WeakReference<>(headerView));
             }

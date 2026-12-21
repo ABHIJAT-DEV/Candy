@@ -3210,6 +3210,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         SharedPreferences writingPrefs = GboardAiWritingToolsSettings.preferences(context);
         SharedPreferences voicePrefs = GboardAdvancedVoiceSettings.preferences(context);
         SharedPreferences patchesPrefs = GboardPatchesSettings.preferences(context);
+        GboardPatchesSettings.disableLegacyClipboardMetadata(context);
 
         if (writingPrefs != null) {
             GboardAiWritingToolsSettings.ensureDefaults(writingPrefs);

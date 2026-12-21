@@ -43,6 +43,52 @@ public final class GboardPatchesSettings {
             return;
         }
         ensureDefaults(preferences(context));
+        disableLegacyClipboardMetadata(context);
+    }
+
+    /**
+     * Earlier GboardWu-based builds decorated clipboard cards with timer and
+     * ordering-number lines, both default-on in their own pref files. This
+     * bundle never shows them; force those legacy toggles off so leftover
+     * data (or a patched-over APK still carrying that runtime) stays clean.
+     */
+    public static void disableLegacyClipboardMetadata(Context context) {
+        if (context == null) {
+            return;
+        }
+        String[] prefFiles = {"gboard_clipboard", "gboard_clipboard_retention"};
+        String[] keys = {
+                "pref_clipboard_show_countdown",
+                "pref_clipboard_show_creation_time",
+                "pref_clipboard_show_order_index",
+        };
+        Context applicationContext = context.getApplicationContext();
+        Context base = applicationContext != null ? applicationContext : context;
+        Context[] contexts = {base, null};
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            try {
+                contexts[1] = base.createDeviceProtectedStorageContext();
+            } catch (Throwable ignored) {
+            }
+        }
+        for (Context candidate : contexts) {
+            if (candidate == null) {
+                continue;
+            }
+            for (String prefFile : prefFiles) {
+                try {
+                    SharedPreferences legacy =
+                            candidate.getSharedPreferences(prefFile, Context.MODE_PRIVATE);
+                    SharedPreferences.Editor editor = legacy.edit();
+                    for (String key : keys) {
+                        editor.putBoolean(key, false);
+                    }
+                    editor.apply();
+                } catch (Throwable ignored) {
+                    // Best effort only; clean cards do not depend on this.
+                }
+            }
+        }
     }
 
     public static void ensureDefaults(SharedPreferences preferences) {

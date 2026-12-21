@@ -8,6 +8,7 @@
 package com.akshaykadam.pixelboard.extension.websearch;
 
 import android.content.Context;
+import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -67,17 +68,31 @@ public final class GboardFloatingWebSearchAccessPointContribution {
         }
     }
 
-    public void register(Object controller, Context context) {
+    /**
+     * Registers the Web Search descriptor. Returns true only when the
+     * register call completed; false means the caller should retry later.
+     * On 18.8.4-beta the hook fires mid-controller-constructor, before the
+     * register receiver's back-reference to the controller is assigned, and
+     * the stock register method dereferences it (NPE) — that first attempt
+     * must be reported as failed so the deferred retry actually runs.
+     */
+    public boolean register(Object controller, Context context) {
         try {
             if (controller == null || context == null
                     || !GboardFloatingWebSearchRuntime.isEnabled(context)) {
-                return;
+                return true;
             }
-            if (!isGoogleIcon(context)) return;
+            if (!isGoogleIcon(context)) return true;
             Context application = context.getApplicationContext();
             Context safeContext = application != null ? application : context;
             Handles active = handles(controller.getClass().getClassLoader());
-            if (!active.controllerClass.isInstance(controller)) return;
+            if (!active.controllerClass.isInstance(controller)) return true;
+            Object registerTarget = active.registerTarget(controller);
+            if (registerTarget == null) return false;
+            if (active.registerBackReferenceField != null
+                    && active.registerBackReferenceField.get(registerTarget) == null) {
+                return false;
+            }
             Object builder = active.descriptorBuilderFactory.invoke(null);
             active.builderTokenMethod.invoke(builder, TOKEN);
             active.builderIconResourceMethod.invoke(builder, GOOGLE_G_DRAWABLE_ID);
@@ -91,11 +106,16 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             labelField.set(builder, label(safeContext));
             active.builderRunnableMethod.invoke(builder, new OpenAction(safeContext));
             Object descriptor = active.builderBuildMethod.invoke(builder);
-            Object registerTarget = active.registerTarget(controller);
-            if (registerTarget == null) return;
             active.controllerRegisterMethod.invoke(registerTarget, descriptor, false);
-        } catch (Throwable ignored) {
-            // A synthetic Access Point must fail closed.
+            return true;
+        } catch (Throwable failure) {
+            // A synthetic Access Point must fail closed, but visibly: a
+            // silent swallow hid the beta mid-constructor NPE for a release.
+            try {
+                Log.w("GboardPatches", "Floating Web Search registration failed", failure);
+            } catch (Throwable ignored) {
+            }
+            return false;
         }
     }
 
@@ -175,6 +195,9 @@ public final class GboardFloatingWebSearchAccessPointContribution {
         // where the controller itself receives the register call.
         final Field registerChainFirst;
         final Field registerChainSecond;
+        // Beta only: aajn.g:aaig back-reference, assigned after the
+        // controller constructor returns; register dereferences it.
+        final Field registerBackReferenceField;
 
         Handles(ClassLoader classLoader, Class<?> controllerClass, Method descriptorBuilderFactory,
                 Method builderTokenMethod, Method builderRunnableMethod,
@@ -183,7 +206,7 @@ public final class GboardFloatingWebSearchAccessPointContribution {
                 Method controllerRegisterMethod) {
             this(classLoader, controllerClass, descriptorBuilderFactory, builderTokenMethod,
                     builderRunnableMethod, builderBuildMethod, builderIconResourceMethod,
-                    builderLabelTextField, controllerRegisterMethod, null, null);
+                    builderLabelTextField, controllerRegisterMethod, null, null, null);
         }
 
         Handles(ClassLoader classLoader, Class<?> controllerClass, Method descriptorBuilderFactory,
@@ -191,7 +214,8 @@ public final class GboardFloatingWebSearchAccessPointContribution {
                 Method builderBuildMethod, Method builderIconResourceMethod,
                 Field builderLabelTextField,
                 Method controllerRegisterMethod,
-                Field registerChainFirst, Field registerChainSecond) {
+                Field registerChainFirst, Field registerChainSecond,
+                Field registerBackReferenceField) {
             this.classLoader = classLoader;
             this.controllerClass = controllerClass;
             this.descriptorBuilderFactory = descriptorBuilderFactory;
@@ -203,6 +227,7 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             this.controllerRegisterMethod = controllerRegisterMethod;
             this.registerChainFirst = registerChainFirst;
             this.registerChainSecond = registerChainSecond;
+            this.registerBackReferenceField = registerBackReferenceField;
         }
 
         Object registerTarget(Object controller) throws Throwable {
@@ -265,9 +290,14 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             }
             chainFirst.setAccessible(true);
             chainSecond.setAccessible(true);
+            Field backReference = registerOwner.getDeclaredField("g");
+            if (backReference.getType() != controller) {
+                throw new NoSuchFieldException("aajn.g:aaig");
+            }
+            backReference.setAccessible(true);
             return new Handles(classLoader, controller, descriptorBuilderFactory, builderTokenMethod,
                     builderRunnableMethod, builderBuildMethod, builderIconResourceMethod,
-                    null, controllerRegisterMethod, chainFirst, chainSecond);
+                    null, controllerRegisterMethod, chainFirst, chainSecond, backReference);
         }
 
         private static Method method(Class<?> owner, String name, Class<?> result,

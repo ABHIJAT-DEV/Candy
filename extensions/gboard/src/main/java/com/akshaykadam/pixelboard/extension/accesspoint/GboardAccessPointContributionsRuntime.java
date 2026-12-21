@@ -48,15 +48,20 @@ public final class GboardAccessPointContributionsRuntime {
         if (controller != null) {
             activeControllerRef = new WeakReference<>(controller);
         }
-        if (!contribute(controller, context)) {
-            // Hook can fire mid-constructor before catalog/chain fields are
-            // assigned; retry once construction has finished.
-            try {
-                new Handler(Looper.getMainLooper()).postDelayed(
-                        () -> contribute(controller, context), 300L);
-            } catch (Throwable failure) {
-                logFailure("Access Point contribution retry scheduling failed", failure);
-            }
+        contributeWithRetry(controller, context, 0);
+    }
+
+    private static void contributeWithRetry(Object controller, Context context, int attempt) {
+        if (contribute(controller, context) || attempt >= 5) {
+            return;
+        }
+        // Hook can fire mid-constructor before the register receiver's
+        // back-reference is assigned (18.8.4-beta); retry until it lands.
+        try {
+            new Handler(Looper.getMainLooper()).postDelayed(
+                    () -> contributeWithRetry(controller, context, attempt + 1), 300L);
+        } catch (Throwable failure) {
+            logFailure("Access Point contribution retry scheduling failed", failure);
         }
     }
 
@@ -71,7 +76,7 @@ public final class GboardAccessPointContributionsRuntime {
         try {
             if (hasFeature(context,
                     GboardPatchesFeatureAvailability.FEATURE_FLOATING_WEB_SEARCH)) {
-                GboardFloatingWebSearchAccessPointContribution.INSTANCE.register(
+                ok &= GboardFloatingWebSearchAccessPointContribution.INSTANCE.register(
                         controller, context);
             }
         } catch (Throwable failure) {

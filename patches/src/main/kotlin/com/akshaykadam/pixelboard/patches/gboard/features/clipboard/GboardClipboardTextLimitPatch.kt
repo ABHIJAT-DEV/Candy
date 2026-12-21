@@ -1,6 +1,8 @@
 package com.akshaykadam.pixelboard.patches.gboard.features.clipboard
 
 import com.akshaykadam.pixelboard.patches.gboard.shared.GboardMethodTarget
+import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
+import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.gboard.shared.findMutableMethodOrNull
 import com.akshaykadam.pixelboard.patches.gboard.shared.isInvoke
 import com.akshaykadam.pixelboard.patches.gboard.shared.isRegisterOperation
@@ -96,13 +98,17 @@ private fun BytecodePatchContext.limitClipboardCardPreview(binder: GboardMethodT
         return
     }
 
-    // Bound the text handed to TextView. The card's click listener still holds the full clip item.
+    // Strip any legacy timer/order metadata prefix, then bound the text
+    // handed to TextView. The card's click listener still holds the full clip item.
     // Stock: text is p1 (v14/v13), v7 holds 0. Beta: text is v0, v5 is the
     // spent isEmpty result and v4/v6 are dead scratch before the m() call.
+    val cleanCall = RuntimeCallId.CLIPBOARD_PREVIEW_TEXT_RUNTIME_CLEAN_PREVIEW
     method.addInstructions(
         textIndex + 5,
         if (is1884) {
             """
+                ${RuntimeCallEmitter.invoke(cleanCall, "v0")}
+                move-result-object v0
                 invoke-virtual {v0}, Ljava/lang/String;->length()I
                 move-result v4
                 const/16 v6, $CLIPBOARD_CARD_PREVIEW_LIMIT
@@ -114,6 +120,8 @@ private fun BytecodePatchContext.limitClipboardCardPreview(binder: GboardMethodT
             """.trimIndent()
         } else {
             """
+                ${RuntimeCallEmitter.invoke(cleanCall, "p1")}
+                move-result-object p1
                 invoke-virtual {p1}, Ljava/lang/String;->length()I
                 move-result v0
                 const/16 v1, $CLIPBOARD_CARD_PREVIEW_LIMIT
