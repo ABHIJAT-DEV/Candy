@@ -1,3 +1,9 @@
+## [1.22.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.2...v1.22.3) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** assign real resource ids to extension R fields ([da49c05](https://github.com/ABHIJAT-DEV/Candy/commit/da49c054155963eda895922a83eb2994aa974187))
+
 ## [1.22.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.1...v1.22.2) (2026-12-21)
 
 ### 🐛 Bug Fixes
