@@ -4,9 +4,13 @@ import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.ResourcePatchBuilder
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadPreferencePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixAcceptancePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixRoutePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiInitPatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiRefreshPatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803SmartEditInitPatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1883HandlerTagPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsPreferenceObserverPatch
-import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsEntrancePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsCorpusPatch
 import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreManifestPatch
@@ -27,8 +31,8 @@ import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gbo
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
-import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerOfficialSelectorPatch
-import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerAutoStopPatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRambler1803OfficialSelectorPatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerEditsPromptPatch
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardEdgeToEdgeKeyboardFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
@@ -59,10 +63,21 @@ internal object GboardContributionWiring {
             unit("language_model_versions.hmm") { arrayOf(gboardLanguageModelHmmPatch) },
             unit("language_model_versions.decoder") { arrayOf(gboardLanguageModelDecoderPatch) },
         ),
+        // PixelBoard (GPL-3.0) AI Writing Tools: flag family plus its bytecode
+        // patches (auto-fix route/acceptance, GenAI/SmartEdit init+refresh,
+        // 18.8.3 handler tag) as one indivisible unit.
         "ai_writing_tools" to listOf(
             unit("ai_writing_tools.flag") { arrayOf(gboardAiWritingToolsFlagValuePatch) },
-            unit("ai_writing_tools.preference_observer") { arrayOf(gboardAiWritingToolsPreferenceObserverPatch) },
-            unit("ai_writing_tools.entrance") { arrayOf(gboardAiWritingToolsEntrancePatch) },
+            unit("ai_writing_tools.bytecode") {
+                arrayOf(
+                    gboardAiWritingTools1803AutoFixRoutePatch,
+                    gboardAiWritingTools1803AutoFixAcceptancePatch,
+                    gboardAiWritingTools1803GenAiInitPatch,
+                    gboardAiWritingTools1803GenAiRefreshPatch,
+                    gboardAiWritingTools1803SmartEditInitPatch,
+                    gboardAiWritingTools1883HandlerTagPatch,
+                )
+            },
         ),
         "add_gboard_signature_bypass" to listOf(
             unit("add_gboard_signature_bypass.bytecode") {
@@ -83,8 +98,11 @@ internal object GboardContributionWiring {
             unit("advanced_voice_typing.bytecode") {
                 arrayOf(
                     gboardAdvancedVoiceZhTwPatch,
-                    gboardRamblerOfficialSelectorPatch,
-                    gboardRamblerAutoStopPatch,
+                    // PixelBoard (GPL-3.0) Rambler selector + edits prompt;
+                    // dictation/locale/minimize ride the settings patch,
+                    // matching PixelBoard's wiring.
+                    gboardRambler1803OfficialSelectorPatch,
+                    gboardRamblerEditsPromptPatch,
                     gboardS3AirplaneModePatch,
                 )
             },

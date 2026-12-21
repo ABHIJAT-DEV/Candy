@@ -2,6 +2,9 @@ package dev.jason.gboardpatches.patches.gboard.shared
 
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerDictationPromptFixPatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerLocaleScriptFixPatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerMinimizeKeyPatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -13,7 +16,11 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
 
     dependsOn(
         gboardPatchesExtensionCarrierPatch,
-        gboardPatchesPreviewAssetsPatch
+        gboardPatchesPreviewAssetsPatch,
+        // PixelBoard (GPL-3.0) Rambler fixes wired here, as in PixelBoard.
+        gboardRamblerDictationPromptFixPatch,
+        gboardRamblerLocaleScriptFixPatch,
+        gboardRamblerMinimizeKeyPatch,
     )
 
     finalize {

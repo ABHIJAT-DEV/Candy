@@ -342,10 +342,14 @@
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/advancedvoice/GboardAdvancedVoicePatchSupport.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/advancedvoice/GboardAdvancedVoiceZhTwPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/advancedvoice/GboardS3AirplaneModePatch.kt",
-        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/rambler/GboardRamblerAutoStopPatch.kt",
-        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/rambler/GboardRamblerOfficialSelectorPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/rambler/GboardRambler1803OfficialSelectorPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/rambler/GboardRamblerDictationPromptFixPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/rambler/GboardRamblerEditsPromptPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/rambler/GboardRamblerLocaleScriptFixPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/rambler/GboardRamblerMinimizeKeyPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
-        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardFlagFamilyComposer.kt"
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardFlagFamilyComposer.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardPatchesSettingsPatch.kt"
       ],
       "contributions": [
         {
@@ -386,12 +390,21 @@
             "RAMBLER_RUNTIME_EXIT_DEFAULT_SELECTION_SUPPRESSION",
             "RAMBLER_RUNTIME_EXIT_VOICE_SETTINGS_SCOPE",
             "RAMBLER_RUNTIME_UPDATE_OFFICIAL_SELECTION",
+            "RAMBLER_RUNTIME_SHOULD_ENABLE_AGENTIC_DICTATION",
+            "RAMBLER_DICTATION_RUNTIME_FILTER_VOICE_TEXT",
+            "RAMBLER_DICTATION_RUNTIME_APPLY_PREFERENCES",
+            "RAMBLER_VOICE_SCRIPT_NORMALIZE_PRIMARY",
+            "RAMBLER_VOICE_SCRIPT_FILTER_SECONDARY",
+            "RAMBLER_VOICE_SCRIPT_RESOLVE_HINGLISH_RULE",
+            "RAMBLER_VOICE_SCRIPT_BUILD_USER_PREFERENCES",
+            "RAMBLER_VOICE_SCRIPT_QUALIFY_S3_PRIMARY",
+            "RAMBLER_MINIMIZE_KEY_RUNTIME_PLACE_MINIMIZE_KEY",
+            "RAMBLER_MINIMIZE_KEY_RUNTIME_CLEAR_MINIMIZE_KEY",
+            "RAMBLER_MINIMIZE_KEY_RUNTIME_REVEAL_MINIMIZE_KEY",
             "ADVANCED_VOICE_RUNTIME_SHOULD_CHECK_NATIVE",
             "ADVANCED_VOICE_RUNTIME_CLAIM_MDD",
             "ADVANCED_VOICE_RUNTIME_RESET_MDD",
             "ADVANCED_VOICE_RUNTIME_FORMATTER_GATE",
-            "RAMBLER_AUTO_STOP_RUNTIME_ON_SESSION_START",
-            "RAMBLER_AUTO_STOP_RUNTIME_ON_SPEECH_LEVEL",
             "S3_AIRPLANE_MODE_POLICY_SHOULD_OVERRIDE"
           ]
         }
@@ -407,11 +420,10 @@
       ],
       "migration_scope": "version-sensitive",
       "consumer_files": [
-        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/writingtools/GboardAiWritingToolsEntrancePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/writingtools/GboardAiWritingTools1883HandlerTagPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/writingtools/GboardAiWritingToolsFeatureMarkerPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/writingtools/GboardAiWritingToolsFlagValuePatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/writingtools/GboardAiWritingToolsPatchConstants.kt",
-        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/writingtools/GboardAiWritingToolsPreferenceObserverPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardFlagFamilyComposer.kt"
       ],
@@ -430,25 +442,20 @@
           ]
         },
         {
-          "contribution_id": "ai_writing_tools.preference_observer",
-          "anchor_family_id": "dedicated_bytecode",
-          "phase": "dedicated",
-          "order": 300,
-          "required_bindings": [
-            "writing_official_preference"
-          ],
-          "runtime_calls": [
-            "AI_WRITING_TOOLS_RUNTIME_NOTE_OFFICIAL_PREFERENCE"
-          ]
-        },
-        {
-          "contribution_id": "ai_writing_tools.entrance",
+          "contribution_id": "ai_writing_tools.bytecode",
           "anchor_family_id": "dedicated_bytecode",
           "phase": "dedicated",
           "order": 300,
           "required_bindings": [],
           "runtime_calls": [
-            "AI_WRITING_TOOLS_RUNTIME_APPLY_ENTRANCE_HANDLER_TYPE"
+            "AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_RESOLVE_CURRENT_HANDLER_TYPE",
+            "AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_SHOULD_PRESERVE_EVER_PROVISIONED",
+            "AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_APPLY_GEN_AI_INIT_CLIENT_TYPE",
+            "AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_APPLY_SMART_EDIT_INIT_CLIENT_TYPE",
+            "AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_BEGIN_GEN_AI_REFRESH",
+            "AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_FINISH_GEN_AI_REFRESH",
+            "AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_OBSERVE_GEN_AI_REFRESH_CLIENT_TYPE",
+            "AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_REMEMBER_GEN_AI_INIT_CALL"
           ]
         }
       ]
