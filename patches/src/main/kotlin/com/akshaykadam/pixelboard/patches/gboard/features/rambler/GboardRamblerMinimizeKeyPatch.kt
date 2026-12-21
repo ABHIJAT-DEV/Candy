@@ -149,6 +149,25 @@ private val RAMBLER_MINIMIZE_KEY_1853_TARGETS = RamblerMinimizeKeyTargets(
     removeAccessPoint = "Lmue;->a(ILjava/lang/String;)V",
 )
 
+// Gboard 18.8.4-beta: header Lkyz, shared base Lkwa, widget Lkyk;
+// description resource IDs unchanged from 18.8.3.
+private val RAMBLER_MINIMIZE_KEY_1884_TARGETS = RamblerMinimizeKeyTargets(
+    headerCloseKey = GboardMethodTarget("Lkyz;", "I", emptyList(), "Laadx;"),
+    headerTeardown = GboardMethodTarget("Lkwa;", "O", listOf("Lkvh;", "Landroid/view/View;", "Landroid/view/View;"), "V"),
+    headerHideSlots = GboardMethodTarget("Lkyz;", "aj", listOf("Landroid/view/ViewGroup;", "Z"), "V"),
+    widgetCloseKey = GboardMethodTarget("Lkyk;", "I", emptyList(), "Laadx;"),
+    softKeyFactory = "Lkwa;->K(ILjava/lang/Runnable;)Laadx;",
+    softKeyBuilder = "Lkwa;->H(ILjava/lang/Runnable;)Laads;",
+    setContentDescription = "Laads;->k(I)V",
+    buildSoftKey = "Laads;->b()Laadx;",
+    minimizeKeyDescription = "0x7f1416bc",
+    showKeyboardKeyDescription = "0x7f1401a9",
+    closeIcon = "Lkwa;->w()I",
+    closeKey = "Lkwa;->J(I)Laadx;",
+    addAccessPoint = "Laaeo;->a(ILaadx;)V",
+    removeAccessPoint = "Laaev;->a(ILjava/lang/String;)V",
+)
+
 internal val gboardRamblerMinimizeKeyPatch = bytecodePatch(
     description = "Keep the Rambler close key and show Gboard's minimize key next to the finish key.",
 ) {
@@ -157,6 +176,7 @@ internal val gboardRamblerMinimizeKeyPatch = bytecodePatch(
 
     execute {
         val targets = listOf(
+            RAMBLER_MINIMIZE_KEY_1884_TARGETS,
             RAMBLER_MINIMIZE_KEY_1883_TARGETS,
             RAMBLER_MINIMIZE_KEY_18610_TARGETS,
             RAMBLER_MINIMIZE_KEY_1863_TARGETS,
@@ -164,16 +184,44 @@ internal val gboardRamblerMinimizeKeyPatch = bytecodePatch(
         ).firstOrNull { candidate ->
             findMutableMethodOrNull(candidate.headerCloseKey) != null &&
                 findMutableMethodOrNull(candidate.headerTeardown) != null
-        } ?: return@execute
-        val closeKeyMethod = findMutableMethodOrNull(targets.headerCloseKey) ?: return@execute
-        val teardownMethod = findMutableMethodOrNull(targets.headerTeardown) ?: return@execute
-        val hideSlotsMethod = findMutableMethodOrNull(targets.headerHideSlots) ?: return@execute
-        val widgetCloseKeyMethod = findMutableMethodOrNull(targets.widgetCloseKey) ?: return@execute
+        }
+        if (targets == null) {
+            System.err.println(
+                "⚠️ Warning: Rambler minimize key targets not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
+        val closeKeyMethod = findMutableMethodOrNull(targets.headerCloseKey)
+        val teardownMethod = findMutableMethodOrNull(targets.headerTeardown)
+        val hideSlotsMethod = findMutableMethodOrNull(targets.headerHideSlots)
+        val widgetCloseKeyMethod = findMutableMethodOrNull(targets.widgetCloseKey)
+        if (closeKeyMethod == null || teardownMethod == null ||
+            hideSlotsMethod == null || widgetCloseKeyMethod == null
+        ) {
+            System.err.println(
+                "⚠️ Warning: Rambler minimize key sub-target not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
 
-        closeKeyMethod.moveMinimizeKeyToEndSlot(targets)
-        teardownMethod.removeMinimizeKeyOnTeardown(targets)
-        hideSlotsMethod.revealMinimizeKeyAfterHiding()
-        widgetCloseKeyMethod.labelShowKeyboardKey(targets)
+        // Fail soft per sub-hook so one shape change cannot abort patching.
+        listOf<Pair<String, () -> Unit>>(
+            "header close key" to { closeKeyMethod.moveMinimizeKeyToEndSlot(targets) },
+            "header teardown" to { teardownMethod.removeMinimizeKeyOnTeardown(targets) },
+            "header hide slots" to { hideSlotsMethod.revealMinimizeKeyAfterHiding() },
+            "widget close key" to { widgetCloseKeyMethod.labelShowKeyboardKey(targets) },
+        ).forEach { (name, hook) ->
+            try {
+                hook()
+            } catch (exception: IllegalStateException) {
+                System.err.println(
+                    "⚠️ Warning: Rambler minimize key sub-hook '$name' did not " +
+                        "match this Gboard build (${exception.message}); skipping it",
+                )
+            }
+        }
     }
 }
 

@@ -11,7 +11,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.akshaykadam.pixelboard.patches.gboard.shared.GboardFlagFamilyFeature
 import com.akshaykadam.pixelboard.patches.gboard.shared.GboardMethodTarget
-import com.akshaykadam.pixelboard.patches.gboard.shared.findMutableMethodOrThrow
 import com.akshaykadam.pixelboard.patches.gboard.shared.findMutableMethodOrNull
 import com.akshaykadam.pixelboard.patches.gboard.shared.gboardFlagFamilyFeaturePatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
@@ -58,6 +57,42 @@ private val smartEditInit = GboardMethodTarget(
     returnType = "V",
 )
 
+// 18.8.4-beta bindings (dex-verified). Candidate lists below are newest-first;
+// each sub-hook fails soft with a warning when no candidate matches its shape.
+private val autoFixRouteBuilder1884 = GboardMethodTarget(
+    classType = "Lohz;",
+    name = "<init>",
+    parameterTypes = emptyList(),
+    returnType = "V",
+)
+
+private val autoFixAmbiguityGate1884 = GboardMethodTarget(
+    classType = "Lohz;",
+    name = "a",
+    parameterTypes = listOf("Loil;"),
+    returnType = "Logx;",
+)
+
+private val genAiVoiceEditInit1884 = GboardMethodTarget(
+    classType = "Lroh;",
+    name = "c",
+    parameterTypes = listOf(
+        "Lcom/google/android/apps/inputmethod/libs/nga/impl/input/NgaInputManager;",
+        "Lpuv;",
+    ),
+    returnType = "V",
+)
+
+private val smartEditInit1884 = GboardMethodTarget(
+    classType = "Lcom/google/android/apps/inputmethod/libs/nga/impl/input/NgaInputManager;",
+    name = "<init>",
+    parameterTypes = listOf(
+        "Landroid/content/Context;", "Lakse;", "Lrpf;", "Lrtz;", "Lrop;", "Laksd;",
+        "Landroid/view/inputmethod/EditorInfo;", "Lrsg;", "Lroo;", "Lwas;", "Lattg;", "Lanck;",
+    ),
+    returnType = "V",
+)
+
 private val genAiClientRefresh = GboardMethodTarget(
     classType = "Lcom/google/android/apps/inputmethod/libs/nga/impl/input/NgaInputManager;",
     name = "e",
@@ -84,8 +119,31 @@ internal val gboardAiWritingTools1803AutoFixRoutePatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
-        if (findMutableMethodOrNull(autoFixRouteBuilder) == null) return@execute
-        findMutableMethodOrThrow(autoFixRouteBuilder).applyAutoFixRoute()
+        val beta = findMutableMethodOrNull(autoFixRouteBuilder1884)
+        if (beta != null) {
+            beta.applyAutoFixRoute(
+                enumField = "Lbaub;->c:Lbaub;",
+                builderInit = "Lauba;-><init>(I)V",
+                addMethod = "Lauba;->h(Ljava/lang/Object;)V",
+                freezeMethod = "Lauba;->g()Laubf;",
+                registerCount = 10,
+                valueRegister = 2,
+            )
+            return@execute
+        }
+        val stock = findMutableMethodOrNull(autoFixRouteBuilder)
+        if (stock == null) {
+            warnWritingToolsSubHook("AutoFix route")
+            return@execute
+        }
+        stock.applyAutoFixRoute(
+            enumField = "Lzxi;->c:Lzxi;",
+            builderInit = "Lvvl;-><init>(I)V",
+            addMethod = "Lvvr;->h(Ljava/lang/Object;)V",
+            freezeMethod = "Lvvr;->g()Lvvw;",
+            registerCount = 3,
+            valueRegister = 1,
+        )
     }
 }
 
@@ -95,8 +153,28 @@ internal val gboardAiWritingTools1803AutoFixAcceptancePatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
-        if (findMutableMethodOrNull(autoFixAmbiguityGate) == null) return@execute
-        findMutableMethodOrThrow(autoFixAmbiguityGate).applyAutoFixAcceptance()
+        val beta = findMutableMethodOrNull(autoFixAmbiguityGate1884)
+        if (beta != null) {
+            beta.applyAutoFixAcceptance(
+                enumField = "Lbaub;->c:Lbaub;",
+                acceptField = "Logx;->e:Logx;",
+                intentLoad = """
+                    invoke-virtual {p1}, Loil;->f()Lbaub;
+                    move-result-object v0
+                """.trimIndent(),
+            )
+            return@execute
+        }
+        val stock = findMutableMethodOrNull(autoFixAmbiguityGate)
+        if (stock == null) {
+            warnWritingToolsSubHook("AutoFix ambiguity gate")
+            return@execute
+        }
+        stock.applyAutoFixAcceptance(
+            enumField = "Lzxi;->c:Lzxi;",
+            acceptField = "Llyg;->e:Llyg;",
+            intentLoad = "iget-object v0, p1, Lgwo;->a:Lzxi;",
+        )
     }
 }
 
@@ -107,8 +185,26 @@ internal val gboardAiWritingTools1803GenAiInitPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        if (findMutableMethodOrNull(genAiVoiceEditInit) == null) return@execute
-        findMutableMethodOrThrow(genAiVoiceEditInit).applyGenAiInitClientTypeCompatibility()
+        val beta = findMutableMethodOrNull(genAiVoiceEditInit1884)
+        if (beta != null) {
+            // v1 is reused for the 'clientType' string, so save the client type in v3.
+            beta.applyGenAiInitClientTypeCompatibility(
+                predicate = "Laldd;->g(Lwty;)Z",
+                producerField = "Lrjy;->i:Lwty;",
+                saveRegister = 3,
+            )
+            return@execute
+        }
+        val stock = findMutableMethodOrNull(genAiVoiceEditInit)
+        if (stock == null) {
+            warnWritingToolsSubHook("GenAI voice-edit init")
+            return@execute
+        }
+        stock.applyGenAiInitClientTypeCompatibility(
+            predicate = "Lunb;->cH(Lknm;)Z",
+            producerField = "Lidr;->j:Lknm;",
+            saveRegister = 1,
+        )
     }
 }
 
@@ -119,8 +215,32 @@ internal val gboardAiWritingTools1803SmartEditInitPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        if (findMutableMethodOrNull(smartEditInit) == null) return@execute
-        findMutableMethodOrThrow(smartEditInit).applySmartEditInitClientTypeCompatibility()
+        // 18.8.4-beta inlines SmartEdit init into NgaInputManager.<init> (regs=20):
+        // producer Lrjy;->i:Lwty; at unit 6, predicate Laldd;->g(Lwty;)Z at unit 15.
+        // v6 is free across the predicate (v1 is reused for the 'clientType' string).
+        val beta = findMutableMethodOrNull(smartEditInit1884)
+        if (beta != null) {
+            beta.applySmartEditInitClientTypeCompatibility(
+                registerCount = 20,
+                predicate = "Laldd;->g(Lwty;)Z",
+                producerField = "Lrjy;->i:Lwty;",
+                clientRegister = 0,
+                saveRegister = 6,
+            )
+            return@execute
+        }
+        val stock = findMutableMethodOrNull(smartEditInit)
+        if (stock == null) {
+            warnWritingToolsSubHook("SmartEdit init")
+            return@execute
+        }
+        stock.applySmartEditInitClientTypeCompatibility(
+            registerCount = 19,
+            predicate = "Lunb;->cG(Lknm;)Z",
+            producerField = "Lidr;->j:Lknm;",
+            clientRegister = 10,
+            saveRegister = 11,
+        )
     }
 }
 
@@ -131,47 +251,99 @@ internal val gboardAiWritingTools1803GenAiRefreshPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        if (findMutableMethodOrNull(genAiClientRefresh) == null) return@execute
-        findMutableMethodOrThrow(genAiClientRefresh).applyGenAiClientRefreshRetry()
+        val method = findMutableMethodOrNull(genAiClientRefresh)
+        if (method == null) {
+            warnWritingToolsSubHook("GenAI client refresh")
+            return@execute
+        }
+        // Same NgaInputManager.e()V target on both lines; only the client-type
+        // predicate/producer pair changed (18.8.4-beta: Laldd;->e + Lrjy;->i).
+        val instructions = method.implementation?.instructions.orEmpty()
+        when {
+            instructions.any { it.isMethodReference("Laldd;->e(Lwty;)Z") } ->
+                method.applyGenAiClientRefreshRetry(
+                    predicate = "Laldd;->e(Lwty;)Z",
+                    producerField = "Lrjy;->i:Lwty;",
+                )
+            instructions.any { it.isMethodReference("Lunb;->cH(Lknm;)Z") } ->
+                method.applyGenAiClientRefreshRetry(
+                    predicate = "Lunb;->cH(Lknm;)Z",
+                    producerField = "Lidr;->j:Lknm;",
+                )
+            else -> warnWritingToolsSubHook("GenAI client refresh")
+        }
     }
 }
 
-private fun MutableMethod.applyAutoFixRoute() {
-    val instructions = implementation?.instructions
-        ?: return
-    if (implementation?.registerCount != 3) return
+private fun warnWritingToolsSubHook(name: String) {
+    System.err.println(
+        "⚠️ Warning: AI Writing Tools sub-hook '$name' did not match this Gboard " +
+            "build; skipping it (stock behaviour kept)",
+    )
+}
 
-    val existing = instructions.count { it.isFieldReference("Lzxi;->c:Lzxi;") }
+private fun MutableMethod.applyAutoFixRoute(
+    enumField: String,
+    builderInit: String,
+    addMethod: String,
+    freezeMethod: String,
+    registerCount: Int,
+    valueRegister: Int,
+) {
+    val instructions = implementation?.instructions
+    if (instructions == null || implementation?.registerCount != registerCount) {
+        warnWritingToolsSubHook("AutoFix route")
+        return
+    }
+
+    val existing = instructions.count { it.isFieldReference(enumField) }
     if (existing != 0) {
         check(existing == 1) { "Duplicate INTENT_AUTO_FIX route entries" }
         return
     }
 
     val builderInitIndices = instructions.indices.filter {
-        instructions[it].isMethodReference("Lvvl;-><init>(I)V")
+        instructions[it].isMethodReference(builderInit)
     }
-    if (builderInitIndices.size != 1) return
-    val builderInit = instructions[builderInitIndices.single()] as? FiveRegisterInstruction
-    if (builderInit == null || builderInit.registerCount != 2 ||
-        builderInit.registerC != 0 || builderInit.registerD != 1) return
+    if (builderInitIndices.size != 1) {
+        warnWritingToolsSubHook("AutoFix route")
+        return
+    }
+    val builderInitInstruction =
+        instructions[builderInitIndices.single()] as? FiveRegisterInstruction
+    if (builderInitInstruction == null || builderInitInstruction.registerCount != 2 ||
+        builderInitInstruction.registerC != 0 || builderInitInstruction.registerD != 1
+    ) {
+        warnWritingToolsSubHook("AutoFix route")
+        return
+    }
 
-    val freezeCalls = instructions.count { it.isMethodReference("Lvvr;->g()Lvvw;") }
-    if (freezeCalls != 1) return
+    val freezeCalls = instructions.count { it.isMethodReference(freezeMethod) }
+    if (freezeCalls != 1) {
+        warnWritingToolsSubHook("AutoFix route")
+        return
+    }
     addInstructions(
         builderInitIndices.single() + 1,
         """
-            sget-object v1, Lzxi;->c:Lzxi;
-            invoke-virtual {v0, v1}, Lvvr;->h(Ljava/lang/Object;)V
+            sget-object v$valueRegister, $enumField
+            invoke-virtual {v0, v$valueRegister}, $addMethod
         """.trimIndent(),
     )
 }
 
-private fun MutableMethod.applyAutoFixAcceptance() {
+private fun MutableMethod.applyAutoFixAcceptance(
+    enumField: String,
+    acceptField: String,
+    intentLoad: String,
+) {
     val instructions = implementation?.instructions
-        ?: return
-    if (implementation?.registerCount != 6) return
+    if (instructions == null || implementation?.registerCount != 6) {
+        warnWritingToolsSubHook("AutoFix ambiguity gate")
+        return
+    }
 
-    val existing = instructions.count { it.isFieldReference("Lzxi;->c:Lzxi;") }
+    val existing = instructions.count { it.isFieldReference(enumField) }
     if (existing != 0) {
         check(existing == 1) { "Duplicate INTENT_AUTO_FIX ambiguity delegates" }
         return
@@ -181,20 +353,26 @@ private fun MutableMethod.applyAutoFixAcceptance() {
     addInstructionsWithLabels(
         0,
         """
-            iget-object v0, p1, Lgwo;->a:Lzxi;
-            sget-object v1, Lzxi;->c:Lzxi;
+            $intentLoad
+            sget-object v1, $enumField
             if-ne v0, v1, :jasondev_auto_fix_stock_ambiguity
-            sget-object v0, Llyg;->e:Llyg;
+            sget-object v0, $acceptField
             return-object v0
         """.trimIndent(),
         ExternalLabel("jasondev_auto_fix_stock_ambiguity", continuation),
     )
 }
 
-private fun MutableMethod.applyGenAiInitClientTypeCompatibility() {
+private fun MutableMethod.applyGenAiInitClientTypeCompatibility(
+    predicate: String,
+    producerField: String,
+    saveRegister: Int,
+) {
     val instructions = implementation?.instructions
-        ?: return
-    if (implementation?.registerCount != 7) return
+    if (instructions == null || implementation?.registerCount != 7) {
+        warnWritingToolsSubHook("GenAI voice-edit init")
+        return
+    }
 
     val rememberRuntimeReference = RuntimeAbiCatalog.abi(rememberGenAiInitRuntime).reference
     val rememberCalls = instructions.count { it.isMethodReference(rememberRuntimeReference) }
@@ -215,38 +393,57 @@ private fun MutableMethod.applyGenAiInitClientTypeCompatibility() {
     }
 
     val predicateIndices = instructions.indices.filter {
-        instructions[it].isMethodReference("Lunb;->cH(Lknm;)Z")
+        instructions[it].isMethodReference(predicate)
     }
-    if (predicateIndices.size != 1) return
+    if (predicateIndices.size != 1) {
+        warnWritingToolsSubHook("GenAI voice-edit init")
+        return
+    }
     val predicateIndex = predicateIndices.single()
-    val predicate = instructions[predicateIndex] as? FiveRegisterInstruction
-    if (predicate == null || predicate.registerCount != 1 || predicate.registerC != 0) return
+    val predicateInstruction = instructions[predicateIndex] as? FiveRegisterInstruction
+    if (predicateInstruction == null || predicateInstruction.registerCount != 1 ||
+        predicateInstruction.registerC != 0
+    ) {
+        warnWritingToolsSubHook("GenAI voice-edit init")
+        return
+    }
     val moveResult = instructions.getOrNull(predicateIndex + 1) as? OneRegisterInstruction
-    if (moveResult == null || moveResult.opcode != Opcode.MOVE_RESULT || moveResult.registerA != 0) return
+    if (moveResult == null || moveResult.opcode != Opcode.MOVE_RESULT || moveResult.registerA != 0) {
+        warnWritingToolsSubHook("GenAI voice-edit init")
+        return
+    }
 
     val clientProducerIndices = instructions.indices.filter { index ->
         index < predicateIndex &&
-            instructions[index].isFieldReference("Lidr;->j:Lknm;") &&
+            instructions[index].isFieldReference(producerField) &&
             (instructions[index] as? TwoRegisterInstruction)?.let { producer ->
                 producer.opcode == Opcode.IGET_OBJECT && producer.registerA == 0
             } == true
     }
-    if (clientProducerIndices.size != 1) return
+    if (clientProducerIndices.size != 1) {
+        warnWritingToolsSubHook("GenAI voice-edit init")
+        return
+    }
 
     addInstructions(
         predicateIndex + 2,
         """
-            ${RuntimeCallEmitter.invoke(genAiInitClientTypeRuntime, "v1, v0")}
+            ${RuntimeCallEmitter.invoke(genAiInitClientTypeRuntime, "v$saveRegister, v0")}
             move-result v0
         """.trimIndent(),
     )
-    addInstructions(clientProducerIndices.single() + 1, "move-object v1, v0")
+    addInstructions(clientProducerIndices.single() + 1, "move-object v$saveRegister, v0")
 }
 
-private fun MutableMethod.applyGenAiClientRefreshRetry() {
+private fun MutableMethod.applyGenAiClientRefreshRetry(
+    predicate: String,
+    producerField: String,
+) {
     val instructions = implementation?.instructions
-        ?: return
-    if (implementation?.registerCount != 4) return
+    if (instructions == null || implementation?.registerCount != 4) {
+        warnWritingToolsSubHook("GenAI client refresh")
+        return
+    }
 
     val beginReference = RuntimeAbiCatalog.abi(beginGenAiRefreshRuntime).reference
     val observeReference = RuntimeAbiCatalog.abi(observeGenAiRefreshRuntime).reference
@@ -262,22 +459,36 @@ private fun MutableMethod.applyGenAiClientRefreshRetry() {
     }
 
     val predicateIndices = instructions.indices.filter {
-        instructions[it].isMethodReference("Lunb;->cH(Lknm;)Z")
+        instructions[it].isMethodReference(predicate)
     }
-    if (predicateIndices.size != 1) return
+    if (predicateIndices.size != 1) {
+        warnWritingToolsSubHook("GenAI client refresh")
+        return
+    }
     val predicateIndex = predicateIndices.single()
-    val predicate = instructions[predicateIndex] as? FiveRegisterInstruction
-    if (predicate == null || predicate.registerCount != 1 || predicate.registerC != 0) return
+    val predicateInstruction = instructions[predicateIndex] as? FiveRegisterInstruction
+    if (predicateInstruction == null || predicateInstruction.registerCount != 1 ||
+        predicateInstruction.registerC != 0
+    ) {
+        warnWritingToolsSubHook("GenAI client refresh")
+        return
+    }
     val clientProducerIndices = instructions.indices.filter { index ->
         index < predicateIndex &&
-            instructions[index].isFieldReference("Lidr;->j:Lknm;") &&
+            instructions[index].isFieldReference(producerField) &&
             (instructions[index] as? TwoRegisterInstruction)?.let { producer ->
                 producer.opcode == Opcode.IGET_OBJECT && producer.registerA == 0
             } == true
     }
-    if (clientProducerIndices.size != 1) return
+    if (clientProducerIndices.size != 1) {
+        warnWritingToolsSubHook("GenAI client refresh")
+        return
+    }
     val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_VOID }
-    if (returns.size != 1) return
+    if (returns.size != 1) {
+        warnWritingToolsSubHook("GenAI client refresh")
+        return
+    }
 
     addInstructions(
         returns.single(),
@@ -290,10 +501,18 @@ private fun MutableMethod.applyGenAiClientRefreshRetry() {
     addInstructions(0, RuntimeCallEmitter.invoke(beginGenAiRefreshRuntime, "p0"))
 }
 
-private fun MutableMethod.applySmartEditInitClientTypeCompatibility() {
+private fun MutableMethod.applySmartEditInitClientTypeCompatibility(
+    registerCount: Int,
+    predicate: String,
+    producerField: String,
+    clientRegister: Int,
+    saveRegister: Int,
+) {
     val instructions = implementation?.instructions
-        ?: return
-    if (implementation?.registerCount != 19) return
+    if (instructions == null || implementation?.registerCount != registerCount) {
+        warnWritingToolsSubHook("SmartEdit init")
+        return
+    }
 
     val runtimeReference = RuntimeAbiCatalog.abi(smartEditInitClientTypeRuntime).reference
     val existing = instructions.count { it.isMethodReference(runtimeReference) }
@@ -303,30 +522,52 @@ private fun MutableMethod.applySmartEditInitClientTypeCompatibility() {
     }
 
     val predicateIndices = instructions.indices.filter {
-        instructions[it].isMethodReference("Lunb;->cG(Lknm;)Z")
+        instructions[it].isMethodReference(predicate)
     }
-    if (predicateIndices.size != 1) return
+    if (predicateIndices.size != 1) {
+        warnWritingToolsSubHook("SmartEdit init")
+        return
+    }
     val predicateIndex = predicateIndices.single()
-    val predicate = instructions[predicateIndex] as? FiveRegisterInstruction
-    if (predicate == null || predicate.registerCount != 1 || predicate.registerC != 10) return
+    val predicateInstruction = instructions[predicateIndex] as? FiveRegisterInstruction
+    if (predicateInstruction == null || predicateInstruction.registerCount != 1 ||
+        predicateInstruction.registerC != clientRegister
+    ) {
+        warnWritingToolsSubHook("SmartEdit init")
+        return
+    }
     val moveResult = instructions.getOrNull(predicateIndex + 1) as? OneRegisterInstruction
-    if (moveResult == null || moveResult.opcode != Opcode.MOVE_RESULT || moveResult.registerA != 10) return
+    if (moveResult == null || moveResult.opcode != Opcode.MOVE_RESULT ||
+        moveResult.registerA != clientRegister
+    ) {
+        warnWritingToolsSubHook("SmartEdit init")
+        return
+    }
 
     val clientProducerIndices = instructions.indices.filter { index ->
         index < predicateIndex &&
-            instructions[index].isFieldReference("Lidr;->j:Lknm;") &&
+            instructions[index].isFieldReference(producerField) &&
             (instructions[index] as? TwoRegisterInstruction)?.let { producer ->
-                producer.opcode == Opcode.IGET_OBJECT && producer.registerA == 10
+                producer.opcode == Opcode.IGET_OBJECT && producer.registerA == clientRegister
             } == true
     }
-    if (clientProducerIndices.size != 1) return
+    if (clientProducerIndices.size != 1) {
+        warnWritingToolsSubHook("SmartEdit init")
+        return
+    }
 
     addInstructions(
         predicateIndex + 2,
         """
-            ${RuntimeCallEmitter.invoke(smartEditInitClientTypeRuntime, "v11, v10")}
-            move-result v10
+            ${RuntimeCallEmitter.invoke(
+                smartEditInitClientTypeRuntime,
+                "v$saveRegister, v$clientRegister",
+            )}
+            move-result v$clientRegister
         """.trimIndent(),
     )
-    addInstructions(clientProducerIndices.single() + 1, "move-object v11, v10")
+    addInstructions(
+        clientProducerIndices.single() + 1,
+        "move-object v$saveRegister, v$clientRegister",
+    )
 }

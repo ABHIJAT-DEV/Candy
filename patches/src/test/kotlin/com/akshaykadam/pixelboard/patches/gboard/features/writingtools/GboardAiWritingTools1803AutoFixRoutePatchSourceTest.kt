@@ -35,7 +35,7 @@ class GboardAiWritingTools1803AutoFixRoutePatchSourceTest {
         assertTrue(!source.contains("Lzxh;->i:Lzxh;"))
         assertTrue(source.contains("Llyg;->e:Llyg;"))
         assertTrue(!source.contains("intent_classifier_threshold_for_writing_tools_v2"))
-        assertEquals(5, Regex("findMutableMethodOrThrow\\(").findAll(source).count())
+        assertEquals(0, Regex("findMutableMethodOrThrow\\(").findAll(source).count())
     }
 
     private fun repositoryRoot(): Path {

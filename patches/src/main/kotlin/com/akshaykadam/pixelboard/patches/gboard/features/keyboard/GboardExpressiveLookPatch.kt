@@ -38,6 +38,13 @@ private val basicPopupViewShowParameterTypes = listOf(
 // It runs for every keyboard view once the top_rounded_keyboard flag is on, which
 // the Expressive look setting forces through the flag override hook.
 private val topRoundedKeyboardApplyOutlineTargets = listOf(
+    // Gboard 18.8.4-beta
+    GboardMethodTarget(
+        classType = "Laihk;",
+        name = "t",
+        parameterTypes = listOf("Lagpf;", "Landroid/view/View;"),
+        returnType = "V",
+    ),
     // Gboard 18.8.3
     GboardMethodTarget(
         classType = "Lrfo;",
@@ -100,14 +107,22 @@ private fun BytecodePatchContext.mutableClassDefByOrNull(type: String): MutableC
 
 private fun BytecodePatchContext.hookTopRoundedKeyboardOutline() {
     val call = RuntimeCallId.EXPRESSIVE_LOOK_RUNTIME_ON_KEYBOARD_VIEW
+    var matched = false
     for (target in topRoundedKeyboardApplyOutlineTargets) {
         val method = findMutableMethodOrNull(target) ?: continue
         val implementation = method.implementation ?: continue
+        matched = true
         if (implementation.instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) {
             continue
         }
         // p0 = module, p1 = KeyboardViewType, p2 = View
         method.addInstructions(0, RuntimeCallEmitter.invoke(call, "p2"))
+    }
+    if (!matched) {
+        System.err.println(
+            "⚠️ Warning: Expressive look top-rounded outline target not found; " +
+                "skipping it (stock behaviour kept)",
+        )
     }
 }
 

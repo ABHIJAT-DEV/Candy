@@ -13,6 +13,7 @@ import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_BETA
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
@@ -39,6 +40,40 @@ private data class PopupGuardTarget(
 )
 
 private val POPUP_GUARD_TARGETS = listOf(
+    // Gboard 18.8.4-beta: handler Lagzc, callbacks Lagzd, preference Lagyt;->r()Z.
+    PopupGuardTarget(
+        handlerClass = "Lagzc;",
+        callbacksInterface = "Lagzd;",
+        actionDefClass = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
+        actionField = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->d:Lagkr;",
+        alwaysShowPopupField = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->i:Z",
+        keyDatasField = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->e:Laubf;",
+        keyDatasSizeMethod = "Laubf;->size()I",
+        callbacksField = "Lagzc;->s:Lagzd;",
+        popupEnabledMethod = "Lagzd;->r()Z",
+        actionDefField = "Lagzc;->o:Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
+        actionDefIsValidMethod = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->d()Z",
+        endTraceMethod = "Landroid/os/Trace;->endSection()V",
+        handleActionMethod = GboardMethodTarget(
+            classType = "Lagzc;",
+            name = "o",
+            parameterTypes = listOf(
+                "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
+                "Z",
+                "Z",
+                "Z",
+                "J",
+                "I",
+            ),
+            returnType = "V",
+        ),
+        showPopupMethod = GboardMethodTarget(
+            classType = "Lagzc;",
+            name = "F",
+            parameterTypes = listOf("J"),
+            returnType = "V",
+        ),
+    ),
     PopupGuardTarget(
         handlerClass = "Lqck;",
         callbacksInterface = "Lqcl;",
@@ -157,19 +192,50 @@ internal val gboardKeyboardPopupGuardPatch = bytecodePatch(
     execute {
         val version = packageMetadata.versionName
         val (preference, store, storeBase) = when (version) {
+            GBOARD_1884_BETA -> Triple(GboardMethodTarget("Lagyt;", "r", emptyList(), "Z"), "Lahwy;", "Lahvu;")
             GBOARD_1883_RELEASE -> Triple(GboardMethodTarget("Lqmd;", "r", emptyList(), "Z"), "Lqzm;", "Lcgm;")
             GBOARD_18610_RELEASE -> Triple(popupEnabledTarget18610, "Lucq;", "Lceh;")
             else -> Triple(popupEnabledTarget, "Lqpn;", "Lcei;")
         }
-        val preferenceId = if (version == GBOARD_1883_RELEASE) "0x7f140960" else "0x7f140948"
-        findMutableMethodOrNull(preference)?.readCurrentPopupPreference(this, preference, store, storeBase, preferenceId)
-        val target = when (version) {
-            GBOARD_1883_RELEASE -> POPUP_GUARD_TARGETS[2]
-            GBOARD_18610_RELEASE -> POPUP_GUARD_TARGETS[1]
-            else -> POPUP_GUARD_TARGETS[0]
+        val preferenceId =
+            if (version == GBOARD_1883_RELEASE || version == GBOARD_1884_BETA) {
+                "0x7f140960"
+            } else {
+                "0x7f140948"
+            }
+        val preferenceMethod = findMutableMethodOrNull(preference)
+        if (preferenceMethod == null) {
+            System.err.println(
+                "⚠️ Warning: Popup guard preference target not found; " +
+                    "skipping it (stock behaviour kept)",
+            )
+        } else {
+            preferenceMethod.readCurrentPopupPreference(this, preference, store, storeBase, preferenceId)
         }
-        findMutableMethodOrNull(target.handleActionMethod)?.guardHandleActionPopup(target)
-        findMutableMethodOrNull(target.showPopupMethod)?.guardDirectShowPopup(target)
+        val target = when (version) {
+            GBOARD_1884_BETA -> POPUP_GUARD_TARGETS[0]
+            GBOARD_1883_RELEASE -> POPUP_GUARD_TARGETS[3]
+            GBOARD_18610_RELEASE -> POPUP_GUARD_TARGETS[2]
+            else -> POPUP_GUARD_TARGETS[1]
+        }
+        val handleAction = findMutableMethodOrNull(target.handleActionMethod)
+        if (handleAction == null) {
+            System.err.println(
+                "⚠️ Warning: Popup guard handle-action target not found; " +
+                    "skipping it (stock behaviour kept)",
+            )
+        } else {
+            handleAction.guardHandleActionPopup(target)
+        }
+        val showPopup = findMutableMethodOrNull(target.showPopupMethod)
+        if (showPopup == null) {
+            System.err.println(
+                "⚠️ Warning: Popup guard show-popup target not found; " +
+                    "skipping it (stock behaviour kept)",
+            )
+        } else {
+            showPopup.guardDirectShowPopup(target)
+        }
     }
 }
 

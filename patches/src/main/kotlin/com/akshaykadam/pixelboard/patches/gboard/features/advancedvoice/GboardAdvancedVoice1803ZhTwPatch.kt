@@ -62,7 +62,14 @@ internal val gboardAdvancedVoice1803ZhTwPatch = bytecodePatch(
     execute {
         // The fused split readiness check is used by the newer release builds.
         // Keep the old locale/MDD hooks restricted to their 18.0.3 targets.
+        // 18.8.4-beta fused readiness (dex-verified Lalyo;->a()Z), newest first.
         val fusedReadiness = findMutableMethodOrNull(
+            GboardMethodTarget("Lalyo;", "a", emptyList(), "Z"),
+        )?.takeIf { method ->
+            val body = method.implementation?.instructions.orEmpty()
+            body.any { it.isMethodReference("Laheh;->f(Lahec;)Z") } &&
+                body.any { it.isFieldReference("Lalyo;->b:Lattg;") }
+        } ?: findMutableMethodOrNull(
             GboardMethodTarget("Lsye;", "a", emptyList(), "Z"),
         ) ?: findMutableMethodOrNull(
             GboardMethodTarget("Lvzb;", "a", emptyList(), "Z"),

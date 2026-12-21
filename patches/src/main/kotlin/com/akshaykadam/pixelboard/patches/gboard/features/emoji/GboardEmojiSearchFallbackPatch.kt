@@ -11,6 +11,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_BETA
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
@@ -47,6 +48,12 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
 
     execute {
         val (dataTarget, readyTarget, logger) = when (packageMetadata.versionName) {
+            // 18.8.4-beta: Lmzj.d regs=13, Lsxp.f regs=5 (shape re-verified).
+            GBOARD_1884_BETA -> Triple(
+                GboardMethodTarget("Lmzj;", "d", listOf("Z", "Ljava/util/Locale;", "Lmzk;"), "Ljava/io/File;"),
+                GboardMethodTarget("Lsxp;", "f", emptyList(), "Z"),
+                "Lmzj;->l:Lacns;",
+            )
             GBOARD_1883_RELEASE -> Triple(
                 GboardMethodTarget("Lgmu;", "d", listOf("Z", "Ljava/util/Locale;", "Lgmv;"), "Ljava/io/File;"),
                 GboardMethodTarget("Ljfk;", "f", emptyList(), "Z"),
@@ -55,10 +62,19 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
             GBOARD_18610_RELEASE -> Triple(emojiDataFileTarget18610, emojiSearchReadyTarget18610, "Ljvg;->l:Lrgg;")
             else -> Triple(emojiDataFileTarget, emojiSearchReadyTarget, "Lghz;->l:Lnti;")
         }
-        val dataMethod = findMutableMethodOrNull(dataTarget) ?: return@execute
-        val readyMethod = findMutableMethodOrNull(readyTarget) ?: return@execute
-        val dataImplementation = dataMethod.implementation ?: return@execute
-        val readyImplementation = readyMethod.implementation ?: return@execute
+        val dataMethod = findMutableMethodOrNull(dataTarget)
+        val readyMethod = findMutableMethodOrNull(readyTarget)
+        val dataImplementation = dataMethod?.implementation
+        val readyImplementation = readyMethod?.implementation
+        if (dataMethod == null || readyMethod == null ||
+            dataImplementation == null || readyImplementation == null
+        ) {
+            System.err.println(
+                "⚠️ Warning: Emoji search fallback targets not found; " +
+                    "skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
         val dataInstructions = dataImplementation.instructions
         val readyInstructions = readyImplementation.instructions
         val call = RuntimeCallId.EMOJI_SEARCH_RUNTIME_BUNDLED_SEARCH_DATA
@@ -75,7 +91,13 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
         if (dataImplementation.registerCount != 13 ||
             dataInstructions.getOrNull(failureIndex)?.isFieldReference(logger) != true ||
             readyImplementation.registerCount != 5 || requestIndex < 0 || readyReturn?.opcode != Opcode.RETURN
-        ) return@execute
+        ) {
+            System.err.println(
+                "⚠️ Warning: Emoji search fallback shape did not match this " +
+                    "Gboard build; skipping (stock behaviour kept)",
+            )
+            return@execute
+        }
 
         // Only the search dictionary falls back. Shortcut dictionaries keep their native lookup.
         dataMethod.replaceInstruction(failureIndex, "sget-object v0, $dataType->a:$dataType")

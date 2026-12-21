@@ -53,10 +53,26 @@ internal val gboardAiWritingTools1883HandlerTagPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        val targets = resolveModelTagTargets() ?: return@execute
-        patchGetCurrentHandlerType(targets.getCurrentHandlerTypeMethod)
-        patchUpdateModelTags(targets)
-        patchEverProvisionedUpdater(targets)
+        // Structural/string resolution (tag literals verified on 18.8.4-beta);
+        // fail soft with a warning instead of aborting the whole patch run.
+        try {
+            val targets = resolveModelTagTargets()
+            if (targets == null) {
+                System.err.println(
+                    "⚠️ Warning: AI Writing Tools HandlerTag targets not found; " +
+                        "skipping (stock behaviour kept)",
+                )
+                return@execute
+            }
+            patchGetCurrentHandlerType(targets.getCurrentHandlerTypeMethod)
+            patchUpdateModelTags(targets)
+            patchEverProvisionedUpdater(targets)
+        } catch (exception: IllegalStateException) {
+            System.err.println(
+                "⚠️ Warning: AI Writing Tools HandlerTag sub-hook did not match " +
+                    "this Gboard build (${exception.message}); skipping it",
+            )
+        }
     }
 }
 
