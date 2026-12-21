@@ -108,6 +108,42 @@ class GboardPackageRenameLocalSignerPatchTest {
     }
 
     @Test
+    fun `patches 1884 beta startup check shape with exact digest check`() {
+        // 18.8.4-beta Lihm;->run()V: regs=3, context in v2, verifier
+        // Lakqv;->a(Context,String)Z, if-nez to the stock acceptance.
+        val method = createStartupCheckMethod(
+            verifier = "Lakqv;",
+            owner = "Lihm;",
+            registerCount = 3,
+            contextRegister = 2,
+        )
+
+        patchStartupSigningCertificateCheck(
+            method = method,
+            verifier = "Lakqv;",
+            signingCertificate = SAMPLE_DIGEST_LOWER,
+            registerCount = 3,
+            contextRegister = 2,
+        )
+
+        val instructions = method.implementation!!.instructions
+        val strings = instructions
+            .filterIsInstance<ReferenceInstruction>()
+            .mapNotNull { (it.reference as? StringReference)?.string }
+        assertTrue(strings.contains(GBOARD_PATCHED_PACKAGE_NAME))
+        assertTrue(strings.contains(SAMPLE_DIGEST_UPPER))
+        assertTrue(
+            instructions.any {
+                (it as? ReferenceInstruction)?.reference?.toString() ==
+                    "Lcom/akshaykadam/pixelboard/extension/signing/PixelBoardSigning;" +
+                        "->matchesCurrentSigner(Landroid/content/Context;Ljava/lang/String;)Z"
+            },
+        )
+        val addedBranch = instructions.last { it.opcode == Opcode.IF_NEZ } as BuilderOffsetInstruction
+        assertEquals(Opcode.RETURN_VOID, instructions[addedBranch.target.location.index].opcode)
+    }
+
+    @Test
     fun `rejects malformed non-empty digest`() {
         val method = createStartupCheckMethod("Lslk;")
 
@@ -120,13 +156,18 @@ class GboardPackageRenameLocalSignerPatchTest {
         }
     }
 
-    private fun createStartupCheckMethod(verifier: String): MutableMethod {
-        val impl = MutableMethodImplementation(15)
+    private fun createStartupCheckMethod(
+        verifier: String,
+        owner: String = "Lmi;",
+        registerCount: Int = 15,
+        contextRegister: Int = 14,
+    ): MutableMethod {
+        val impl = MutableMethodImplementation(registerCount)
         impl.addInstruction(
             BuilderInstruction35c(
                 Opcode.INVOKE_VIRTUAL,
                 1,
-                14,
+                contextRegister,
                 0,
                 0,
                 0,
@@ -144,7 +185,7 @@ class GboardPackageRenameLocalSignerPatchTest {
             BuilderInstruction35c(
                 Opcode.INVOKE_STATIC,
                 2,
-                14,
+                contextRegister,
                 0,
                 0,
                 0,
@@ -170,9 +211,9 @@ class GboardPackageRenameLocalSignerPatchTest {
         val acceptLabel = impl.newLabelForIndex(6)
         impl.addInstruction(4, BuilderInstruction21t(Opcode.IF_NEZ, 0, acceptLabel))
 
-        val baseImpl = ImmutableMethodImplementation(15, impl.instructions, null, null)
+        val baseImpl = ImmutableMethodImplementation(registerCount, impl.instructions, null, null)
         val immutableMethod = ImmutableMethod(
-            "Lmi;",
+            owner,
             "run",
             emptyList(),
             "V",

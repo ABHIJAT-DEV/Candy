@@ -9,6 +9,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEm
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_BETA
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PATCHED_PACKAGE_NAME
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
@@ -19,11 +20,19 @@ import java.util.Locale
 
 internal const val SIGNING_CERTIFICATE_SHA256_OPTION = "signing_certificate_sha256"
 private val certificateDigestPattern = Regex("[0-9A-Fa-f]{64}")
-private data class SigningCheck(val owner: String, val verifier: String)
+private data class SigningCheck(
+    val owner: String,
+    val verifier: String,
+    val registerCount: Int = 15,
+    val contextRegister: Int = 14,
+)
 
 private val signingChecks = mapOf(
     GBOARD_18610_RELEASE to SigningCheck("Lme;", "Lvmo;"),
     GBOARD_1883_RELEASE to SigningCheck("Lmi;", "Lslk;"),
+    // 18.8.4-beta: Lihm;->run()V is regs=3, context in v2,
+    // verifier invoke at unit 10, if-nez at unit 14.
+    GBOARD_1884_BETA to SigningCheck("Lihm;", "Lakqv;", registerCount = 3, contextRegister = 2),
 )
 
 internal fun isValidSigningCertificateSha256(value: String?): Boolean =
@@ -36,13 +45,17 @@ internal fun gboardLocalSigningCertificatePatch(signingCertificate: () -> String
 
     execute {
         val version = packageMetadata.versionName
-        val (owner, verifier) = signingChecks[version] ?: return@execute
+        val signingCheck = signingChecks[version] ?: return@execute
 
-        val method = findMutableMethodOrThrow(GboardMethodTarget(owner, "run", emptyList(), "V"))
+        val method = findMutableMethodOrThrow(
+            GboardMethodTarget(signingCheck.owner, "run", emptyList(), "V"),
+        )
         patchStartupSigningCertificateCheck(
             method = method,
-            verifier = verifier,
+            verifier = signingCheck.verifier,
             signingCertificate = signingCertificate(),
+            registerCount = signingCheck.registerCount,
+            contextRegister = signingCheck.contextRegister,
         )
     }
 }
@@ -51,6 +64,8 @@ internal fun patchStartupSigningCertificateCheck(
     method: MutableMethod,
     verifier: String,
     signingCertificate: String?,
+    registerCount: Int = 15,
+    contextRegister: Int = 14,
 ) {
     val rawDigest = signingCertificate?.trim()
     val digest = if (rawDigest.isNullOrEmpty()) {
@@ -64,15 +79,19 @@ internal fun patchStartupSigningCertificateCheck(
     }
 
     val implementation = checkNotNull(method.implementation)
-    check(implementation.registerCount == 15) { "Unexpected startup certificate check register count" }
+    check(implementation.registerCount == registerCount) {
+        "Unexpected startup certificate check register count"
+    }
     val instructions = implementation.instructions
     val checkIndex = instructions.indices.singleOrNull { index ->
         instructions[index].isInvoke(
-            "INVOKE_STATIC", "${verifier}->a(Landroid/content/Context;Ljava/lang/String;)Z", 14, 0,
+            "INVOKE_STATIC", "${verifier}->a(Landroid/content/Context;Ljava/lang/String;)Z",
+            contextRegister, 0,
         ) &&
             instructions.getOrNull(index - 1)?.isRegisterOperation("MOVE_RESULT_OBJECT", 0) == true &&
             instructions.getOrNull(index - 2)?.isInvoke(
-                "INVOKE_VIRTUAL", "Landroid/content/Context;->getPackageName()Ljava/lang/String;", 14,
+                "INVOKE_VIRTUAL", "Landroid/content/Context;->getPackageName()Ljava/lang/String;",
+                contextRegister,
             ) == true &&
             instructions.getOrNull(index + 1)?.isRegisterOperation("MOVE_RESULT", 0) == true &&
             instructions.getOrNull(index + 2)?.isRegisterOperation("IF_NEZ", 0) == true
@@ -87,13 +106,13 @@ internal fun patchStartupSigningCertificateCheck(
     // allow the renamed package at startup without weakening caller signature checks.
     if (digest != null) {
         val matchSigner = RuntimeCallEmitter.invoke(
-            RuntimeCallId.PIXELBOARD_SIGNING_MATCHES_CURRENT_SIGNER, "v14, v1",
+            RuntimeCallId.PIXELBOARD_SIGNING_MATCHES_CURRENT_SIGNER, "v$contextRegister, v1",
         )
         method.addInstructionsWithLabels(
             checkIndex + 3,
             """
                 const-string v0, "$GBOARD_PATCHED_PACKAGE_NAME"
-                invoke-virtual {v14}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+                invoke-virtual {v$contextRegister}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
                 move-result-object v1
                 invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
                 move-result v0
@@ -111,7 +130,7 @@ internal fun patchStartupSigningCertificateCheck(
             checkIndex + 3,
             """
                 const-string v0, "$GBOARD_PATCHED_PACKAGE_NAME"
-                invoke-virtual {v14}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+                invoke-virtual {v$contextRegister}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
                 move-result-object v1
                 invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
                 move-result v0
