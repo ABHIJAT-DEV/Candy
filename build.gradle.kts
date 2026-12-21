@@ -128,10 +128,20 @@ configure(extensionProjects) {
                             lists.forEach { list ->
                                 list.readLines().filter { it.isNotBlank() }.forEach { owners.getOrPut(it) { mutableListOf() }.add(list.parentFile.name) }
                             }
-                            val missing = owners.keys.filter { it !in compiled }
-                            val twice = owners.filterValues { it.size > 1 }
+                            // A list entry ending in /** or * is a wildcard covering
+                            // every compiled class under that prefix (used by the
+                            // Gboard extension, whose ~700 classes cannot be listed
+                            // by hand); exact entries keep the checks below.
+                            val wildcards = owners.keys.filter { it.endsWith("*") }
+                            fun covered(name: String) = wildcards.any {
+                                name.startsWith(it.removeSuffix("/**").removeSuffix("*"))
+                            }
+                            val missing = owners.keys.filter { !it.endsWith("*") && it !in compiled }
+                            val twice = owners.filterKeys { !it.endsWith("*") }.filterValues { it.size > 1 }
                             val unused = if (unusedList.isFile) unusedList.readLines().filter { it.isNotBlank() }.toSet() else emptySet()
-                            val unlisted = if (checksUnlistedClasses) compiled - owners.keys - unused else emptySet()
+                            val unlisted = if (checksUnlistedClasses) {
+                                compiled.filter { it !in owners.keys && it !in unused && !covered(it) }.toSet()
+                            } else emptySet()
                             val unusedAndListed = unused.intersect(owners.keys)
                             val missingUnused = unused - compiled
                             check(missing.isEmpty() && twice.isEmpty() && unlisted.isEmpty() && unusedAndListed.isEmpty() && missingUnused.isEmpty()) {
@@ -147,7 +157,13 @@ configure(extensionProjects) {
             val classList = layout.projectDirectory.file("classes.list").asFile
             if (androidPlugin == "com.android.application" && classList.isFile) {
                 val library = checkNotNull(parent)
-                val patterns = classList.readLines().filter { it.isNotBlank() }.map { "$it.class" }
+                val patterns = classList.readLines().filter { it.isNotBlank() }.map {
+                    when {
+                        it.endsWith("/**") -> "$it/*.class"
+                        it.endsWith("*") -> "$it.class"
+                        else -> "$it.class"
+                    }
+                }
                 check(patterns.isNotEmpty()) { "No classes listed in $classList" }
                 val classesDirectory = library.payloadClassesDirectory()
                 val payloadClasses = tasks.register<Jar>("payloadClasses") {

@@ -62,3 +62,16 @@ Code ported from other projects keeps the copyright and source lines in its file
   SpoofSignature extension and the Proton Mail signature patch.
 - L-JINBIN/ApkSignatureKillerEx, https://github.com/L-JINBIN/ApkSignatureKillerEx: the signature check in
   extensions/shared/src/main/java/app/hxreborn/extension/shared/SpoofSignature.java is adapted from it.
+
+Gboard patches (GPLv3)
+======================
+
+The Gboard patches under patches/src/main/kotlin/dev/jason/gboardpatches/,
+patches/src/bindingCompiler/, patches/src/patchMetadata/, the Gboard patch
+resources and tests, and the extension under extensions/gboard/ are copied
+from jasonwu1994/Gboard-patches, https://github.com/jasonwu1994/Gboard-patches
+(commit b699763), Copyright Jason Wu and contributors, licensed under the
+GNU General Public License v3.0. Full license text:
+extensions/gboard/LICENSE-GPL-3.0.txt; upstream NOTICE:
+extensions/gboard/NOTICE-gboard-patches.txt. Original package names
+(dev.jason.gboardpatches) are kept for attribution and runtime identity.

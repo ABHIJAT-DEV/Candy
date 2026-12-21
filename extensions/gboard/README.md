@@ -1,0 +1,24 @@
+# Gboard patches (copied, not yet released)
+
+Copied 2026-12-21 from https://github.com/jasonwu1994/Gboard-patches
+(commit b699763, GPL-3.0, see LICENSE-GPL-3.0.txt and
+NOTICE-gboard-patches.txt) into Candy for later modification.
+No release has been made with these patches yet.
+
+Layout in Candy:
+- Patch code: `patches/src/main/kotlin/dev/jason/gboardpatches/`
+  (original package kept), resources under
+  `patches/src/main/resources/{gboard,custom-theme-assets,lan-ftp-res,language-models,settings-previews,web-clipboard-assets,web-clipboard-res}/`,
+  binding compiler + patch metadata source sets, tests under
+  `patches/src/test/`.
+- Extension: this directory merges source `extensions/extension` and
+  `extensions/calculator`. Payload groups: `gboard/` ->
+  `extensions/hxreborn/gboard-gboard.mpe`, `calculator/` ->
+  `extensions/hxreborn/gboard-calculator.mpe`.
+- Build logic adapted in `library.gradle.kts` and
+  `patches/build.gradle.kts` (see comments there).
+
+Not copied: upstream `.github/`, README/CHANGELOG, screenshot assets,
+`release-assets/` custom-theme preview zip, `tools/` preview release
+script, generated `patches-list.json`/`patches-bundle.json`, Gradle
+wrapper. Build not yet verified in Candy CI.
