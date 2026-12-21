@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.26.0",
+  "version": "1.26.1",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -2681,7 +2681,7 @@
     },
     {
       "name": "Package Rename",
-      "description": "Rename the package to com.akshaykadam.pixelboard and allow a custom app name so it can be installed alongside the official Gboard.",
+      "description": "Rename the package to dev.jason.com.google.android.inputmethod.latin (GboardWu) and allow a custom app name so it can be installed alongside the official Gboard.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2770,13 +2770,25 @@
           "description": "",
           "required": true,
           "type": "kotlin.String",
-          "default": "PixelBoard",
+          "default": "GboardWu",
           "values": {
+            "GboardWu": "GboardWu",
             "PixelBoard": "PixelBoard",
             "Gboard": "Gboard",
             "Gboard Dev": "Gboard Dev",
             "Gboard Patches": "Gboard Patches",
             "Gboard Mod": "Gboard Mod"
+          }
+        },
+        {
+          "key": "package_name",
+          "title": "Package name",
+          "description": "Package name of the renamed app. Kept as the GboardWu package so the patched app installs over the existing install.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "dev.jason.com.google.android.inputmethod.latin",
+          "values": {
+            "dev.jason.com.google.android.inputmethod.latin": "dev.jason.com.google.android.inputmethod.latin"
           }
         },
         {

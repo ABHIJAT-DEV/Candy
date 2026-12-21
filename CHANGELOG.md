@@ -1,3 +1,9 @@
+## [1.26.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.0...v1.26.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** restore GboardWu package/name defaults and package_name option ([4a1699d](https://github.com/ABHIJAT-DEV/Candy/commit/4a1699dca3532d4ef7632d49258deac7bf93169a))
+
 ## [1.26.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.25.0...v1.26.0) (2026-12-21)
 
 ### ✨ New Features

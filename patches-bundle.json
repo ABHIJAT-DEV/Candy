@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T14:35:45",
-  "description": "## [1.26.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.25.0...v1.26.0) (2026-12-21)\n\n### ✨ New Features\n\n* **gboard:** stage 1 18.8.4-beta admission, flag family and local signer ([b02b9e2](https://github.com/ABHIJAT-DEV/Candy/commit/b02b9e26ff4ad4d93728d2d3aff350348d354a4b))\n* **gboard:** stage 2 18.8.4-beta AI Writing Tools and Rambler/Advanced Voice ([ab01a05](https://github.com/ABHIJAT-DEV/Candy/commit/ab01a056556453ce7bad1d4b95a8aec708dc978a))\n* **gboard:** stage 3 18.8.4-beta clipboard, floating/access point, settings carrier and rambler leftovers ([eccbf2d](https://github.com/ABHIJAT-DEV/Candy/commit/eccbf2d8684518570ba9aec33b566c69833ce0f0))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.0/patches-1.26.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.0/patches-1.26.0.mpp.asc",
-  "version": "1.26.0"
+  "created_at": "2026-12-21T14:46:40",
+  "description": "## [1.26.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.0...v1.26.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **gboard:** restore GboardWu package/name defaults and package_name option ([4a1699d](https://github.com/ABHIJAT-DEV/Candy/commit/4a1699dca3532d4ef7632d49258deac7bf93169a))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.1/patches-1.26.1.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.26.1/patches-1.26.1.mpp.asc",
+  "version": "1.26.1"
 }
