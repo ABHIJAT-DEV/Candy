@@ -26,7 +26,7 @@ class GboardPackageRenamePatchContractTest {
         assertEquals("Package Rename", patch.name)
         assertEquals(PACKAGE_RENAME_DESCRIPTION, patch.description)
         assertTrue(patch.default)
-        assertEquals(setOf(APP_DISPLAY_NAME_OPTION_KEY, SIGNING_CERTIFICATE_SHA256_OPTION), patch.options.keys)
+        assertEquals(setOf(APP_DISPLAY_NAME_OPTION_KEY, "package_name", SIGNING_CERTIFICATE_SHA256_OPTION), patch.options.keys)
         val option = patch.options[APP_DISPLAY_NAME_OPTION_KEY]
         assertEquals(APP_DISPLAY_NAME_OPTION_DESCRIPTION, option.description)
         assertEquals(APP_DISPLAY_NAME_DEFAULT, option.default)
@@ -39,7 +39,7 @@ class GboardPackageRenamePatchContractTest {
         assertTrue(patch.dependencies.contains(gboardPackageRenameResourcePatch))
         assertTrue(patch.dependencies.contains(gboardPhenotypeBaselinePatch))
         assertEquals("com.google.android.inputmethod.latin", GBOARD_PACKAGE_NAME)
-        assertEquals("com.akshaykadam.pixelboard", GBOARD_PATCHED_PACKAGE_NAME)
+        assertEquals("dev.jason.com.google.android.inputmethod.latin", GBOARD_PATCHED_PACKAGE_NAME)
 
         val compatibilities = checkNotNull(patch.compatibility)
         assertEquals(1, compatibilities.size)
@@ -74,7 +74,7 @@ class GboardPackageRenamePatchContractTest {
         assertEquals(PACKAGE_RENAME_DESCRIPTION, row.get("description").asString)
         assertTrue(row.getAsJsonArray("dependencies").isEmpty)
         val options = row.getAsJsonArray("options")
-        assertEquals(2, options.size())
+        assertEquals(3, options.size())
         val option = options.map { it.asJsonObject }.single { it.get("key").asString == APP_DISPLAY_NAME_OPTION_KEY }
         assertEquals(APP_DISPLAY_NAME_OPTION_KEY, option.get("key").asString)
         assertEquals(APP_DISPLAY_NAME_OPTION_TITLE, option.get("title").asString)
@@ -162,14 +162,14 @@ class GboardPackageRenamePatchContractTest {
         const val TARGET_VERSION_1883_RELEASE = "18.8.3.1022711984-release-arm64-v8a"
         const val TARGET_VERSION_1884_BETA = "18.8.4.1022711984-beta-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
-            "Rename the package to com.akshaykadam.pixelboard " +
-                "and allow a custom app name so it can be installed alongside " +
-                "the official Gboard."
+            "Rename the package to dev.jason.com.google.android.inputmethod.latin " +
+                "(GboardWu) and allow a custom app name so it can be installed alongside the official Gboard."
         const val APP_DISPLAY_NAME_OPTION_KEY = "app_display_name"
         const val APP_DISPLAY_NAME_OPTION_TITLE = "App Name"
         const val APP_DISPLAY_NAME_OPTION_DESCRIPTION = ""
-        const val APP_DISPLAY_NAME_DEFAULT = "PixelBoard"
+        const val APP_DISPLAY_NAME_DEFAULT = "GboardWu"
         val APP_DISPLAY_NAME_PRESETS = linkedMapOf(
+            "GboardWu" to "GboardWu",
             "PixelBoard" to "PixelBoard",
             "Gboard" to "Gboard",
             "Gboard Dev" to "Gboard Dev",

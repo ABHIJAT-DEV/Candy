@@ -107,16 +107,17 @@ val gboardSignatureBypassPatch = gboardPublicResourcePatch(
 val gboardPackageRenamePatch = gboardPublicResourcePatch(
     featureId = "package_rename",
     name = "Package Rename",
-    description = "Rename the package to com.akshaykadam.pixelboard and allow " +
-        "a custom app name so it can be installed alongside the official Gboard.",
+    description = "Rename the package to dev.jason.com.google.android.inputmethod.latin " +
+        "(GboardWu) and allow a custom app name so it can be installed alongside the official Gboard.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
     val appDisplayName = stringOption(
         key = "app_display_name",
-        default = "PixelBoard",
+        default = "GboardWu",
         values = linkedMapOf(
+            "GboardWu" to "GboardWu",
             "PixelBoard" to "PixelBoard",
             "Gboard" to "Gboard",
             "Gboard Dev" to "Gboard Dev",
@@ -128,6 +129,23 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
         required = true,
     ) { value ->
         isValidGboardAppDisplayName(value)
+    }
+    // Key/default kept identical to the pre-PixelBoard (GboardWu) bundle so
+    // Manager saved option values map to the same option instead of
+    // cross-applying the package string to app_display_name.
+    val packageName = stringOption(
+        key = "package_name",
+        default = "dev.jason.com.google.android.inputmethod.latin",
+        values = linkedMapOf(
+            "dev.jason.com.google.android.inputmethod.latin" to
+                "dev.jason.com.google.android.inputmethod.latin",
+        ),
+        title = "Package name",
+        description = "Package name of the renamed app. Kept as the GboardWu " +
+            "package so the patched app installs over the existing install.",
+        required = true,
+    ) { value ->
+        value == "dev.jason.com.google.android.inputmethod.latin"
     }
     val signingCertificate = stringOption(
         key = SIGNING_CERTIFICATE_SHA256_OPTION,
