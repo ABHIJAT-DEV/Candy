@@ -101,8 +101,6 @@ dependencies {
     implementation(libs.morphe.patches.library)
     // Gboard patches (jasonwu1994/Gboard-patches, GPL-3.0).
     implementation(libs.gson)
-    add("bindingCompilerImplementation", libs.gson)
-    add("patchMetadataImplementation", libs.gson)
     testImplementation(libs.gson)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.ow2.asm:asm-analysis:9.7.1")
@@ -286,6 +284,10 @@ val bindingCompilerSourceSet = sourceSets.create("bindingCompiler") {
 }
 val patchMetadataSourceSet = sourceSets.create("patchMetadata") {
     java.srcDir("src/patchMetadata/kotlin")
+}
+dependencies {
+    add(bindingCompilerSourceSet.implementationConfigurationName, libs.gson)
+    add(patchMetadataSourceSet.implementationConfigurationName, libs.gson)
 }
 patchMetadataSourceSet.compileClasspath += sourceSets.main.get().output
 patchMetadataSourceSet.runtimeClasspath += sourceSets.main.get().output
