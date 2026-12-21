@@ -1,3 +1,32 @@
+## [1.25.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.24.0...v1.25.0) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** adapt PixelBoard to morphe patcher 2.5 API (Patch generics, haptic lookup) ([35875df](https://github.com/ABHIJAT-DEV/Candy/commit/35875dfcca092c1d9306df1214845bfaecd68276))
+* **gboard:** patcher 2.5 registry API (default/compatibility) ([047753e](https://github.com/ABHIJAT-DEV/Candy/commit/047753eeea95c89a17ec897a2445ef640464c73b))
+
+### ✨ New Features
+
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([0933d22](https://github.com/ABHIJAT-DEV/Candy/commit/0933d226ee6b3d3f9f3274404f9ae83e13e59327))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([ea7db88](https://github.com/ABHIJAT-DEV/Candy/commit/ea7db885974650049be31ffae3157abf9aa052bd))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([7510582](https://github.com/ABHIJAT-DEV/Candy/commit/75105820d1b8145a739c1e54526f49e7d79511d2))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([1bfe3b0](https://github.com/ABHIJAT-DEV/Candy/commit/1bfe3b01e0f843ca57a5a0b9ee4fac686ec835f8))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([cb6e6fa](https://github.com/ABHIJAT-DEV/Candy/commit/cb6e6fa991ec746dd21ae2c038e74311cf9090ae))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([e52b8eb](https://github.com/ABHIJAT-DEV/Candy/commit/e52b8eb36ee4d5b753ffcae5012c2733133cfb5c))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([e059544](https://github.com/ABHIJAT-DEV/Candy/commit/e05954411ff43725d2360751c4a62af42d45958f))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([002f74a](https://github.com/ABHIJAT-DEV/Candy/commit/002f74ad568a59bf8daf8947b4a420291fecf731))
+* **gboard:** copy PixelBoard patches exact + clipboard retention 24/48h + floating web search (GPL-3.0) ([3544c01](https://github.com/ABHIJAT-DEV/Candy/commit/3544c018b4e2dd26347b4456d7da71b3309fee5e))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-hdpi/mipmap_0x7f110001.webp ([c5d1c1a](https://github.com/ABHIJAT-DEV/Candy/commit/c5d1c1a27b7f88ca6d878d2bdc42711cd41a2815))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-hdpi/mipmap_0x7f110002.webp ([6d3af1d](https://github.com/ABHIJAT-DEV/Candy/commit/6d3af1dd0251d287f7f002d52f71e801f087440e))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-mdpi/mipmap_0x7f110001.webp ([17e7a9a](https://github.com/ABHIJAT-DEV/Candy/commit/17e7a9a2a7dce7efef3192d9d84045b3efe2adc0))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-mdpi/mipmap_0x7f110002.webp ([5ff604f](https://github.com/ABHIJAT-DEV/Candy/commit/5ff604faf4653f4fe7c573ef5672de246a832905))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-xhdpi/mipmap_0x7f110001.webp ([d5c9b64](https://github.com/ABHIJAT-DEV/Candy/commit/d5c9b64d3b617333b6f0798f8ae3e42dcc7b655f))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-xhdpi/mipmap_0x7f110002.webp ([59d7620](https://github.com/ABHIJAT-DEV/Candy/commit/59d76206932c488ab24f27cb18e7b04827ad4c6f))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-xxhdpi/mipmap_0x7f110001.webp ([ff4eee1](https://github.com/ABHIJAT-DEV/Candy/commit/ff4eee14ed543cd7ddf98f72919043767237c0eb))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-xxhdpi/mipmap_0x7f110002.webp ([737f7fc](https://github.com/ABHIJAT-DEV/Candy/commit/737f7fcf24910927c77f8d84034f035bed39c075))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-xxxhdpi/mipmap_0x7f110001.webp ([302522d](https://github.com/ABHIJAT-DEV/Candy/commit/302522d366b92ff59f78d6440e16ebd4cd7b41ac))
+* **gboard:** PixelBoard binary asset patches/src/main/resources/icons/mipmap-xxxhdpi/mipmap_0x7f110002.webp ([8f58435](https://github.com/ABHIJAT-DEV/Candy/commit/8f58435174e6b6135addba49ae82d83ecf94ef28))
+
 ## [1.24.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.23.0...v1.24.0) (2026-12-21)
 
 ### ✨ New Features
