@@ -1,3 +1,9 @@
+## [1.22.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.3...v1.22.4) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** rewrite payload R classes with assigned ids ([c135c43](https://github.com/ABHIJAT-DEV/Candy/commit/c135c437e37c5d73cf2b51165e95ede2ccb2880d))
+
 ## [1.22.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.2...v1.22.3) (2026-12-21)
 
 ### 🐛 Bug Fixes

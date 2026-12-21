@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T10:50:48",
-  "description": "## [1.22.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.2...v1.22.3) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **gboard:** assign real resource ids to extension R fields ([da49c05](https://github.com/ABHIJAT-DEV/Candy/commit/da49c054155963eda895922a83eb2994aa974187))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.3/patches-1.22.3.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.3/patches-1.22.3.mpp.asc",
-  "version": "1.22.3"
+  "created_at": "2026-12-21T10:55:03",
+  "description": "## [1.22.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.3...v1.22.4) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **gboard:** rewrite payload R classes with assigned ids ([c135c43](https://github.com/ABHIJAT-DEV/Candy/commit/c135c437e37c5d73cf2b51165e95ede2ccb2880d))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.4/patches-1.22.4.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.4/patches-1.22.4.mpp.asc",
+  "version": "1.22.4"
 }
