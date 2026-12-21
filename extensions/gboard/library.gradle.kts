@@ -143,9 +143,6 @@ val generatedSettingsTextResDir = layout.buildDirectory.dir(
 val generatedSettingsTextJavaDir = layout.buildDirectory.dir(
     "generated/source/settingsText/java"
 )
-val generatedLanFtpMessagesJavaDir = layout.buildDirectory.dir(
-    "generated/source/lanFtpMessages/java"
-)
 val generatedCustomThemeBindingsJavaDir = layout.buildDirectory.dir(
     "generated/source/customThemeBindings/java"
 )
@@ -168,21 +165,12 @@ extensions.configure<com.android.build.api.dsl.LibraryExtension>("android") {
 
     defaultConfig {
         minSdk = 26
-        buildConfigField("String", "PATCH_AUTHOR", "\"jasonwu1994\"")
-        buildConfigField("String", "PATCH_AUTHOR_URL", "\"https://github.com/jasonwu1994\"")
-        buildConfigField(
-            "String",
-            "PATCH_REPOSITORY_URL",
-            "\"https://github.com/jasonwu1994/Gboard-patches\""
-        )
-        buildConfigField("String", "PATCH_VERSION", "\"${project.version}\"")
     }
 
     sourceSets.named("main") {
         java.directories.add(generatedQuickJsPayloadDir.get().asFile.absolutePath)
         java.directories.add(generatedSpacebarImageDir.get().asFile.absolutePath)
         java.directories.add(generatedSettingsTextJavaDir.get().asFile.absolutePath)
-        java.directories.add(generatedLanFtpMessagesJavaDir.get().asFile.absolutePath)
         java.directories.add(generatedCustomThemeBindingsJavaDir.get().asFile.absolutePath)
         res.directories.add(generatedSettingsTextResDir.get().asFile.absolutePath)
     }
@@ -198,8 +186,6 @@ val catalog = rootProject.extensions.getByType<VersionCatalogsExtension>().named
 
 dependencies {
     add("compileOnly", catalog.findLibrary("androidx-annotation").get())
-    add("implementation", catalog.findLibrary("apache-ftpserver-core").get())
-    add("implementation", catalog.findLibrary("apache-mina-core").get())
     add("implementation", catalog.findLibrary("hidden-api-bypass").get())
     add("testImplementation", catalog.findLibrary("junit").get())
     add("testImplementation", catalog.findLibrary("robolectric").get())
@@ -727,88 +713,6 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     )
 }
 
-val generateLanFtpMessageResource = tasks.register("generateLanFtpMessageResource") {
-    val runtimeClasspath = configurations.named("releaseRuntimeClasspath")
-    val outputFile = generatedLanFtpMessagesJavaDir.map { directory ->
-        directory.file(
-            "dev/jason/gboardpatches/extension/lanftp/runtime/LanFtpMessageResource.java"
-        )
-    }
-    inputs.files(runtimeClasspath)
-    outputs.file(outputFile)
-
-    doLast {
-        val ftpServerJar = runtimeClasspath.get().files.singleOrNull { file ->
-            file.name.startsWith("ftpserver-core-") && file.extension == "jar"
-        } ?: throw GradleException("Apache FTPServer core dependency was not resolved exactly once")
-        val messages = Properties()
-        ZipFile(ftpServerJar).use { archive ->
-            val entry = archive.getEntry("org/apache/ftpserver/message/FtpStatus.properties")
-                ?: throw GradleException("Apache FTPServer status messages are missing")
-            archive.getInputStream(entry).use(messages::load)
-        }
-        val renderedMessages = messages.stringPropertyNames().sorted().joinToString("\n") { key ->
-            val value = messages.getProperty(key)
-            "        messages.put(\"${escapeJavaString(key)}\", " +
-                "\"${escapeJavaString(value)}\");"
-        }
-        val output = outputFile.get().asFile
-        output.parentFile.mkdirs()
-        output.writeText(
-            """
-            package dev.jason.gboardpatches.extension.lanftp.runtime;
-
-            import java.util.Collections;
-            import java.util.HashMap;
-            import java.util.List;
-            import java.util.Map;
-
-            import org.apache.ftpserver.message.MessageResource;
-
-            /** Message table embedded in dex because Morphe extensions carry classes, not JAR resources. */
-            public final class LanFtpMessageResource implements MessageResource {
-                private static final Map<String, String> MESSAGES = createMessages();
-
-                private LanFtpMessageResource() {
-                }
-
-                public static MessageResource create() {
-                    return new LanFtpMessageResource();
-                }
-
-                @Override
-                public List<String> getAvailableLanguages() {
-                    return Collections.emptyList();
-                }
-
-                @Override
-                public String getMessage(int code, String subId, String language) {
-                    String key = Integer.toString(code);
-                    if (subId != null) {
-                        String specific = MESSAGES.get(key + "." + subId);
-                        if (specific != null) {
-                            return specific;
-                        }
-                    }
-                    return MESSAGES.get(key);
-                }
-
-                @Override
-                public Map<String, String> getMessages(String language) {
-                    return MESSAGES;
-                }
-
-                private static Map<String, String> createMessages() {
-                    Map<String, String> messages = new HashMap<String, String>();
-$renderedMessages
-                    return Collections.unmodifiableMap(messages);
-                }
-            }
-            """.trimIndent()
-        )
-    }
-}
-
 val generateCustomThemeVersionBindings = tasks.register("generateCustomThemeVersionBindings") {
     val outputFile = generatedCustomThemeBindingsJavaDir.map { directory ->
         directory.file(
@@ -930,7 +834,6 @@ tasks.named("preBuild") {
     dependsOn(generateSpacebarImage)
     dependsOn(generateQuickJsNativePayload)
     dependsOn(generateSettingsText)
-    dependsOn(generateLanFtpMessageResource)
     dependsOn(generateCustomThemeVersionBindings)
 }
 

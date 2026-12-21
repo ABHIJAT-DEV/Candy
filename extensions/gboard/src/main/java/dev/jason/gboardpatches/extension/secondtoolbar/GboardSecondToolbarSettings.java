@@ -12,7 +12,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /**
  * Settings persistence for Second Toolbar Row, stored inside the shared preferences file
- * so changes sync immediately to Gboard and are included in Global Backup & Restore.
+ * so changes sync immediately to Gboard.
  */
 public final class GboardSecondToolbarSettings {
     private GboardSecondToolbarSettings() {

@@ -16,8 +16,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardAccessPointCountSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String PREVIEW_IMAGE_ENABLED =
-            "settings-previews/accesspointcount/enabled.png";
 
     private final String entryTitle;
     private final String entrySummary;
@@ -129,7 +127,7 @@ public final class GboardAccessPointCountSettingsFeature
                                         true,
                                         safeSnapshot.enabled,
                                         toggleAction,
-                                        buildEnabledPreview())
+                                        null)
                                         .setRestartRequired(
                                                 GboardAccessPointCountSettings.PREF_KEY_ENABLED),
                                 new GboardPatchesSettingsContract.SelectorRow(
@@ -170,15 +168,6 @@ public final class GboardAccessPointCountSettingsFeature
                 });
     }
 
-    private GboardPatchesSettingsContract.PreviewSpec buildEnabledPreview() {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                enabledTitle,
-                "",
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                new GboardPatchesSettingsContract.PreviewImage(
-                        PREVIEW_IMAGE_ENABLED,
-                        ""));
-    }
 
     private GboardPatchesSettingsContract.Screen buildErrorScreen() {
         return new GboardPatchesSettingsContract.Screen(

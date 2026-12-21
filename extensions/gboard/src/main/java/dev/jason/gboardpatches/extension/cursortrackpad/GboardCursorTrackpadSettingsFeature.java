@@ -21,18 +21,7 @@ public final class GboardCursorTrackpadSettingsFeature
                 text(context, R.string.gboard_patches_flag_patch_error_title),
                 text(context, R.string.gboard_patches_flag_patch_error_summary),
                 text(context, R.string.gboard_patches_flag_patch_section_feature),
-                new GboardPatchesSettingsContract.PreviewSpec(
-                        text(context, R.string.gboard_patches_cursor_trackpad_title),
-                        "",
-                        GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                        new GboardPatchesSettingsContract.PreviewImage(
-                                "settings-previews/cursortrackpad/01_cursor_trackpad_mode.png",
-                                text(context,
-                                        R.string.gboard_patches_cursor_trackpad_preview_mode)),
-                        new GboardPatchesSettingsContract.PreviewImage(
-                                "settings-previews/cursortrackpad/02_cursor_trackpad_setting.jpg",
-                                text(context,
-                                        R.string.gboard_patches_cursor_trackpad_preview_setting))),
+                null,
                 new SettingsStore() {
                     @Override
                     public void ensureDefault(SharedPreferences preferences) {

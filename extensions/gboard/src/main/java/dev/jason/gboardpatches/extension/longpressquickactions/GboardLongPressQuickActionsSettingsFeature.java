@@ -16,9 +16,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardLongPressQuickActionsSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String PREVIEW_VIDEO_ENABLED_ASSET =
-            "settings-previews/keyboard/"
-                    + "gboard_long_press_quick_actions_enabled_preview.mp4";
 
     private final String entryTitle;
     private final String entrySummary;
@@ -196,7 +193,7 @@ public final class GboardLongPressQuickActionsSettingsFeature
                                                 true,
                                                 enabled,
                                                 toggleAction,
-                                                buildEnabledPreview()),
+                                                null),
                                         new GboardPatchesSettingsContract.SwitchRow(
                                                 globeDragTitle,
                                                 globeDragSummary,
@@ -275,16 +272,6 @@ public final class GboardLongPressQuickActionsSettingsFeature
         } catch (Throwable ignored) {
             // Logging must not crash settings.
         }
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildEnabledPreview() {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                entryTitle,
-                "",
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                GboardPatchesSettingsContract.PreviewVideo.fromAsset(
-                        PREVIEW_VIDEO_ENABLED_ASSET,
-                        ""));
     }
 
     private GboardPatchesSettingsContract.Screen buildErrorScreen() {

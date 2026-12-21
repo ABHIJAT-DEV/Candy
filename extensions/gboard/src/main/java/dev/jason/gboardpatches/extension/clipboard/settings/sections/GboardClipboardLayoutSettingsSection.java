@@ -24,7 +24,7 @@ final class GboardClipboardLayoutSettingsSection {
                 currentColumnCountLabel(context, preferences),
                 clipboardEnabled,
                 () -> showColumnCountDialog(host, preferences),
-                buildColumnCountPreview(context)));
+                null));
         rows.add(new GboardPatchesSettingsContract.SelectorRow(
                 GboardSettingsText.get(
                         context,
@@ -35,7 +35,7 @@ final class GboardClipboardLayoutSettingsSection {
                 currentPreviewLinesLabel(context, preferences),
                 clipboardEnabled,
                 () -> showPreviewLinesDialog(host, preferences),
-                buildPreviewLinesPreview(context)));
+                null));
     }
 
     private static final String COLUMN_COUNT_RANGE_HINT = "1-10";
@@ -195,41 +195,4 @@ final class GboardClipboardLayoutSettingsSection {
                 R.string.gboard_patches_content_max_lines_option_five_default);
     }
 
-    private GboardPatchesSettingsContract.PreviewSpec buildColumnCountPreview(Context context) {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                GboardSettingsText.get(
-                        context,
-                        R.string.gboard_patches_pref_clipboard_columns),
-                "",
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/column_count_one.png",
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_preview_column_count_one_caption)),
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/column_count_three.png",
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_preview_column_count_three_caption)));
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildPreviewLinesPreview(Context context) {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                GboardSettingsText.get(
-                        context,
-                        R.string.gboard_patches_pref_content_max_lines),
-                "",
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/preview_lines_default_5.png",
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_preview_lines_default_caption)),
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/preview_lines_extended_8.png",
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_preview_lines_extended_caption)));
-    }
 }

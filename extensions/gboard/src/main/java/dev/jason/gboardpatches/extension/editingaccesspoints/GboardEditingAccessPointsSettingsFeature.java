@@ -13,8 +13,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 public final class GboardEditingAccessPointsSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
-    private static final String PREVIEW_IMAGE_ENABLED =
-            "settings-previews/editingaccesspoints/01_toolbar_editing_buttons.png";
     private final Context context;
 
     public GboardEditingAccessPointsSettingsFeature(Context context) { this.context = context; }
@@ -49,11 +47,7 @@ public final class GboardEditingAccessPointsSettingsFeature
         rows.add(new GboardPatchesSettingsContract.ToggleRow(
                 getEntryTitle(), text(R.string.gboard_edit_ap_restart), true, enabled,
                 value -> write(owner, GboardEditingAccessPointsSettings.ENABLED, value),
-                new GboardPatchesSettingsContract.PreviewSpec(
-                        getEntryTitle(),
-                        "",
-                        new GboardPatchesSettingsContract.PreviewImage(
-                                PREVIEW_IMAGE_ENABLED, "")))
+                null)
                 .setRestartRequired(GboardEditingAccessPointsSettings.ENABLED)
                 .setMasterToggle(true));
         for (EditorAction action : EditorAction.values()) {

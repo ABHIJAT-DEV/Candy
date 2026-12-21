@@ -151,7 +151,7 @@ public final class GboardClipboardSettingsFeature
                                                 .PREF_KEY_CLIPBOARD_SHOW_SENSITIVE_CONTENT,
                                         value)
                                 .apply(),
-                        buildSensitiveContentPreview(context)));
+                        null));
                 generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
                         GboardSettingsText.get(context,
                                 R.string.gboard_patches_clipboard_card_preview_limit_title),
@@ -244,11 +244,7 @@ public final class GboardClipboardSettingsFeature
                             .apply();
                     GboardPatchesSettingsContract.refresh(host);
                 },
-                new GboardPatchesSettingsContract.PreviewSpec(
-                        title, EMPTY_PREVIEW_MESSAGE,
-                        GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                        new GboardPatchesSettingsContract.PreviewImage(
-                                "settings-previews/clipboard/select_all_in_edit_mode.png", ""))));
+                null));
         if (enabled) {
             rows.add(new GboardPatchesSettingsContract.ToggleRow(
                     GboardSettingsText.get(context, R.string.gboard_clipboard_exclude_pinned),
@@ -275,26 +271,6 @@ public final class GboardClipboardSettingsFeature
                 entrySummary,
                 statusBlocks,
                 Collections.emptyList());
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildSensitiveContentPreview(
-            Context context) {
-        String title = GboardSettingsText.get(context,
-                R.string.gboard_patches_clipboard_show_sensitive_content_title);
-        String enabledCaption = GboardSettingsText.get(context,
-                R.string.gboard_patches_preview_sensitive_content_enabled_caption);
-        String disabledCaption = GboardSettingsText.get(context,
-                R.string.gboard_patches_preview_sensitive_content_disabled_caption);
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                title,
-                EMPTY_PREVIEW_MESSAGE,
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/show_sensitive_content_enabled.png",
-                        enabledCaption),
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/show_sensitive_content_disabled.png",
-                        disabledCaption));
     }
 
     private void initializeText(Context context) {

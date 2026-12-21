@@ -15,8 +15,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardManualIncognitoSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String PREVIEW_IMAGE_ENABLED =
-            "settings-previews/manualincognito/access_point.png";
 
     private final String entryTitle;
     private final String entrySummary;
@@ -133,7 +131,7 @@ public final class GboardManualIncognitoSettingsFeature
                 true,
                 safeRequested.featureEnabled,
                 featureToggle,
-                buildEnabledPreview())
+                null)
                 .setRestartRequired(GboardManualIncognitoSettings.PREF_FEATURE_ENABLED)
                 .setMasterToggle(true));
         rows.add(new GboardPatchesSettingsContract.ToggleRow(
@@ -160,15 +158,6 @@ public final class GboardManualIncognitoSettingsFeature
                         rows)),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildEnabledPreview() {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                enabledTitle,
-                "",
-                new GboardPatchesSettingsContract.PreviewImage(
-                        PREVIEW_IMAGE_ENABLED,
-                        ""));
     }
 
     private GboardPatchesSettingsContract.Screen buildErrorScreen() {

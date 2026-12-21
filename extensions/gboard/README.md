@@ -8,7 +8,7 @@ No release has been made with these patches yet.
 Layout in Candy:
 - Patch code: `patches/src/main/kotlin/dev/jason/gboardpatches/`
   (original package kept), resources under
-  `patches/src/main/resources/{gboard,custom-theme-assets,lan-ftp-res,language-models,settings-previews,web-clipboard-assets,web-clipboard-res}/`,
+  `patches/src/main/resources/{gboard,custom-theme-assets,web-clipboard-assets,web-clipboard-res}/`,
   binding compiler + patch metadata source sets, tests under
   `patches/src/test/`.
 - Extension: this directory merges source `extensions/extension` and

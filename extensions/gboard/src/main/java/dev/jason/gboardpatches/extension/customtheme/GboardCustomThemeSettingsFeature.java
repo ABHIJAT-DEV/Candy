@@ -16,8 +16,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 /** Settings page that gates entry to the Custom Theme gallery. */
 public final class GboardCustomThemeSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
-    private static final String PREVIEW_ASSET =
-            "settings-previews/customtheme/enabled.png";
 
     private final String title;
     private final String summary;
@@ -71,11 +69,7 @@ public final class GboardCustomThemeSettingsFeature
                                                     preferences, value);
                                             GboardPatchesSettingsContract.refresh(host);
                                         },
-                                        new GboardPatchesSettingsContract.PreviewSpec(
-                                                enabledTitle,
-                                                "",
-                                                new GboardPatchesSettingsContract.PreviewImage(
-                                                        PREVIEW_ASSET, ""))),
+                                        null),
                                 new GboardPatchesSettingsContract.NavigationRow(
                                         text(context,
                                                 R.string.gboard_patches_custom_theme_browse_title),

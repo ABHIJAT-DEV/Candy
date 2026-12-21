@@ -28,7 +28,7 @@ final class GboardClipboardMetadataSettingsSection {
                                 GboardClipboardSettings.PREF_KEY_CLIPBOARD_SHOW_COUNTDOWN,
                                 value)
                         .apply(),
-                buildExpiryCountdownPreview(context)));
+                null));
         rows.add(new GboardPatchesSettingsContract.ToggleRow(
                 GboardSettingsText.get(
                         context,
@@ -43,7 +43,7 @@ final class GboardClipboardMetadataSettingsSection {
                                 GboardClipboardSettings.PREF_KEY_CLIPBOARD_SHOW_CREATION_TIME,
                                 value)
                         .apply(),
-                buildCreationTimePreview(context)));
+                null));
 
         boolean showOrderIndex = GboardClipboardSettings.readClipboardShowOrderIndex(preferences);
         rows.add(new GboardPatchesSettingsContract.ToggleRow(
@@ -60,7 +60,7 @@ final class GboardClipboardMetadataSettingsSection {
                                 GboardClipboardSettings.PREF_KEY_CLIPBOARD_SHOW_ORDER_INDEX,
                                 value)
                         .apply(),
-                buildOrderIndexPreview(context)));
+                null));
         rows.add(new GboardPatchesSettingsContract.SelectorRow(
                 GboardSettingsText.get(
                         context,
@@ -118,42 +118,4 @@ final class GboardClipboardMetadataSettingsSection {
                 R.string.gboard_patches_order_index_newest_first_default);
     }
 
-    private GboardPatchesSettingsContract.PreviewSpec buildExpiryCountdownPreview(Context context) {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                GboardSettingsText.get(
-                        context,
-                        R.string.gboard_patches_pref_show_expiry_countdown),
-                "",
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/show_expiry_countdown.png",
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_preview_countdown_caption)));
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildCreationTimePreview(Context context) {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                GboardSettingsText.get(
-                        context,
-                        R.string.gboard_patches_pref_show_creation_time),
-                "",
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/show_creation_time.png",
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_preview_creation_time_caption)));
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildOrderIndexPreview(Context context) {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                GboardSettingsText.get(
-                        context,
-                        R.string.gboard_patches_pref_show_order_index),
-                "",
-                new GboardPatchesSettingsContract.PreviewImage(
-                        "settings-previews/clipboard/show_order_index.png",
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_preview_order_index_caption)));
-    }
 }

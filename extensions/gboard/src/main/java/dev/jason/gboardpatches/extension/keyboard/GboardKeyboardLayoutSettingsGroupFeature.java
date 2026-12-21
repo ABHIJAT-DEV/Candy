@@ -21,7 +21,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettingsFeature;
 import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettingsFeature;
 import dev.jason.gboardpatches.extension.splitkeyboard.GboardSplitKeyboardSettingsFeature;
-import dev.jason.gboardpatches.extension.zhuyinbottomrow.GboardZhuyinBottomRowWeightSettingsFeature;
 
 public final class GboardKeyboardLayoutSettingsGroupFeature
         implements GboardPatchesSettingsContract.Feature {
@@ -45,7 +44,6 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardCloseProactiveSuggestionsSettingsFeature(context),
                         new GboardLatinGlobeKeyIgnoreIntervalSettingsFeature(context),
                         new GboardEnglishUppercaseToggleSettingsFeature(context),
-                        new GboardZhuyinBottomRowWeightSettingsFeature(context),
                         new GboardSymbolFooterOrderSettingsFeature(context),
                         new GboardSplitKeyboardSettingsFeature(context),
                         new GboardAccessibilityLayoutSettingsFeature(context),
@@ -54,7 +52,8 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardCustomThemeSettingsFeature(context),
                         new GboardFrostedGlassSettingsFeature(context),
                         new GboardSecondToolbarSettingsFeature(context),
-                        new GboardHideLongPressAccentsSettingsFeature(context)));
+                        new GboardHideLongPressAccentsSettingsFeature(context),
+                        new GboardExpressiveLookSettingsFeature(context)));
     }
 
     @Override

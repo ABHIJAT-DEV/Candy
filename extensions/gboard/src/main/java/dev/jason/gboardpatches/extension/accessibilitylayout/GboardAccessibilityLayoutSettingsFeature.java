@@ -21,18 +21,7 @@ public final class GboardAccessibilityLayoutSettingsFeature
                 text(context, R.string.gboard_patches_flag_patch_error_title),
                 text(context, R.string.gboard_patches_flag_patch_error_summary),
                 text(context, R.string.gboard_patches_flag_patch_section_feature),
-                new GboardPatchesSettingsContract.PreviewSpec(
-                        text(context, R.string.gboard_patches_accessibility_layout_title),
-                        "",
-                        GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                        new GboardPatchesSettingsContract.PreviewImage(
-                                "settings-previews/accessibilitylayout/06_accessibility_keyboard.png",
-                                text(context,
-                                        R.string.gboard_patches_accessibility_preview_keyboard)),
-                        new GboardPatchesSettingsContract.PreviewImage(
-                                "settings-previews/accessibilitylayout/07_accessibility_layout_setting.jpg",
-                                text(context,
-                                        R.string.gboard_patches_accessibility_preview_setting))),
+                null,
                 new SettingsStore() {
                     @Override
                     public void ensureDefault(SharedPreferences preferences) {

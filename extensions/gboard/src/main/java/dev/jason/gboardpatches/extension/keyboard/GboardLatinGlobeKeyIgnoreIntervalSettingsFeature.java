@@ -17,10 +17,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardLatinGlobeKeyIgnoreIntervalSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String PREVIEW_VIDEO_DEFAULT_ASSET =
-            "settings-previews/keyboard/gboard_latin_globe_key_ignore_interval_default.mp4";
-    private static final String PREVIEW_VIDEO_PATCHED_ASSET =
-            "settings-previews/keyboard/gboard_latin_globe_key_ignore_interval_patched.mp4";
     private final String headerBadge;
     private final String entryTitle;
     private final String entrySummary;
@@ -130,7 +126,7 @@ public final class GboardLatinGlobeKeyIgnoreIntervalSettingsFeature
                     intervalLabel(intervalMs),
                     enabled,
                     () -> showIntervalDialog(host, preferences),
-                    buildIntervalPreview()));
+                    null));
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
                     headerBadge,
@@ -206,16 +202,4 @@ public final class GboardLatinGlobeKeyIgnoreIntervalSettingsFeature
         return String.format(Locale.US, intervalValueTemplate, intervalMs);
     }
 
-    private GboardPatchesSettingsContract.PreviewSpec buildIntervalPreview() {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                intervalTitle,
-                previewMessage,
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                GboardPatchesSettingsContract.PreviewVideo.fromAsset(
-                        PREVIEW_VIDEO_DEFAULT_ASSET,
-                        previewDefaultCaption),
-                GboardPatchesSettingsContract.PreviewVideo.fromAsset(
-                        PREVIEW_VIDEO_PATCHED_ASSET,
-                        previewPatchedCaption));
-    }
 }

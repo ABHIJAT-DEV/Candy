@@ -11,9 +11,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 public final class GboardCloseProactiveSuggestionsSettingsFeature
         extends GboardBooleanFlagSettingsFeature {
-    private static final String PREVIEW_IMAGE =
-            "settings-previews/closeproactivesuggestions/"
-                    + "01_close_proactive_suggestions.png";
 
     public GboardCloseProactiveSuggestionsSettingsFeature(Context context) {
         super(
@@ -28,12 +25,7 @@ public final class GboardCloseProactiveSuggestionsSettingsFeature
                         R.string.gboard_patches_close_proactive_suggestions_error_summary),
                 text(context,
                         R.string.gboard_patches_close_proactive_suggestions_section_feature),
-                new GboardPatchesSettingsContract.PreviewSpec(
-                        text(context,
-                                R.string.gboard_patches_close_proactive_suggestions_title),
-                        "",
-                        GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                        new GboardPatchesSettingsContract.PreviewImage(PREVIEW_IMAGE, "")),
+                null,
                 new SettingsStore() {
                     @Override
                     public void ensureDefault(SharedPreferences preferences) {

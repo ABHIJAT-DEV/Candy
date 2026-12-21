@@ -17,8 +17,6 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.clipboard_content_limit";
     public static final String FEATURE_WEB_CLIPBOARD =
             "dev.jason.gboardpatches.feature.web_clipboard";
-    public static final String FEATURE_LAN_FTP =
-            "dev.jason.gboardpatches.feature.lan_ftp_server";
     public static final String FEATURE_DEVICE_INTELLIGENCE =
             "dev.jason.gboardpatches.feature.device_intelligence";
     public static final String FEATURE_GRAMMAR_CHECKER =
@@ -37,16 +35,12 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.latin_globe_key_ignore_interval";
     public static final String FEATURE_ENGLISH_UPPERCASE_TOGGLE =
             "dev.jason.gboardpatches.feature.english_uppercase_toggle";
-    public static final String FEATURE_ZHUYIN_BOTTOM_ROW_WEIGHT =
-            "dev.jason.gboardpatches.feature.zhuyin_bottom_row_weight";
     public static final String FEATURE_AI_WRITING_TOOLS =
             "dev.jason.gboardpatches.feature.ai_writing_tools";
     public static final String FEATURE_TOP_ROW_SWIPE =
             "dev.jason.gboardpatches.feature.top_row_swipe";
     public static final String FEATURE_DEVELOPER_OPTIONS =
             "dev.jason.gboardpatches.feature.developer_options";
-    public static final String FEATURE_BACKUP_RESTORE =
-            "dev.jason.gboardpatches.feature.backup_restore";
     public static final String FEATURE_LONG_PRESS_QUICK_ACTIONS =
             "dev.jason.gboardpatches.feature.long_press_quick_actions";
     public static final String FEATURE_ADVANCED_VOICE_TYPING =
@@ -87,8 +81,9 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.second_toolbar";
     public static final String FEATURE_HIDE_LONG_PRESS_ACCENTS =
             "dev.jason.gboardpatches.feature.hide_long_press_accents";
+    public static final String FEATURE_EXPRESSIVE_LOOK =
+            "dev.jason.gboardpatches.feature.expressive_look";
 
-    public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 
     private static final String TAG = "GboardPatches";
 

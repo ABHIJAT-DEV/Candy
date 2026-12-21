@@ -12,7 +12,6 @@ import android.graphics.drawable.Drawable;
 
 public final class GboardPatchesIcons {
     public static final int NONE = 0;
-    public static final int BACKUP = 1;
     public static final int BOLT = 2;
     public static final int CHEVRON_LEFT = 3;
     public static final int CHEVRON_RIGHT = 4;
@@ -21,12 +20,10 @@ public final class GboardPatchesIcons {
     public static final int CODE = 7;
     public static final int IMAGE = 8;
     public static final int KEYBOARD_FILLED = 9;
-    public static final int LAN = 10;
     public static final int PALETTE = 11;
     public static final int PERSON = 12;
     public static final int PLAY = 13;
     public static final int SPARKLE = 14;
-    public static final int TAG = 15;
     public static final int TRANSLATE = 16;
 
     public static final int SEARCH = 17;
@@ -46,10 +43,6 @@ public final class GboardPatchesIcons {
 
     static String pathData(int icon) {
         switch (icon) {
-            case BACKUP:
-                return "M14 12c0-1.1-.9-2-2-2s-2 .9-2 2 .9 2 2 2 2-.9 2-2zm-2-9c-4.97 0-9 4.03-9 9H0"
-                        + "l4 4 4-4H5c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.51 0-2.91-.49-4.06"
-                        + "-1.3l-1.42 1.44C8.04 20.3 9.94 21 12 21c4.97 0 9-4.03 9-9s-4.03-9-9-9z";
             case BOLT:
                 return "M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1l-1 7"
                         + "h3.51c.4 0 .62.19.4.66C12.97 17.55 11 21 11 21z";
@@ -79,16 +72,6 @@ public final class GboardPatchesIcons {
                         + "m-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2z"
                         + "m0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2z"
                         + "m0-3h-2V8h2v2z";
-            case LAN:
-                return "M13 22h8v-7h-3v-4h-5V9h3V2H8v7h3v2H6v4H3v7h8v-7H8v-2h8v2h-3z";
-            case PALETTE:
-                return "M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26"
-                        + "-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8"
-                        + "-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12"
-                        + " 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5"
-                        + " 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5"
-                        + " 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5"
-                        + " 1.5z";
             case PERSON:
                 return "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34"
                         + "-8 4v2h16v-2c0-2.66-5.33-4-8-4z";
@@ -99,11 +82,6 @@ public final class GboardPatchesIcons {
                 return "M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5"
                         + "L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75"
                         + "L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z";
-            case TAG:
-                return "M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05"
-                        + ".59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86"
-                        + ".59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7"
-                        + " 4.67 7 5.5 6.33 7 5.5 7z";
             case TRANSLATE:
                 return "M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2"
                         + "h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63"
