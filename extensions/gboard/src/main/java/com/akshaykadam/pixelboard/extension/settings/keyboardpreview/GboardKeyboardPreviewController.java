@@ -78,7 +78,7 @@ public final class GboardKeyboardPreviewController {
         runSafely("attach keyboard preview", () -> {
             if (root == null || launcher != null) return;
             launcher = buildLauncher();
-            launcher.setVisibility(View.GONE);
+            launcher.setVisibility(View.VISIBLE);
             root.addView(launcher, launcherLayoutParams(0, 0));
         });
     }

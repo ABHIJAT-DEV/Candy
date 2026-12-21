@@ -8,6 +8,8 @@
 package com.akshaykadam.pixelboard.extension.accesspoint;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -46,11 +48,25 @@ public final class GboardAccessPointContributionsRuntime {
         if (controller != null) {
             activeControllerRef = new WeakReference<>(controller);
         }
+        if (!contribute(controller, context)) {
+            // Hook can fire mid-constructor before catalog/chain fields are
+            // assigned; retry once construction has finished.
+            try {
+                new Handler(Looper.getMainLooper()).postDelayed(
+                        () -> contribute(controller, context), 300L);
+            } catch (Throwable failure) {
+                logFailure("Access Point contribution retry scheduling failed", failure);
+            }
+        }
+    }
+
+    private static boolean contribute(Object controller, Context context) {
+        boolean ok = true;
         try {
             synchronizeControllerOrderCatalog(controller, context);
         } catch (Throwable failure) {
             logFailure("Access Point controller catalog synchronization failed", failure);
-            return;
+            ok = false;
         }
         try {
             if (hasFeature(context,
@@ -60,7 +76,9 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Floating Web Search controller contribution failed", failure);
+            ok = false;
         }
+        return ok;
     }
 
     static void synchronizeControllerOrderCatalog(Object controller, Context context)

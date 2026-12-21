@@ -80,6 +80,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CUSTOM_THEME_ON_IMPORT_CLICKED("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->onImportTileClicked(Ljava/lang/Object;Ljava/lang/Object;)Z"),
     CUSTOM_THEME_SYNC_SECTION("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->syncCustomThemeSection(Landroid/content/Context;Ljava/lang/Object;)V"),
     ACCESS_POINT_CONTRIBUTIONS_AFTER_CONTROLLER_CREATED("Lcom/akshaykadam/pixelboard/extension/accesspoint/GboardAccessPointContributionsRuntime;->afterControllerCreated(Ljava/lang/Object;Landroid/content/Context;)V"),
+    SETTINGS_HOMEPAGE_RUNTIME_APPLY_SETTINGS_HOMEPAGE_POLICY("Lcom/akshaykadam/pixelboard/extension/settingshomepage/GboardSettingsHomepageRuntime;->applySettingsHomepagePolicy(Ljava/lang/Object;)V"),
     ACCESS_POINT_CONTRIBUTIONS_INCLUDE_ORDER_CATALOG("Lcom/akshaykadam/pixelboard/extension/accesspoint/GboardAccessPointContributionsRuntime;->includeOrderCatalog(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;"),
 }
 

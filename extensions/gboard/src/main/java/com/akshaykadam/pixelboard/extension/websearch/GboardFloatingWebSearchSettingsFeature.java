@@ -231,7 +231,8 @@ public final class GboardFloatingWebSearchSettingsFeature
             }
             if (!GboardFloatingWebSearchSettings.BROWSER_SYSTEM_DEFAULT.equals(currentProvider)
                     && !values.contains(currentProvider)) {
-                labels.add(currentProvider);
+                labels.add(GboardFloatingWebSearchSettings.BROWSER_CHROME.equals(currentProvider)
+                        ? "Chrome" : currentProvider);
                 values.add(currentProvider);
             }
             GboardPatchesSettingsContract.showChoiceDialog(
@@ -272,6 +273,9 @@ public final class GboardFloatingWebSearchSettingsFeature
             if (provider.packageName.equals(providerValue)) {
                 return provider.label;
             }
+        }
+        if (GboardFloatingWebSearchSettings.BROWSER_CHROME.equals(providerValue)) {
+            return "Chrome";
         }
         return providerValue;
     }

@@ -29,6 +29,7 @@ public final class GboardFloatingWebSearchSettings {
     public static final String START_PAGE_BING = "bing";
     public static final String START_PAGE_CUSTOM = "custom";
     public static final String BROWSER_SYSTEM_DEFAULT = "system_default";
+    public static final String BROWSER_CHROME = "com.android.chrome";
 
     public static final String GOOGLE_URL = "https://www.google.com/";
     public static final String DUCKDUCKGO_URL = "https://duckduckgo.com/";
@@ -37,10 +38,12 @@ public final class GboardFloatingWebSearchSettings {
     public static final boolean DEFAULT_ENABLED = true;
     public static final String DEFAULT_START_PAGE_MODE = START_PAGE_GOOGLE;
     public static final String DEFAULT_CUSTOM_START_PAGE_URL = GOOGLE_URL;
-    public static final int DEFAULT_INITIAL_HEIGHT_PERCENT = 100;
-    public static final String DEFAULT_BROWSER_PROVIDER = BROWSER_SYSTEM_DEFAULT;
-    public static final int[] ALLOWED_HEIGHT_PERCENTAGES = {100, 90, 80, 70, 60, 50};
+    public static final int DEFAULT_INITIAL_HEIGHT_PERCENT = 90;
+    public static final String DEFAULT_BROWSER_PROVIDER = BROWSER_CHROME;
+    public static final int[] ALLOWED_HEIGHT_PERCENTAGES = {90, 80, 70, 60, 50};
 
+    private static final String PREF_KEY_BROWSER_DEFAULT_MIGRATED =
+            "pref_floating_web_search_browser_default_migrated";
     private static final String LEGACY_PREF_KEY_ENABLED = "pref_inline_web_search_enabled";
 
     private GboardFloatingWebSearchSettings() {
@@ -189,6 +192,21 @@ public final class GboardFloatingWebSearchSettings {
         }
         if (!preferences.contains(PREF_KEY_BROWSER_PROVIDER)) {
             editor.putString(PREF_KEY_BROWSER_PROVIDER, DEFAULT_BROWSER_PROVIDER);
+            changed = true;
+        } else if (!preferences.getBoolean(PREF_KEY_BROWSER_DEFAULT_MIGRATED, false)
+                && BROWSER_SYSTEM_DEFAULT.equals(
+                        preferences.getAll().get(PREF_KEY_BROWSER_PROVIDER))) {
+            // One-time migration: Chrome becomes the default browser.
+            editor.putString(PREF_KEY_BROWSER_PROVIDER, DEFAULT_BROWSER_PROVIDER);
+            changed = true;
+        }
+        if (!preferences.getBoolean(PREF_KEY_BROWSER_DEFAULT_MIGRATED, false)) {
+            editor.putBoolean(PREF_KEY_BROWSER_DEFAULT_MIGRATED, true);
+            changed = true;
+        }
+        Object storedHeight = preferences.getAll().get(PREF_KEY_INITIAL_HEIGHT_PERCENT);
+        if (storedHeight instanceof Number number && number.intValue() == 100) {
+            editor.putInt(PREF_KEY_INITIAL_HEIGHT_PERCENT, DEFAULT_INITIAL_HEIGHT_PERCENT);
             changed = true;
         }
         if (changed) {

@@ -44,6 +44,8 @@ import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenot
 import com.akshaykadam.pixelboard.patches.gboard.features.translate.gboardTranslateLimitPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.themes.gboardCustomThemePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.undo.gboardUndoUnlimitedPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.settingshomepage.gboardSettingsHomepageBytecodePatch
+import com.akshaykadam.pixelboard.patches.gboard.features.settingshomepage.gboardSettingsHomepageFeatureMarkerPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.websearch.gboardFloatingWebSearchFeatureMarkerPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.websearch.gboardFloatingWebSearchManifestPatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.accesspoint.gboardAccessPointContributionsPatch
@@ -85,6 +87,8 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardAccessPointContributionsPatch,
         gboardFloatingWebSearchFeatureMarkerPatch,
         gboardFloatingWebSearchManifestPatch,
+        gboardSettingsHomepageFeatureMarkerPatch,
+        gboardSettingsHomepageBytecodePatch,
     )
 
     finalize {

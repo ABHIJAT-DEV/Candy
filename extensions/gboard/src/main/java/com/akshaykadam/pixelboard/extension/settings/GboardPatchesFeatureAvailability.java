@@ -13,6 +13,8 @@ public final class GboardPatchesFeatureAvailability {
             "com.akshaykadam.pixelboard.feature.advanced_voice_typing";
     public static final String FEATURE_FLOATING_WEB_SEARCH =
             "com.akshaykadam.pixelboard.feature.floating_web_search";
+    public static final String FEATURE_SETTINGS_HOMEPAGE =
+            "com.akshaykadam.pixelboard.feature.settings_homepage";
 
     private static final String TAG = "GboardPatches";
 

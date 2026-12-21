@@ -85,6 +85,11 @@ public final class GboardCustomTabsProviderResolver {
         if (defaultPackage != null && !result.contains(defaultPackage)) {
             result.add(defaultPackage);
         }
+        for (ProviderOption provider : installedProviders(context)) {
+            if (!result.contains(provider.packageName)) {
+                result.add(provider.packageName);
+            }
+        }
         return result;
     }
 

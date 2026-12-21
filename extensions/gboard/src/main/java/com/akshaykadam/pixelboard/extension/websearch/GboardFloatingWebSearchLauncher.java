@@ -113,7 +113,7 @@ public final class GboardFloatingWebSearchLauncher {
         intent.putExtra(EXTRA_ENABLE_INSTANT_APPS, true);
         intent.putExtra(EXTRA_INITIAL_ACTIVITY_HEIGHT_PX,
                 initialHeightPx(context, settings));
-        intent.putExtra(EXTRA_ACTIVITY_HEIGHT_RESIZE_BEHAVIOR, 0);
+        intent.putExtra(EXTRA_ACTIVITY_HEIGHT_RESIZE_BEHAVIOR, 1);
         return startViewIntent(context, intent.getData(), providerPackage, intent);
     }
 
