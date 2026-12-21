@@ -800,14 +800,14 @@ class GboardPackageRenameTransformTest {
         service.setAttributeNS(
             ANDROID_NS,
             "android:name",
-            "dev.jason.gboardpatches.extension.webclipboard.ClipboardSyncService",
+            "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassLifecycleRuntime",
         )
         application.appendChild(service)
 
         applyGboardPackageRename(manifest, loadSettingsDocuments())
 
         assertEquals(
-            "dev.jason.gboardpatches.extension.webclipboard.ClipboardSyncService",
+            "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassLifecycleRuntime",
             androidAttribute(service, "name"),
         )
     }

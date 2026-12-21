@@ -30,7 +30,7 @@ class GboardExpressiveLookPatchContractTest {
             Files.readString(root().resolve(CATALOG), StandardCharsets.UTF_8),
         ).asJsonObject
         val features = catalog.getAsJsonArray("features").map { it.asJsonObject }
-        assertEquals(41, features.size)
+        assertEquals(23, features.size)
         val feature = features.single { it["feature_id"].asString == "expressive_look" }
         assertEquals("Expressive Look", feature["public_patch_name"].asString)
         assertEquals(

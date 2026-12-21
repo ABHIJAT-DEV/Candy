@@ -55,19 +55,15 @@ class GboardDeveloperOptionsGeneratedInventoryTest {
             "Clipboard Custom Character Limit",
             "Custom Symbols",
             "Developer options",
-            "Emojis, stickers & GIFs Tab Order",
             "Enable Inline Autofill Suggestions",
             "English QWERTY Up-Flick Uppercase",
             "Grammar Checker",
             "Inline Suggestions",
             "Key Shape Selection",
             "Latin Globe Key Ignore Interval",
-            "Long-Press Editing Shortcuts",
             "Package Rename",
             "Settings Homepage Override",
-            "Snippets & Scripts",
             "Use Bluetooth Microphone",
-            "Web Clipboard",
         )
     }
 }

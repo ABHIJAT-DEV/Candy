@@ -38,10 +38,10 @@ class GboardContributionWiringTest {
             ),
         )
         assertEquals(
-            setOf("long_press_editing_shortcuts.pointer"),
+            setOf("ai_writing_tools.flag"),
             GboardContributionWiring.activeContributionIds(
-                "long_press_editing_shortcuts",
-                setOf("long_press_editing_shortcuts.pointer"),
+                "ai_writing_tools",
+                setOf("ai_writing_tools.flag"),
             ),
         )
     }
@@ -50,8 +50,8 @@ class GboardContributionWiringTest {
     fun `indivisible shared patch stages fail closed when partially admitted`() {
         assertThrows(IllegalStateException::class.java) {
             GboardContributionWiring.activeContributionIds(
-                "g_logo_on_spacebar",
-                setOf("g_logo_on_spacebar.before_bind"),
+                "rounded_keyboard_panel",
+                setOf("rounded_keyboard_panel.admission"),
             )
         }
     }

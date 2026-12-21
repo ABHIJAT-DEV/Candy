@@ -10,14 +10,14 @@ class GboardSoftKeyFamilySelectionStoreTest {
         val store = GboardSoftKeyFamilySelectionStore<Any>()
         val context = Any()
 
-        store.add(context, GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS)
-        store.add(context, GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS)
-        store.add(context, GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE)
+        store.add(context, GboardSoftKeyFamilyFeature.ENGLISH_QWERTY)
+        store.add(context, GboardSoftKeyFamilyFeature.ENGLISH_QWERTY)
+        store.add(context, GboardSoftKeyFamilyFeature.CUSTOM_SYMBOLS)
 
         assertEquals(
             setOf(
-                GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS,
-                GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE,
+                GboardSoftKeyFamilyFeature.ENGLISH_QWERTY,
+                GboardSoftKeyFamilyFeature.CUSTOM_SYMBOLS,
             ),
             store.take(context).toSet(),
         )

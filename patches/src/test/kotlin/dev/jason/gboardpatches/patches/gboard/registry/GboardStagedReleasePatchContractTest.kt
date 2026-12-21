@@ -45,10 +45,6 @@ class GboardStagedReleasePatchContractTest {
 
         val PUBLISHED_PATCHES = listOf(
             PublishedPatch("Use Bluetooth Microphone", "gboardBluetoothMicrophonePatch"),
-            PublishedPatch(
-                "Long-Press Editing Shortcuts",
-                "gboardLongPressQuickActionsPatch",
-            ),
             PublishedPatch("Advanced Voice Typing", "gboardAdvancedVoiceTypingPatch"),
         )
     }

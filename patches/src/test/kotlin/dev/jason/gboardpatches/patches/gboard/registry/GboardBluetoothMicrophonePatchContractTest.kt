@@ -28,8 +28,7 @@ class GboardBluetoothMicrophonePatchContractTest {
             patch.dependencies.toList(),
         )
         assertFalse(patch.dependencies.any { dependency ->
-            dependency.toString().contains("AdvancedVoice", ignoreCase = true) ||
-                dependency.toString().contains("LongPressQuickActions", ignoreCase = true)
+            dependency.toString().contains("AdvancedVoice", ignoreCase = true)
         })
         assertEquals(1, gboardBluetoothMicrophoneFlagValuePatch.dependencies.size)
         assertEquals(
