@@ -1,3 +1,9 @@
+## [1.22.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.0...v1.22.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** bundle Gson into patches jar instead of excluding it ([a071368](https://github.com/ABHIJAT-DEV/Candy/commit/a07136872449a253c3c3289621406bd9a24c452f))
+
 ## [1.22.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.21.1...v1.22.0) (2026-12-21)
 
 ### 🐛 Bug Fixes
