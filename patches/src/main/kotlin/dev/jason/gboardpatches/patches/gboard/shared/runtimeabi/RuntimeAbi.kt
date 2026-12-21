@@ -3,16 +3,7 @@ package dev.jason.gboardpatches.patches.gboard.shared.runtimeabi
 internal enum class RuntimeCallId(internal val encodedAbi: String) {
     EMOJI_KITCHEN_BROWSE_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/emojikitchenbrowse/GboardEmojiKitchenBrowsePolicy;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/edgetoedgekeyboard/GboardEdgeToEdgeKeyboardPolicy;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
-    GBOARD_DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/backuprestore/gboarddata/GboardDataBackupFlagRuntime;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     KEYPRESS_HAPTICS_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/keypresshaptics/GboardKeypressHapticsRuntime;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
-    LANGUAGE_MODELS_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->applyOverriddenFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
-    LANGUAGE_MODELS_RUNTIME_RESTRICT_NWP_CACHED_PACK("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->restrictNwpCachedPack(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
-    LANGUAGE_MODELS_RUNTIME_AFTER_HMM_ENROLL("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterHmmEnroll(Ljava/lang/Object;Ljava/lang/String;Z)V"),
-    LANGUAGE_MODELS_RUNTIME_AFTER_LANGUAGE_MODEL_LOAD("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterLanguageModelLoad(Ljava/lang/Object;Ljava/lang/Object;Z)V"),
-    LANGUAGE_MODELS_RUNTIME_AFTER_LANGUAGE_MODEL_UNLOAD("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterLanguageModelUnload(Ljava/lang/Object;Ljava/lang/Object;Z)V"),
-    LANGUAGE_MODELS_RUNTIME_AFTER_ENGINE_ADDED("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterEngineAdded(Ljava/lang/Object;Ljava/lang/Object;)V"),
-    LANGUAGE_MODELS_RUNTIME_AFTER_ENGINE_REMOVED("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterEngineRemoved(Ljava/lang/Object;Ljava/lang/Object;)V"),
-    LANGUAGE_MODELS_RUNTIME_BEFORE_DECODER_RESET("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->beforeDecoderReset(Ljava/lang/Object;)V"),
 
     CLIPBOARD_RUNTIME_ABORT_ITEM_BIND("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->abortItemBind()V"),
     CLIPBOARD_RUNTIME_RESOLVE_COLUMN_COUNT("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->resolveColumnCount(Ljava/lang/Object;I)I"),
@@ -94,6 +85,10 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     ENGLISH_UPPERCASE_TOGGLE_RUNTIME_GET_CACHED_PATCHED_METADATA("Ldev/jason/gboardpatches/extension/keyboard/GboardEnglishUppercaseToggleRuntime;->getCachedPatchedMetadata(Ljava/lang/Object;)Ljava/lang/Object;"),
     ENGLISH_UPPERCASE_TOGGLE_RUNTIME_IS_ENABLED("Ldev/jason/gboardpatches/extension/keyboard/GboardEnglishUppercaseToggleRuntime;->isEnabled()Z"),
     ENGLISH_UPPERCASE_TOGGLE_RUNTIME_IS_PATCHED_METADATA("Ldev/jason/gboardpatches/extension/keyboard/GboardEnglishUppercaseToggleRuntime;->isPatchedMetadata(Ljava/lang/Object;)Z"),
+    EXPRESSIVE_LOOK_RUNTIME_ON_KEYBOARD_VIEW("Ldev/jason/gboardpatches/extension/keyboard/GboardExpressiveLookRuntime;->onKeyboardView(Landroid/view/View;)V"),
+    EXPRESSIVE_LOOK_RUNTIME_ON_COMPANION_WIDGET("Ldev/jason/gboardpatches/extension/keyboard/GboardExpressiveLookRuntime;->onCompanionWidget(Landroid/view/View;)V"),
+    EXPRESSIVE_LOOK_RUNTIME_ON_SOFT_KEY_PRESSED("Ldev/jason/gboardpatches/extension/keyboard/GboardExpressiveLookRuntime;->onSoftKeyPressed(Landroid/view/View;Z)V"),
+    EXPRESSIVE_LOOK_RUNTIME_ON_POPUP_VIEW("Ldev/jason/gboardpatches/extension/keyboard/GboardExpressiveLookRuntime;->onPopupView(Landroid/view/View;)V"),
     HIDE_LONG_PRESS_ACCENTS_RUNTIME_MAYBE_PATCH_METADATA("Ldev/jason/gboardpatches/extension/hidelongpressaccents/GboardHideLongPressAccentsRuntime;->maybePatchMetadata(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     LATIN_GLOBE_KEY_IGNORE_INTERVAL_RUNTIME_APPLY_OVERRIDE("Ldev/jason/gboardpatches/extension/keyboard/GboardLatinGlobeKeyIgnoreIntervalRuntime;->applyOverride(Ljava/lang/Object;)Ljava/lang/Object;"),
     LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_ENSURE_LONG_PRESS_SCHEDULED("Ldev/jason/gboardpatches/extension/longpressquickactions/GboardLongPressQuickActionsRuntime;->maybeEnsureLongPressScheduled(Ljava/lang/Object;Landroid/view/View;)V"),
@@ -161,14 +156,6 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_FINISH_GEN_AI_REFRESH("Ldev/jason/gboardpatches/extension/writingtools/GboardAiWritingToolsVoiceCommandRuntime;->finishGenAiRefresh(Ljava/lang/Object;)V"),
     AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_OBSERVE_GEN_AI_REFRESH_CLIENT_TYPE("Ldev/jason/gboardpatches/extension/writingtools/GboardAiWritingToolsVoiceCommandRuntime;->observeGenAiRefreshClientType(Ljava/lang/Object;Ljava/lang/Object;)V"),
     AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_REMEMBER_GEN_AI_INIT_CALL("Ldev/jason/gboardpatches/extension/writingtools/GboardAiWritingToolsVoiceCommandRuntime;->rememberGenAiInitCall(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"),
-    ZHUYIN_BOTTOM_ROW_WEIGHT_RUNTIME_AFTER_SOFT_KEY_BOUND("Ldev/jason/gboardpatches/extension/zhuyinbottomrow/GboardZhuyinBottomRowWeightRuntime;->afterSoftKeyBound(Ljava/lang/Object;)V"),
-    ZHUYIN_SLIDE_RUNTIME_CLEAR_POINTER_STATE("Ldev/jason/gboardpatches/extension/zhuyinslide/GboardZhuyinSlideRuntime;->clearPointerState(Ljava/lang/Object;)V"),
-    ZHUYIN_SLIDE_RUNTIME_MAYBE_CAPTURE_AND_SHOULD_SUPPRESS_RETARGET("Ldev/jason/gboardpatches/extension/zhuyinslide/GboardZhuyinSlideRuntime;->maybeCaptureAndShouldSuppressRetarget(Ljava/lang/Object;Ljava/lang/Object;FF)Z"),
-    ZHUYIN_SLIDE_RUNTIME_PATCH_INCOMING_SOFT_KEY_METADATA("Ldev/jason/gboardpatches/extension/zhuyinslide/GboardZhuyinSlideRuntime;->patchIncomingSoftKeyMetadata(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
-    ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_AFTER_SOFT_KEY_BOUND("Ldev/jason/gboardpatches/extension/zhuyintoggle/GboardZhuyinTraditionalSimplifiedToggleRuntime;->afterSoftKeyBound(Ljava/lang/Object;)V"),
-    ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_MAYBE_TOGGLE("Ldev/jason/gboardpatches/extension/zhuyintoggle/GboardZhuyinTraditionalSimplifiedToggleRuntime;->maybeToggle(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"),
-    ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_PATCH_INCOMING_SOFT_KEY_METADATA("Ldev/jason/gboardpatches/extension/zhuyintoggle/GboardZhuyinTraditionalSimplifiedToggleRuntime;->patchIncomingSoftKeyMetadata(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
-    ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_PATCH_POPUP_ACTION("Ldev/jason/gboardpatches/extension/zhuyintoggle/GboardZhuyinTraditionalSimplifiedToggleRuntime;->patchPopupAction(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
 }
 
 internal data class RuntimeAbi(

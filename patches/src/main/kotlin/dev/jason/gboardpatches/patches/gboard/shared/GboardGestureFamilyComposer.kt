@@ -19,17 +19,15 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import java.util.WeakHashMap
 
-private const val TOGGLE_HELPER_NAME = "jasondevDispatchOrToggle"
 private const val LONG_PRESS_HELPER_NAME = "jasondevDispatchGlobeDrag"
 private val GESTURE_HELPER_NAMES =
-    setOf(LONG_PRESS_HELPER_NAME, TOGGLE_HELPER_NAME)
+    setOf(LONG_PRESS_HELPER_NAME)
 private val GESTURE_HELPER_ACCESS_FLAGS = AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
 private val GESTURE_TARGET_ACCESS_FLAGS = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 private val GESTURE_STOCK_FIELD_ACCESS_FLAGS = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
 internal enum class GboardGestureFamilyFeature {
     LONG_PRESS_QUICK_ACTIONS,
-    ZHUYIN_TOGGLE,
 }
 
 private sealed interface GestureOperand {
@@ -51,16 +49,6 @@ private enum class GboardGestureFamilyStage(
             GestureOperand.Parameter(0),
             GestureOperand.Parameter(1),
             GestureOperand.Parameter(2),
-            GestureOperand.Parameter(3),
-        ),
-    ),
-    ZHUYIN_TOGGLE(
-        feature = GboardGestureFamilyFeature.ZHUYIN_TOGGLE,
-        order = 300,
-        call = RuntimeCallId.ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_MAYBE_TOGGLE,
-        operands = listOf(
-            GestureOperand.Receiver,
-            GestureOperand.Parameter(1),
             GestureOperand.Parameter(3),
         ),
     ),
@@ -351,14 +339,11 @@ private fun MutableClass.applySelectedGestureFamily(
     selected: Set<GboardGestureFamilyFeature>,
     layout: GestureRegisterLayout,
 ) {
-    if (GboardGestureFamilyFeature.ZHUYIN_TOGGLE in selected) {
-        addGestureHelper(TOGGLE_HELPER_NAME, layout, renderToggleHelperBody(layout))
-    }
     if (GboardGestureFamilyFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
         addGestureHelper(
             LONG_PRESS_HELPER_NAME,
             layout,
-            renderLongPressHelperBody(selected, layout),
+            renderLongPressHelperBody(layout),
         )
     }
 
@@ -367,23 +352,10 @@ private fun MutableClass.applySelectedGestureFamily(
 }
 
 private fun renderLongPressHelperBody(
-    selected: Set<GboardGestureFamilyFeature>,
     layout: GestureRegisterLayout,
 ): String {
     val stage = GboardGestureFamilyStage.LONG_PRESS_QUICK_ACTIONS
-    val nextHelper = when {
-        GboardGestureFamilyFeature.ZHUYIN_TOGGLE in selected -> TOGGLE_HELPER_NAME
-        else -> null
-    }
-    val continuation = if (nextHelper == null) {
-        renderStockGestureDispatch(layout)
-    } else {
-        """
-            invoke-direct/range {p0 .. p${layout.rangeEndParameterRegister}}, ${GboardVersionBindings.gestureDispatch.referenceNamed(nextHelper)}
-
-            return-void
-        """.trimIndent()
-    }
+    val continuation = renderStockGestureDispatch(layout)
     return """
         ${emitGestureRuntimeCall(stage.call, layout.render(stage.operands))}
 
@@ -425,24 +397,6 @@ private fun renderGestureOwnerWrapper(
     """.trimIndent()
 }
 
-private fun renderToggleHelperBody(layout: GestureRegisterLayout): String {
-    val toggle = GboardGestureFamilyStage.entries.single { stage ->
-        stage.feature == GboardGestureFamilyFeature.ZHUYIN_TOGGLE
-    }
-    return """
-        ${emitGestureRuntimeCall(toggle.call, layout.render(toggle.operands))}
-
-        move-result v0
-
-        if-nez v0, :cond_return
-
-        ${renderStockGestureDispatch(layout, includeReturn = false)}
-
-        :cond_return
-        return-void
-    """.trimIndent()
-}
-
 private fun renderStockGestureDispatch(
     layout: GestureRegisterLayout,
     includeReturn: Boolean = true,
@@ -458,10 +412,7 @@ private fun renderStockGestureDispatch(
 }
 
 private fun Set<GboardGestureFamilyFeature>.entryHelperName(): String =
-    when {
-        GboardGestureFamilyFeature.LONG_PRESS_QUICK_ACTIONS in this -> LONG_PRESS_HELPER_NAME
-        else -> TOGGLE_HELPER_NAME
-    }
+    LONG_PRESS_HELPER_NAME
 
 private fun MutableClass.verifyExactGestureFamilyState(
     selected: Set<GboardGestureFamilyFeature>,
@@ -472,7 +423,6 @@ private fun MutableClass.verifyExactGestureFamilyState(
         if (GboardGestureFamilyFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
             add(LONG_PRESS_HELPER_NAME)
         }
-        if (GboardGestureFamilyFeature.ZHUYIN_TOGGLE in selected) add(TOGGLE_HELPER_NAME)
     }
     val actualHelpers = methods.filter { method -> method.name in GESTURE_HELPER_NAMES }
     check(actualHelpers.mapTo(linkedSetOf()) { method -> method.name } == expectedHelperNames) {

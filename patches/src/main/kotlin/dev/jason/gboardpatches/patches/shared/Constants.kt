@@ -10,10 +10,6 @@ internal object Constants {
     const val GBOARD_18610_RELEASE = "18.6.10.1002251336-release-arm64-v8a"
     const val GBOARD_1883_RELEASE = "18.8.3.1022711984-release-arm64-v8a"
     const val GBOARD_DEFAULT_PATCHED_PACKAGE_NAME = "dev.jason.com.google.android.inputmethod.latin"
-    const val GBOARD_PATCH_AUTHOR = "jasonwu1994"
-    const val GBOARD_PATCH_AUTHOR_URL = "https://github.com/jasonwu1994"
-    const val GBOARD_PATCH_REPOSITORY_URL = "https://github.com/jasonwu1994/Gboard-patches"
-    val GBOARD_PATCH_VERSION = PatchBuildInfo.VERSION
 
     val COMPATIBILITY_GBOARD = Compatibility(
         name = "Gboard",

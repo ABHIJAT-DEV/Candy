@@ -16,7 +16,6 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
 
     dependsOn(
         gboardPatchesExtensionCarrierPatch,
-        gboardPatchesPreviewAssetsPatch,
         // PixelBoard (GPL-3.0) Rambler fixes wired here, as in PixelBoard.
         gboardRamblerDictationPromptFixPatch,
         gboardRamblerLocaleScriptFixPatch,

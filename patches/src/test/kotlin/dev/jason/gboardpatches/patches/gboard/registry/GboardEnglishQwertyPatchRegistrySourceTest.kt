@@ -38,17 +38,15 @@ class GboardEnglishQwertyPatchRegistrySourceTest {
         )
 
         val patchStart = source.indexOf("val gboardEnglishQwertySlideUppercaseTogglePatch")
-        val nextPatchStart = source.indexOf("val gboardZhuyinQuickTraditionalSimplifiedTogglePatch")
+        val nextPatchStart = source.indexOf("val gboardHideLongPressAccentsPatch")
         assertTrue("English QWERTY patch missing", patchStart >= 0)
         assertTrue("Expected following patch boundary", nextPatchStart > patchStart)
 
         val patchBlock = source.substring(patchStart, nextPatchStart)
-        assertTrue(patchBlock.contains("gboardAboutPageResourcePatch"))
         assertTrue(patchBlock.contains("gboardPatchesSettingsPatch"))
         assertTrue(patchBlock.contains("gboardEnglishUppercaseToggleFeatureMarkerPatch"))
         assertTrue(wiring.contains("gboardEnglishQwertySoftKeyPatch"))
         assertTrue(wiring.contains("gboardEnglishQwertyPointerPatch"))
-        assertFalse(patchBlock.contains("gboardZhuyin"))
 
         val dependencyBlock = patchBlock.substringAfter("dependsOn(").substringBefore(")")
         val dependencies = Regex("""gboard[A-Za-z0-9]+Patch""")
@@ -57,7 +55,6 @@ class GboardEnglishQwertyPatchRegistrySourceTest {
             .toSet()
         assertEquals(
             setOf(
-                "gboardAboutPageResourcePatch",
                 "gboardPatchesSettingsPatch",
                 "gboardEnglishUppercaseToggleFeatureMarkerPatch"
             ),
@@ -70,7 +67,7 @@ class GboardEnglishQwertyPatchRegistrySourceTest {
         val source = readSource()
 
         val patchStart = source.indexOf("val gboardEnglishQwertySlideUppercaseTogglePatch")
-        val nextPatchStart = source.indexOf("val gboardZhuyinQuickTraditionalSimplifiedTogglePatch")
+        val nextPatchStart = source.indexOf("val gboardHideLongPressAccentsPatch")
         assertTrue("English QWERTY patch missing", patchStart >= 0)
         assertTrue("Expected following patch boundary", nextPatchStart > patchStart)
 

@@ -26,16 +26,6 @@ internal enum class GboardSoftKeyFamilyFeature(
     val beforeRuntimeCalls: List<RuntimeCallId> = emptyList(),
     val afterRuntimeCalls: List<RuntimeCallId> = emptyList(),
 ) {
-    ZHUYIN_TOGGLE(
-        beforeOrder = 100,
-        afterOrder = 400,
-        beforeRuntimeCalls = listOf(
-            RuntimeCallId.ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_PATCH_INCOMING_SOFT_KEY_METADATA,
-        ),
-        afterRuntimeCalls = listOf(
-            RuntimeCallId.ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_AFTER_SOFT_KEY_BOUND,
-        ),
-    ),
     HIDE_LONG_PRESS_ACCENTS(
         beforeOrder = 250,
         afterOrder = null,
@@ -70,25 +60,11 @@ internal enum class GboardSoftKeyFamilyFeature(
             RuntimeCallId.ENGLISH_UPPERCASE_TOGGLE_RUNTIME_IS_PATCHED_METADATA,
         ),
     ),
-    ZHUYIN_SLIDE(
-        beforeOrder = 600,
-        afterOrder = null,
-        beforeRuntimeCalls = listOf(
-            RuntimeCallId.ZHUYIN_SLIDE_RUNTIME_PATCH_INCOMING_SOFT_KEY_METADATA,
-        ),
-    ),
     CUSTOM_SYMBOLS(
         beforeOrder = 700,
         afterOrder = null,
         beforeRuntimeCalls = listOf(
             RuntimeCallId.ADD_SYMBOLS_SOFT_KEY_RUNTIME_PATCH_SOFT_KEY_METADATA,
-        ),
-    ),
-    ZHUYIN_BOTTOM_ROW(
-        beforeOrder = null,
-        afterOrder = 300,
-        afterRuntimeCalls = listOf(
-            RuntimeCallId.ZHUYIN_BOTTOM_ROW_WEIGHT_RUNTIME_AFTER_SOFT_KEY_BOUND,
         ),
     ),
     ;
@@ -334,9 +310,7 @@ internal fun MutableMethod.applySelectedSoftKeyFamily(
 }
 
 internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
-    GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE,
     GboardSoftKeyFamilyFeature.HIDE_LONG_PRESS_ACCENTS,
-    GboardSoftKeyFamilyFeature.ZHUYIN_SLIDE,
     GboardSoftKeyFamilyFeature.CUSTOM_SYMBOLS,
     -> metadataTransformDelegate(beforeRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS ->
@@ -349,16 +323,11 @@ internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
 
         move-result-object p1
     """.trimIndent().replace("->\n            ", "->")
-    GboardSoftKeyFamilyFeature.ZHUYIN_BOTTOM_ROW ->
-        emitSoftKeyRuntimeCall(beforeRuntimeCalls.single(), "p0")
 }
 
 internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
     GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
         emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0, p1")
-    GboardSoftKeyFamilyFeature.ZHUYIN_BOTTOM_ROW,
-    GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE,
-    -> emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0")
     else -> error("$this has no after-stock contribution")
 }
 
@@ -446,7 +415,6 @@ private fun GboardSoftKeyFamilyFeature.beforeInstructionCount(): Int = when {
     beforeOrder == null -> 0
     this == GboardSoftKeyFamilyFeature.ENGLISH_QWERTY -> 2
     this == GboardSoftKeyFamilyFeature.SPACEBAR_LOGO -> 1
-    this == GboardSoftKeyFamilyFeature.ZHUYIN_BOTTOM_ROW -> 1
     else -> 3
 }
 

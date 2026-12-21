@@ -28,7 +28,6 @@ internal fun interface GboardPointerOwnerTransformation {
 internal enum class GboardPointerOwnerFeature {
     ENGLISH_QWERTY,
     LONG_PRESS_QUICK_ACTIONS,
-    ZHUYIN_SLIDE,
 }
 
 internal data class GboardPointerOwnerFeatureSpec(
@@ -39,7 +38,6 @@ internal data class GboardPointerOwnerFeatureSpec(
 internal val GBOARD_POINTER_OWNER_COMPOSITION_ORDER = listOf(
     GboardPointerOwnerFeature.ENGLISH_QWERTY,
     GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS,
-    GboardPointerOwnerFeature.ZHUYIN_SLIDE,
 )
 
 internal fun interface GboardPointerOwnerTransformationAdapter {
@@ -242,8 +240,7 @@ private fun MutableMethod.requireExactPointerLifecycleShape(role: PointerLifecyc
 private fun Set<GboardPointerOwnerFeature>.hasPointerCleanupFeature(): Boolean =
     any { feature ->
         feature == GboardPointerOwnerFeature.ENGLISH_QWERTY ||
-            feature == GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS ||
-            feature == GboardPointerOwnerFeature.ZHUYIN_SLIDE
+            feature == GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS
     }
 
 private fun MutableClass.validatePointerOwnerBindings(
@@ -354,18 +351,6 @@ private val POINTER_RUNTIME_CALLS_BY_FEATURE = mapOf(
         ),
         pointerRuntimeAbi(
             RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_CANCEL,
-            listOf("Ljava/lang/Object;"),
-            "V",
-        ),
-    ),
-    GboardPointerOwnerFeature.ZHUYIN_SLIDE to listOf(
-        pointerRuntimeAbi(
-            RuntimeCallId.ZHUYIN_SLIDE_RUNTIME_MAYBE_CAPTURE_AND_SHOULD_SUPPRESS_RETARGET,
-            listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "F", "F"),
-            "Z",
-        ),
-        pointerRuntimeAbi(
-            RuntimeCallId.ZHUYIN_SLIDE_RUNTIME_CLEAR_POINTER_STATE,
             listOf("Ljava/lang/Object;"),
             "V",
         ),
@@ -560,7 +545,6 @@ private fun GboardPointerOwnerTransformationContext.verifyPointerOwnerCalls(
         LONG_PRESS_OWNER_CALL to if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
             1 + if (GboardPointerOwnerFeature.ENGLISH_QWERTY in selected) 1 else 0
         } else 0,
-        ZHUYIN_OWNER_CALL to if (GboardPointerOwnerFeature.ZHUYIN_SLIDE in selected) 1 else 0,
     )
     expectedCallCounts.forEach { (descriptor, count) ->
         check(ownerCalls.count { (_, actual) -> actual == descriptor } == count) {
@@ -585,10 +569,7 @@ private fun GboardPointerOwnerTransformationContext.verifyPointerOwnerCalls(
     }
     check(rIndex >= 0 && acIndex > rIndex) { "Malformed Gboard pointer-owner anchors" }
     val englishIndex = ownerCalls.singleIndexOrNull(ENGLISH_OWNER_CALL)
-    val zhuyinIndex = ownerCalls.singleIndexOrNull(ZHUYIN_OWNER_CALL)
     check(englishIndex == null || englishIndex < rIndex)
-    check(zhuyinIndex == null || zhuyinIndex < rIndex)
-    check(englishIndex == null || zhuyinIndex == null || englishIndex < zhuyinIndex)
     ownerCalls.filter { (_, descriptor) -> descriptor == LONG_PRESS_OWNER_CALL }
         .forEach { (index, _) ->
             check(pointerOwnerMethod.implementation!!.instructions[index] is RegisterRangeInstruction)
@@ -599,14 +580,10 @@ private fun GboardPointerOwnerTransformationContext.verifyPointerOwnerCalls(
             check(invoke.registerCount == 2)
             check(pointerOwnerMethod.implementation!!.instructions[index + 1].opcode == Opcode.RETURN_VOID)
         }
-    listOfNotNull(englishIndex, zhuyinIndex).forEach { index ->
+    listOfNotNull(englishIndex).forEach { index ->
         val invoke = pointerOwnerMethod.implementation!!.instructions[index] as FiveRegisterInstruction
         val expected = listOf(14, 15, 0, 1)
-        val expectedOpcode = if (index == englishIndex) {
-            Opcode.INVOKE_DIRECT
-        } else {
-            Opcode.INVOKE_STATIC
-        }
+        val expectedOpcode = Opcode.INVOKE_DIRECT
         check(
             pointerOwnerMethod.implementation!!.instructions[index].opcode == expectedOpcode &&
                 invoke.registers() == expected
@@ -619,7 +596,6 @@ private fun GboardPointerOwnerTransformationContext.verifyCleanupCalls(
 ) {
     val hasEnglish = GboardPointerOwnerFeature.ENGLISH_QWERTY in selected
     val hasLongPress = GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected
-    val hasZhuyin = GboardPointerOwnerFeature.ZHUYIN_SLIDE in selected
     val allMethods = ownerClass.methods
     check(allMethods.sumOf { method -> method.countCalls(LONG_PRESS_FINISH_CALL) } ==
         if (hasLongPress) pointerFinishMethod.returnInstructionIndices().size else 0)
@@ -627,11 +603,10 @@ private fun GboardPointerOwnerTransformationContext.verifyCleanupCalls(
         if (hasLongPress) 2 else 0)
     mapOf(
         ENGLISH_CLEAR_CALL to hasEnglish,
-        ZHUYIN_CLEAR_CALL to hasZhuyin,
     ).forEach { (descriptor, enabled) ->
         check(allMethods.sumOf { method -> method.countCalls(descriptor) } == if (enabled) 2 else 0)
     }
-    if (!hasEnglish && !hasLongPress && !hasZhuyin) return
+    if (!hasEnglish && !hasLongPress) return
 
     val expectedCancelEntry = selected.expectedPointerCancelEntryCalls()
     val expectedCancelOrder = expectedCancelEntry
@@ -648,9 +623,6 @@ private fun GboardPointerOwnerTransformationContext.verifyCleanupCalls(
 
 private fun Set<GboardPointerOwnerFeature>.expectedPointerCancelEntryCalls(): List<MethodCall> =
     buildList {
-        if (GboardPointerOwnerFeature.ZHUYIN_SLIDE in this@expectedPointerCancelEntryCalls) {
-            add(ZHUYIN_CLEAR_CALL)
-        }
         if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in
             this@expectedPointerCancelEntryCalls
         ) {
@@ -663,9 +635,6 @@ private fun Set<GboardPointerOwnerFeature>.expectedPointerCancelEntryCalls(): Li
 
 private fun Set<GboardPointerOwnerFeature>.expectedPointerResetEntryCalls(): List<MethodCall> =
     buildList {
-        if (GboardPointerOwnerFeature.ZHUYIN_SLIDE in this@expectedPointerResetEntryCalls) {
-            add(ZHUYIN_CLEAR_CALL)
-        }
         if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in
             this@expectedPointerResetEntryCalls
         ) {
@@ -847,8 +816,6 @@ private val ENGLISH_OWNER_CALL by lazy { MethodCall(
 )}
 private val LONG_PRESS_OWNER_CALL =
     RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_ENSURE_LONG_PRESS_SCHEDULED.methodCall()
-private val ZHUYIN_OWNER_CALL =
-    RuntimeCallId.ZHUYIN_SLIDE_RUNTIME_MAYBE_CAPTURE_AND_SHOULD_SUPPRESS_RETARGET.methodCall()
 private val ENGLISH_CLEAR_CALL by lazy { MethodCall(
     GboardVersionBindings.pointerOwner.ownerDescriptor,
     "jasondevClearEnglishAnchor",
@@ -859,13 +826,10 @@ private val LONG_PRESS_CANCEL_CALL =
     RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_CANCEL.methodCall()
 private val LONG_PRESS_FINISH_CALL =
     RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_FINISH.methodCall()
-private val ZHUYIN_CLEAR_CALL = RuntimeCallId.ZHUYIN_SLIDE_RUNTIME_CLEAR_POINTER_STATE.methodCall()
 private val ALL_TRANSFORMATION_CALLS by lazy { listOf(
     ENGLISH_OWNER_CALL,
     LONG_PRESS_OWNER_CALL,
-    ZHUYIN_OWNER_CALL,
     ENGLISH_CLEAR_CALL,
     LONG_PRESS_CANCEL_CALL,
     LONG_PRESS_FINISH_CALL,
-    ZHUYIN_CLEAR_CALL,
 )}

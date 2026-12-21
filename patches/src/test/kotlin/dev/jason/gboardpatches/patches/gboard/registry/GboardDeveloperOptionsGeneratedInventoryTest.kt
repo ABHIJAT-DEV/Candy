@@ -9,7 +9,7 @@ import org.junit.Test
 
 class GboardDeveloperOptionsGeneratedInventoryTest {
     @Test
-    fun generatedInventoryContainsThirtyFivePublishedPatchesAndNoRetiredRows() {
+    fun generatedInventoryContainsPublishedPatchesAndNoRetiredRows() {
         val inventory = generatedPublishedInventory()
         val patches = inventory.getAsJsonArray("patches")
         val names = patches.map { it.asJsonObject.get("name").asString }
@@ -40,6 +40,12 @@ class GboardDeveloperOptionsGeneratedInventoryTest {
             "Clipboard Item Edit",
             "Chinese Online Voice Input",
             "Enable Undo/Redo feature",
+            "Backup & Restore",
+            "Dictionaries & Predictions",
+            "FTP Server",
+            "Zhuyin Bottom Row Key Sizes",
+            "Zhuyin Quick Traditional/Simplified Toggle",
+            "Zhuyin Slide Input",
         )
         val SURVIVING_PATCH_NAMES = listOf(
             "AI Writing Tools",
@@ -62,9 +68,6 @@ class GboardDeveloperOptionsGeneratedInventoryTest {
             "Snippets & Scripts",
             "Use Bluetooth Microphone",
             "Web Clipboard",
-            "Zhuyin Bottom Row Key Sizes",
-            "Zhuyin Quick Traditional/Simplified Toggle",
-            "Zhuyin Slide Input",
         )
     }
 }

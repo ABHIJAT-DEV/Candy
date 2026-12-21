@@ -31,10 +31,10 @@ class GboardContributionWiringTest {
     @Test
     fun `independent execution units can be admitted without sibling mutations`() {
         assertEquals(
-            setOf("zhuyin_slide_input.soft_key"),
+            setOf("english_qwerty_up_flick_uppercase.soft_key"),
             GboardContributionWiring.activeContributionIds(
-                "zhuyin_slide_input",
-                setOf("zhuyin_slide_input.soft_key"),
+                "english_qwerty_up_flick_uppercase",
+                setOf("english_qwerty_up_flick_uppercase.soft_key"),
             ),
         )
         assertEquals(
