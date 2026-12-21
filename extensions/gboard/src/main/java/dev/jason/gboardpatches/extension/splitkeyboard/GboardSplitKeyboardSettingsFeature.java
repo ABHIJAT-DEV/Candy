@@ -17,8 +17,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardSplitKeyboardSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String PREVIEW_IMAGE =
-            "settings-previews/splitkeyboard/08_split_keyboard.png";
 
     private final String entryTitle;
     private final String masterTitle;
@@ -97,7 +95,7 @@ public final class GboardSplitKeyboardSettingsFeature
                 true,
                 masterEnabled,
                 masterToggle,
-                buildPreview()));
+                null));
         rows.add(new GboardPatchesSettingsContract.ToggleRow(
                 autoTitle,
                 autoSummary,
@@ -115,16 +113,6 @@ public final class GboardSplitKeyboardSettingsFeature
                         rows)),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildPreview() {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                entryTitle,
-                "",
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                new GboardPatchesSettingsContract.PreviewImage(
-                        PREVIEW_IMAGE,
-                        previewCaption));
     }
 
     private GboardPatchesSettingsContract.Screen buildErrorScreen() {

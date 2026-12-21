@@ -17,8 +17,6 @@ import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotAction
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 final class GboardTopRowSwipeSlotRows {
-    private static final String PREVIEW_IMAGE_TOOLBAR_PANEL =
-            "settings-previews/keyboard/gboard_top_row_toolbar_panel_preview.png";
     private static final GboardTopRowSwipeStrings DEFAULT_STRINGS =
             GboardTopRowSwipeStrings.from(null);
 
@@ -71,7 +69,7 @@ final class GboardTopRowSwipeSlotRows {
                 enabled,
                 toolbarPanelEnabled,
                 value -> GboardTopRowSwipeSettings.writeToolbarPanelEnabled(context, value),
-                buildToolbarPanelPreview(strings))
+                null)
                 .setRestartRequired(
                         GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED));
         panelRows.add(new GboardPatchesSettingsContract.ToggleRow(
@@ -214,13 +212,4 @@ final class GboardTopRowSwipeSlotRows {
         return DEFAULT_STRINGS.slotSummary(slot);
     }
 
-    private static GboardPatchesSettingsContract.PreviewSpec buildToolbarPanelPreview(
-            GboardTopRowSwipeStrings strings) {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                strings.toolbarPanelTitle,
-                "",
-                new GboardPatchesSettingsContract.PreviewImage(
-                        PREVIEW_IMAGE_TOOLBAR_PANEL,
-                        ""));
-    }
 }

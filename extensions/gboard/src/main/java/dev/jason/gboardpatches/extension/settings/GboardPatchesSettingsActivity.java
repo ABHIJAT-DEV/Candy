@@ -94,8 +94,6 @@ import java.util.concurrent.RejectedExecutionException;
 
 import dev.jason.gboardpatches.extension.packagerename.GboardPackageIdentity;
 import dev.jason.gboardpatches.extension.R;
-import dev.jason.gboardpatches.extension.BuildConfig;
-import dev.jason.gboardpatches.extension.backuprestore.GboardExportFileNames;
 import dev.jason.gboardpatches.extension.settings.keyboardpreview.GboardKeyboardPreviewController;
 import dev.jason.gboardpatches.extension.settings.search.GboardSettingsSearchEngine;
 
@@ -158,9 +156,6 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final float ROW_SUMMARY_SP = 13.5f;
     private static final int NO_SCROLL_POSITION_REQUESTED = -1;
     private static final String TOOLBAR_TITLE_PATCHES = "Patches";
-    private static final String ABOUT_AUTHOR_URL = "https://github.com/jasonwu1994";
-    private static final String ABOUT_PATCH_REPOSITORY_URL =
-            "https://github.com/jasonwu1994/Gboard-patches";
     private static final String DOCUMENT_TYPE_FALLBACK = "text/plain";
     private static final String DOCUMENT_PICKER_FAILED = "Unable to open file picker.";
     private static final String DOCUMENT_WRITE_FAILED = "Failed to export file.";
@@ -4143,22 +4138,12 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private GboardPatchesSettingsContract.Screen buildRootScreen() {
-        return createRootScreen(
-                this,
-                features,
-                BuildConfig.PATCH_AUTHOR,
-                BuildConfig.PATCH_VERSION,
-                () -> openExternalUrl(ABOUT_AUTHOR_URL),
-                () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL));
+        return createRootScreen(this, features);
     }
 
     static GboardPatchesSettingsContract.Screen createRootScreen(
             GboardPatchesSettingsContract.FeatureHost host,
-            List<? extends GboardPatchesSettingsContract.Feature> rootFeatures,
-            String aboutAuthor,
-            String patchVersion,
-            Runnable authorAction,
-            Runnable patchRepositoryAction) {
+            List<? extends GboardPatchesSettingsContract.Feature> rootFeatures) {
         List<GboardPatchesSettingsContract.Row> featureRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
         Context context = host == null ? null : host.getContext();
@@ -4175,33 +4160,6 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
             featureRows.add(navigationRow);
         }
-        List<GboardPatchesSettingsContract.Row> preferenceRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
-        preferenceRows.add(new GboardPatchesSettingsContract.SelectorRow(
-                GboardSettingsText.get(context, R.string.gboard_patches_language_title),
-                GboardSettingsText.get(context, R.string.gboard_patches_language_summary),
-                currentLanguageLabel(context),
-                true,
-                () -> showLanguageDialog(host))
-                .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
-                        .leadingIcon(GboardPatchesIcons.TRANSLATE, "slate")));
-        List<GboardPatchesSettingsContract.Row> aboutRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
-        aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
-                GboardSettingsText.get(context, R.string.gboard_patches_about_author_title),
-                aboutAuthor,
-                true,
-                authorAction)
-                .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
-                        .leadingIcon(GboardPatchesIcons.PERSON, "slate")));
-        aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_about_patch_version_title),
-                patchVersion,
-                true,
-                patchRepositoryAction)
-                .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
-                        .leadingIcon(GboardPatchesIcons.TAG, "slate")));
         String rootTitle = GboardSettingsText.get(context, R.string.gboard_patches_activity_title);
         return new GboardPatchesSettingsContract.Screen(
                 rootTitle,
@@ -4209,88 +4167,11 @@ public final class GboardPatchesSettingsActivity extends Activity
                 rootTitle,
                 GboardSettingsText.get(context, R.string.gboard_patches_header_summary),
                 Collections.emptyList(),
-                Arrays.asList(
+                Collections.singletonList(
                         new GboardPatchesSettingsContract.Section(
                                 GboardSettingsText.get(context,
                                         R.string.gboard_patches_section_features),
-                                featureRows),
-                        new GboardPatchesSettingsContract.Section(
-                                GboardSettingsText.get(context,
-                                        R.string.gboard_patches_section_preferences),
-                                preferenceRows),
-                        new GboardPatchesSettingsContract.Section(
-                                GboardSettingsText.get(context,
-                                        R.string.gboard_patches_section_about),
-                                aboutRows)));
-    }
-
-    private static void showLanguageDialog(GboardPatchesSettingsContract.FeatureHost host) {
-        if (host == null) {
-            return;
-        }
-        Context context = host.getContext();
-        String[] supported = GboardSettingsLocaleManager.supportedLanguageTags();
-        String[] labels = new String[supported.length + 1];
-        String[] values = new String[supported.length + 1];
-        labels[0] = GboardSettingsText.get(context,
-                R.string.gboard_patches_language_system_label);
-        values[0] = GboardSettingsLocaleManager.LANGUAGE_SYSTEM;
-        for (int index = 0; index < supported.length; index++) {
-            String tag = supported[index];
-            values[index + 1] = tag;
-            labels[index + 1] = languageLabelForTag(context, tag);
-        }
-        GboardPatchesSettingsContract.showChoiceDialog(host,
-                GboardSettingsText.get(context, R.string.gboard_patches_language_title),
-                labels,
-                values,
-                context == null
-                        ? GboardSettingsLocaleManager.LANGUAGE_SYSTEM
-                        : GboardSettingsLocaleManager.readLanguagePreference(
-                                GboardPatchesSettings.preferences(context)),
-                "",
-                () -> {
-                },
-                value -> {
-                    if (context == null) {
-                        return;
-                    }
-                    GboardSettingsLocaleManager.writeLanguagePreference(context, value);
-                    if (context instanceof Activity activity) {
-                        activity.recreate();
-                    } else {
-                        GboardPatchesSettingsContract.refresh(host);
-                    }
-                });
-    }
-
-    private static String currentLanguageLabel(Context context) {
-        SharedPreferences preferences = context == null
-                ? null
-                : GboardPatchesSettings.preferences(context);
-        String preference = GboardSettingsLocaleManager.readLanguagePreference(preferences);
-        if (!GboardSettingsLocaleManager.LANGUAGE_SYSTEM.equals(preference)) {
-            return languageLabelForTag(context, preference);
-        }
-        String effectiveLanguage = GboardSettingsLocaleManager.resolveEffectiveLanguageTag(
-                preference,
-                Locale.getDefault());
-        String effectiveLabel = languageLabelForTag(context, effectiveLanguage);
-        return GboardSettingsText.format(context,
-                R.string.gboard_patches_language_system_value,
-                effectiveLabel);
-    }
-
-    private static String languageLabelForTag(Context context, String languageTag) {
-        if (GboardSettingsLocaleManager.LANGUAGE_ENGLISH.equals(languageTag)) {
-            return GboardSettingsText.get(context,
-                    R.string.gboard_patches_language_english_label);
-        }
-        if (GboardSettingsLocaleManager.LANGUAGE_TRADITIONAL_CHINESE.equals(languageTag)) {
-            return GboardSettingsText.get(context,
-                    R.string.gboard_patches_language_traditional_chinese_label);
-        }
-        return GboardSettingsLocaleManager.displayNameForLanguageTag(languageTag);
+                                featureRows)));
     }
 
     private GboardPatchesSettingsContract.Screen buildFeatureErrorScreen(

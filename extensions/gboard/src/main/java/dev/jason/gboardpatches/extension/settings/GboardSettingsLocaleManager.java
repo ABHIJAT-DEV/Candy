@@ -15,78 +15,33 @@ public final class GboardSettingsLocaleManager {
     private GboardSettingsLocaleManager() {
     }
 
+    /**
+     * Settings UI language always follows the system. Any language stored by
+     * the removed selector is reset on read.
+     */
     public static String readLanguagePreference(SharedPreferences preferences) {
-        if (preferences == null) {
-            return LANGUAGE_SYSTEM;
+        if (preferences != null
+                && preferences.contains(GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE)) {
+            preferences.edit()
+                    .remove(GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE)
+                    .apply();
         }
-        return normalizePreferenceValue(
-                preferences.getString(
-                        GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE,
-                        GboardSettingsLocaleManager.LANGUAGE_SYSTEM));
+        return LANGUAGE_SYSTEM;
     }
 
     public static void writeLanguagePreference(Context context, String value) {
         if (context == null) {
             return;
         }
-        GboardPatchesSettings.preferences(context)
-                .edit()
-                .putString(
-                        GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE,
-                        normalizePreferenceValue(value))
-                .apply();
+        readLanguagePreference(GboardPatchesSettings.preferences(context));
     }
 
     public static String[] supportedLanguageTags() {
         return GboardSettingsTextCatalog.supportedLanguageTags();
     }
 
-    public static String displayNameForLanguageTag(String languageTag) {
-        if (languageTag == null || languageTag.isEmpty()) {
-            return "English";
-        }
-        switch (languageTag) {
-            case "en":
-                return "English";
-            case "zh-Hant":
-                return "\u7e41\u9ad4\u4e2d\u6587";
-            case "zh-Hans":
-                return "\u7b80\u4f53\u4e2d\u6587";
-            case "ja":
-                return "\u65e5\u672c\u8a9e";
-            case "ko":
-                return "\ud55c\uad6d\uc5b4";
-            case "es":
-                return "Espa\u00f1ol";
-            case "pt-BR":
-                return "Portugu\u00eas (Brasil)";
-            case "ru":
-                return "\u0420\u0443\u0441\u0441\u043a\u0438\u0439";
-            case "de":
-                return "Deutsch";
-            case "fr":
-                return "Fran\u00e7ais";
-            case "vi":
-                return "Ti\u1ebfng Vi\u1ec7t";
-            case "id":
-                return "Bahasa Indonesia";
-            case "tr":
-                return "T\u00fcrk\u00e7e";
-            default:
-                Locale locale = Locale.forLanguageTag(languageTag);
-                String name = locale.getDisplayName(locale);
-                if (name == null || name.isEmpty()) {
-                    return languageTag;
-                }
-                return Character.toUpperCase(name.charAt(0)) + name.substring(1);
-        }
-    }
-
     public static String resolveEffectiveLanguageTag(String preferenceValue, Locale deviceLocale) {
-        String normalizedPreference = normalizePreferenceValue(preferenceValue);
-        if (!LANGUAGE_SYSTEM.equals(normalizedPreference)) {
-            return normalizedPreference;
-        }
+        // The stored preference is ignored: always follow the system locale.
         Locale locale = deviceLocale != null ? deviceLocale : Locale.getDefault();
         return matchSupportedLocale(locale);
     }
@@ -217,13 +172,4 @@ public final class GboardSettingsLocaleManager {
                 || "MO".equalsIgnoreCase(country);
     }
 
-    private static String normalizePreferenceValue(String value) {
-        if (value == null || value.isEmpty() || LANGUAGE_SYSTEM.equals(value)) {
-            return LANGUAGE_SYSTEM;
-        }
-        if (GboardSettingsTextCatalog.isSupportedLanguageTag(value)) {
-            return value;
-        }
-        return LANGUAGE_SYSTEM;
-    }
 }

@@ -16,10 +16,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardFloatingWebSearchSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String PREVIEW_IMAGE_BROWSER =
-            "settings-previews/websearch/01_floating_web_search_browser.png";
-    private static final String PREVIEW_IMAGE_ACCESS_POINT =
-            "settings-previews/websearch/02_floating_web_search_access_point.png";
 
     private final Context textContext;
 
@@ -76,7 +72,7 @@ public final class GboardFloatingWebSearchSettingsFeature
                 enabled,
                 value -> safeWrite(() ->
                         GboardFloatingWebSearchSettingsStore.writeEnabled(context, value)),
-                buildEnabledPreview())
+                null)
                 .setRestartRequired(GboardFloatingWebSearchSettings.PREF_KEY_ENABLED));
 
         List<GboardPatchesSettingsContract.Row> launchRows = new ArrayList<>();
@@ -272,15 +268,6 @@ public final class GboardFloatingWebSearchSettingsFeature
             }
         }
         return providerValue;
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildEnabledPreview() {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                text(R.string.gboard_patches_floating_web_search_enable_title),
-                "",
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                new GboardPatchesSettingsContract.PreviewImage(PREVIEW_IMAGE_BROWSER, ""),
-                new GboardPatchesSettingsContract.PreviewImage(PREVIEW_IMAGE_ACCESS_POINT, ""));
     }
 
     private GboardPatchesSettingsContract.Screen errorScreen() {

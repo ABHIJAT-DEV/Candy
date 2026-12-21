@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.extension.settingshomepage;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Log;
 
 import java.lang.ref.WeakReference;
@@ -14,9 +13,7 @@ public final class GboardSettingsHomepageRuntime {
     private static final String TAG = "GboardPatches";
     private static final String POLICY_CLASS_NAME = "dsu";
     private static final String POLICY_FIELD_NAME = "a";
-    private static final int POLICY_STATE_AUTO = 1;
     private static final int POLICY_STATE_NEW = 2;
-    private static final int POLICY_STATE_LEGACY = 3;
     private static final int LOG_LIMIT = 6;
 
     private static final WeakHashMap<ClassLoader, WeakReference<Field>>
@@ -46,39 +43,15 @@ public final class GboardSettingsHomepageRuntime {
             return;
         }
 
-        SharedPreferences preferences = null;
         try {
-            preferences = GboardSettingsHomepageSettings.preferences(context);
-            String mode = GboardSettingsHomepageSettings.readModeAndEnsureDefaults(preferences);
-            int desiredState;
-            if (GboardSettingsHomepageSettings.MODE_FORCE_NEW.equals(mode)) {
-                desiredState = GboardSettingsHomepageSettings.resolveForceNewSettingsStyle(
-                        context,
-                        preferences)
-                        ? POLICY_STATE_NEW
-                        : POLICY_STATE_LEGACY;
-            } else if (GboardSettingsHomepageSettings.MODE_FORCE_LEGACY.equals(mode)) {
-                desiredState = POLICY_STATE_LEGACY;
-            } else {
-                desiredState = POLICY_STATE_AUTO;
-            }
-
-            boolean changed = writePolicyStateIfNeeded(policyField, desiredState);
-            logSuccess(desiredState, changed);
+            // The new settings homepage is always forced; stored mode and
+            // legacy guard/trial state are cleared by this read.
+            GboardSettingsHomepageSettings.readModeAndEnsureDefaults(
+                    GboardSettingsHomepageSettings.preferences(context));
+            boolean changed = writePolicyStateIfNeeded(policyField, POLICY_STATE_NEW);
+            logSuccess(POLICY_STATE_NEW, changed);
         } catch (Throwable throwable) {
-            GboardSettingsHomepageSettings.recoverForceNewPolicyFailure(
-                    context,
-                    preferences,
-                    "Failed to apply settings homepage policy; falling back to legacy",
-                    throwable);
-            try {
-                writePolicyStateIfNeeded(policyField, POLICY_STATE_LEGACY);
-            } catch (Throwable writeFailure) {
-                logFailure("Failed to write Legacy recovery policy state", writeFailure);
-            }
-            logFailure(
-                    "Recovered settings homepage policy failure to Legacy when possible",
-                    throwable);
+            logFailure("Failed to apply forced-new settings homepage policy", throwable);
         }
     }
 
@@ -126,9 +99,7 @@ public final class GboardSettingsHomepageRuntime {
 
     private static boolean writePolicyStateIfNeeded(Field policyField, int desiredState)
             throws IllegalAccessException {
-        if (desiredState != POLICY_STATE_AUTO
-                && desiredState != POLICY_STATE_NEW
-                && desiredState != POLICY_STATE_LEGACY) {
+        if (desiredState != POLICY_STATE_NEW) {
             throw new IllegalArgumentException("Unexpected settings homepage policy state");
         }
         if (policyField.getInt(null) == desiredState) {
