@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T10:25:01",
-  "description": "## [1.22.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.0...v1.22.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **gboard:** bundle Gson into patches jar instead of excluding it ([a071368](https://github.com/ABHIJAT-DEV/Candy/commit/a07136872449a253c3c3289621406bd9a24c452f))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.1/patches-1.22.1.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.1/patches-1.22.1.mpp.asc",
-  "version": "1.22.1"
+  "created_at": "2026-12-21T10:37:00",
+  "description": "## [1.22.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.1...v1.22.2) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **gboard:** include generated R classes in extension payload ([93293bb](https://github.com/ABHIJAT-DEV/Candy/commit/93293bb8d4c87acf51502eefbcb6cecf4ce6153c))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.2/patches-1.22.2.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.22.2/patches-1.22.2.mpp.asc",
+  "version": "1.22.2"
 }

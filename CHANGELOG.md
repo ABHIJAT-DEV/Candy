@@ -1,3 +1,9 @@
+## [1.22.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.1...v1.22.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gboard:** include generated R classes in extension payload ([93293bb](https://github.com/ABHIJAT-DEV/Candy/commit/93293bb8d4c87acf51502eefbcb6cecf4ce6153c))
+
 ## [1.22.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.22.0...v1.22.1) (2026-12-21)
 
 ### 🐛 Bug Fixes
