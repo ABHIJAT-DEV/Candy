@@ -25,6 +25,5 @@ public final class GboardTilePreferencesActivitySourceTest {
         Assert.assertTrue(activitySource.contains("startActivity("));
         Assert.assertTrue(activitySource.contains("finish();"));
         Assert.assertFalse(activitySource.contains("WebClipboard"));
-        Assert.assertFalse(activitySource.contains("LanFtp"));
     }
 }

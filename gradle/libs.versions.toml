@@ -23,8 +23,6 @@ androidx-webkit = "1.16.0"
 kotlin-stdlib = "2.4.21"
 animalsniffer = "2.0.1"
 gummy-bears = "0.16.0"
-ftpserver = "1.2.1"
-apache-mina = "2.2.9"
 hidden-api-bypass = "4.3"
 
 [libraries]
@@ -49,8 +47,6 @@ androidx-compose-runtime = { module = "androidx.compose.runtime:runtime-android"
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation-android", version.ref = "androidx-compose" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "androidx-webkit" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin-stdlib" }
-apache-ftpserver-core = { group = "org.apache.ftpserver", name = "ftpserver-core", version.ref = "ftpserver" }
-apache-mina-core = { group = "org.apache.mina", name = "mina-core", version.ref = "apache-mina" }
 hidden-api-bypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hidden-api-bypass" }
 android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
 

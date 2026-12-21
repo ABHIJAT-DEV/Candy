@@ -63,17 +63,13 @@ public final class GboardFiveFlagSettingsContractTest {
     }
 
     @Test
-    public void previewsKeepSuppliedNumberOrderAndStackedLayout() {
-        assertPreview(
+    public void flagTogglesHaveNoPreviewMedia() {
+        assertNoPreview(
                 new GboardCursorTrackpadSettingsFeature(null),
-                "Enable cursor trackpad mode",
-                "settings-previews/cursortrackpad/01_cursor_trackpad_mode.png",
-                "settings-previews/cursortrackpad/02_cursor_trackpad_setting.jpg");
-        assertPreview(
+                "Enable cursor trackpad mode");
+        assertNoPreview(
                 new GboardAccessibilityLayoutSettingsFeature(null),
-                "Show accessibility layout",
-                "settings-previews/accessibilitylayout/06_accessibility_keyboard.png",
-                "settings-previews/accessibilitylayout/07_accessibility_layout_setting.jpg");
+                "Show accessibility layout");
         GboardPatchesSettingsContract.Screen splitScreen =
                 new GboardSplitKeyboardSettingsFeature(null).buildScreenForState(
                         true,
@@ -82,10 +78,10 @@ public final class GboardFiveFlagSettingsContractTest {
                         },
                         enabled -> {
                         });
-        assertPreview(
-                (GboardPatchesSettingsContract.ToggleRow) splitScreen.getRows().get(0),
-                "Enable split keyboard",
-                "settings-previews/splitkeyboard/08_split_keyboard.png");
+        GboardPatchesSettingsContract.ToggleRow splitToggle =
+                (GboardPatchesSettingsContract.ToggleRow) splitScreen.getRows().get(0);
+        Assert.assertEquals("Enable split keyboard", splitToggle.getTitle());
+        Assert.assertNull(splitToggle.getPreviewSpec());
     }
 
     @Test
@@ -184,10 +180,9 @@ public final class GboardFiveFlagSettingsContractTest {
         }
     }
 
-    private static void assertPreview(
+    private static void assertNoPreview(
             GboardBooleanFlagSettingsFeature feature,
-            String expectedToggleTitle,
-            String... expectedPaths) {
+            String expectedToggleTitle) {
         GboardPatchesSettingsContract.Screen screen = feature.buildScreenForState(
                 true,
                 enabled -> {
@@ -198,25 +193,6 @@ public final class GboardFiveFlagSettingsContractTest {
         GboardPatchesSettingsContract.ToggleRow toggle =
                 (GboardPatchesSettingsContract.ToggleRow) rows.get(0);
         Assert.assertEquals(expectedToggleTitle, toggle.getTitle());
-        assertPreview(toggle, expectedToggleTitle, expectedPaths);
-    }
-
-    private static void assertPreview(
-            GboardPatchesSettingsContract.ToggleRow toggle,
-            String expectedToggleTitle,
-            String... expectedPaths) {
-        Assert.assertEquals(expectedToggleTitle, toggle.getTitle());
-        GboardPatchesSettingsContract.PreviewSpec preview = toggle.getPreviewSpec();
-        Assert.assertNotNull(preview);
-        Assert.assertEquals(GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                preview.getLayout());
-        Assert.assertEquals(expectedPaths.length, preview.getMediaItems().size());
-        for (int index = 0; index < expectedPaths.length; index++) {
-            Assert.assertTrue(preview.getMediaItems().get(index)
-                    instanceof GboardPatchesSettingsContract.PreviewImage);
-            Assert.assertEquals(expectedPaths[index],
-                    ((GboardPatchesSettingsContract.PreviewImage)
-                            preview.getMediaItems().get(index)).getAssetPath());
-        }
+        Assert.assertNull(toggle.getPreviewSpec());
     }
 }

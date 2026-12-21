@@ -26,152 +26,86 @@ import java.util.Set;
 @Config(sdk = 35)
 public final class GboardSettingsHomepageRuntimeTest {
     @Test
-    public void autoResetsPreviouslyForcedNewAndLegacyStatesToOfficialUninitializedState()
-            throws Exception {
+    public void storedLegacyModeAndGuardStateAreIgnoredAndCleared() throws Exception {
         try (TargetEnvironment target = TargetEnvironment.exact()) {
-            target.preferences.setMode(GboardSettingsHomepageSettings.MODE_AUTO);
-
-            target.setState(2);
-            apply(target.context);
-            Assert.assertEquals(1, target.state());
-
+            target.preferences.setMode("force_legacy");
+            target.preferences.setLegacyGuardState();
             target.setState(3);
+
             apply(target.context);
-            Assert.assertEquals(1, target.state());
+
+            Assert.assertEquals(2, target.state());
+            Assert.assertEquals(
+                    GboardSettingsHomepageSettings.MODE_FORCE_NEW,
+                    target.preferences.getString(
+                            GboardSettingsHomepageSettings.PREF_KEY_MODE, null));
+            Assert.assertFalse(target.preferences.contains(
+                    "pref_settings_homepage_force_new_guard_recovered"));
+            Assert.assertFalse(target.preferences.contains(
+                    "pref_settings_homepage_force_new_trial_expired"));
         }
     }
 
     @Test
-    public void legacyWritesThreeAndRepeatedLaunchIsAnIdempotentNoWrite() throws Exception {
+    public void repeatedLaunchIsAnIdempotentNoWrite() throws Exception {
         try (TargetEnvironment target = TargetEnvironment.exact()) {
-            target.preferences.setMode(GboardSettingsHomepageSettings.MODE_FORCE_LEGACY);
             target.setState(1);
 
             apply(target.context);
-            Assert.assertEquals(3, target.state());
+            Assert.assertEquals(2, target.state());
 
             Method writer = GboardSettingsHomepageRuntime.class.getDeclaredMethod(
                     "writePolicyStateIfNeeded", Field.class, Integer.TYPE);
             writer.setAccessible(true);
-            Assert.assertEquals(Boolean.FALSE, writer.invoke(null, target.stateField, 3));
-            Assert.assertEquals(3, target.state());
+            Assert.assertEquals(Boolean.FALSE, writer.invoke(null, target.stateField, 2));
+            Assert.assertEquals(2, target.state());
+            target.setState(3);
             Assert.assertEquals(Boolean.TRUE, writer.invoke(null, target.stateField, 2));
             Assert.assertEquals(2, target.state());
         }
     }
 
     @Test
-    public void safeguardedNewWritesTwoOnlyForAHealthyLaunch() throws Exception {
+    public void writeModeIgnoresRequestedModeAndAlwaysForcesNew() throws Exception {
         try (TargetEnvironment target = TargetEnvironment.exact()) {
-            target.preferences.setHealthyForceNew();
+            GboardSettingsHomepageSettings.writeMode(target.context, "force_legacy");
+
+            Assert.assertEquals(
+                    GboardSettingsHomepageSettings.MODE_FORCE_NEW,
+                    GboardSettingsHomepageSettings.readMode(target.context));
+            Assert.assertTrue(
+                    GboardSettingsHomepageSettings.isCurrentHomepageNew(target.context));
+        }
+    }
+
+    @Test
+    public void settingsFailureDoesNotWriteLegacyAndNextLaunchForcesNew() throws Exception {
+        try (TargetEnvironment target = TargetEnvironment.exact()) {
+            target.preferences.throwOnGetString = true;
             target.setState(3);
 
             apply(target.context);
-
-            Assert.assertEquals(2, target.state());
-            Assert.assertTrue(target.preferences.booleanValue(
-                    GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_PENDING));
-        }
-    }
-
-    @Test
-    public void safeguardedNewRecoveryAndTimeoutWriteLegacy() throws Exception {
-        try (TargetEnvironment recovery = TargetEnvironment.exact();
-                TargetEnvironment timeout = TargetEnvironment.exact()) {
-            recovery.preferences.setHealthyForceNew();
-            recovery.preferences.edit()
-                    .putBoolean(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_RECOVERED,
-                            true)
-                    .apply();
-            recovery.setState(2);
-
-            apply(recovery.context);
-
-            Assert.assertEquals(3, recovery.state());
-
-            timeout.preferences.setHealthyForceNew();
-            timeout.preferences.edit()
-                    .putLong(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_TRIAL_EXPIRES_AT,
-                            System.currentTimeMillis() - 1L)
-                    .apply();
-            timeout.setState(2);
-
-            apply(timeout.context);
-
-            Assert.assertEquals(3, timeout.state());
-            Assert.assertTrue(timeout.preferences.booleanValue(
-                    GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_TRIAL_EXPIRED));
-        }
-    }
-
-    @Test
-    public void settingsAndResolverExceptionsRecoverAndWriteLegacyWhenBindingExists()
-            throws Exception {
-        try (TargetEnvironment settingsFailure = TargetEnvironment.exact();
-                TargetEnvironment resolverFailure = TargetEnvironment.exact()) {
-            settingsFailure.preferences.setMode(GboardSettingsHomepageSettings.MODE_FORCE_NEW);
-            settingsFailure.preferences.throwOnGetString = true;
-            settingsFailure.setState(2);
-
-            apply(settingsFailure.context);
-
-            Assert.assertEquals(3, settingsFailure.state());
-
-            resolverFailure.preferences.setHealthyForceNew();
-            resolverFailure.preferences.throwOnGetAll = true;
-            resolverFailure.setState(2);
-
-            apply(resolverFailure.context);
-
-            Assert.assertEquals(3, resolverFailure.state());
-        }
-    }
-
-    @Test
-    public void modeReadFailureLatchesRecoveryUntilAnExplicitNewSelectionRetries()
-            throws Exception {
-        try (TargetEnvironment target = TargetEnvironment.exact()) {
-            target.preferences.setHealthyForceNew();
-            target.preferences.throwOnGetString = true;
-            target.setState(2);
-
-            apply(target.context);
-
             Assert.assertEquals(3, target.state());
-            Assert.assertTrue(target.preferences.booleanValue(
-                    GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_RECOVERED));
 
             target.preferences.throwOnGetString = false;
             apply(target.context);
-            Assert.assertEquals(3, target.state());
-
-            GboardSettingsHomepageSettings.writeMode(
-                    target.context,
-                    GboardSettingsHomepageSettings.MODE_FORCE_NEW);
-            Assert.assertFalse(target.preferences.booleanValue(
-                    GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_RECOVERED));
-            apply(target.context);
             Assert.assertEquals(2, target.state());
         }
     }
 
     @Test
-    public void applicationContextAcquisitionFailureLatchesRecoveryUntilExplicitRetry()
-            throws Exception {
+    public void applicationContextAcquisitionFailureRetriesOnNextLaunch() throws Exception {
         try (TargetEnvironment target = TargetEnvironment.exact()) {
             target.context.throwOnGetApplicationContextOnce = true;
-            assertAcquisitionFailureLatchesRecoveryUntilExplicitRetry(target);
+            assertAcquisitionFailureRetriesOnNextLaunch(target);
         }
     }
 
     @Test
-    public void sharedPreferencesAcquisitionFailureLatchesRecoveryUntilExplicitRetry()
-            throws Exception {
+    public void sharedPreferencesAcquisitionFailureRetriesOnNextLaunch() throws Exception {
         try (TargetEnvironment target = TargetEnvironment.exact()) {
             target.context.throwOnGetSharedPreferencesOnce = true;
-            assertAcquisitionFailureLatchesRecoveryUntilExplicitRetry(target);
+            assertAcquisitionFailureRetriesOnNextLaunch(target);
         }
     }
 
@@ -210,16 +144,16 @@ public final class GboardSettingsHomepageRuntimeTest {
                 TargetEnvironment second = TargetEnvironment.exact()) {
             Assert.assertNotSame(first.loader, second.loader);
             Assert.assertNotSame(first.stateField, second.stateField);
-            first.preferences.setMode(GboardSettingsHomepageSettings.MODE_AUTO);
-            second.preferences.setMode(GboardSettingsHomepageSettings.MODE_FORCE_LEGACY);
-            first.setState(2);
+            first.preferences.setMode("auto");
+            second.preferences.setMode("force_legacy");
+            first.setState(3);
             second.setState(1);
 
             apply(first.context);
             apply(second.context);
 
-            Assert.assertEquals(1, first.state());
-            Assert.assertEquals(3, second.state());
+            Assert.assertEquals(2, first.state());
+            Assert.assertEquals(2, second.state());
         }
     }
 
@@ -227,11 +161,12 @@ public final class GboardSettingsHomepageRuntimeTest {
     public void modeIsResolvedOncePerEntryCallRatherThanPerGlobalSelectorConsumer()
             throws Exception {
         try (TargetEnvironment target = TargetEnvironment.exact()) {
-            target.preferences.setMode(GboardSettingsHomepageSettings.MODE_FORCE_LEGACY);
+            target.preferences.setMode("force_legacy");
             target.preferences.modeReadCount = 0;
 
             apply(target.context);
 
+            Assert.assertEquals(2, target.state());
             Assert.assertEquals(1, target.preferences.modeReadCount);
             for (Method method : GboardSettingsHomepageRuntime.class.getDeclaredMethods()) {
                 Assert.assertNotEquals("shouldUseNewSettingsStyle", method.getName());
@@ -263,32 +198,20 @@ public final class GboardSettingsHomepageRuntimeTest {
         entry.invoke(null, receiver);
     }
 
-    private static void assertAcquisitionFailureLatchesRecoveryUntilExplicitRetry(
+    private static void assertAcquisitionFailureRetriesOnNextLaunch(
             TargetEnvironment target) throws Exception {
-        target.preferences.setHealthyForceNew();
-        target.setState(2);
-
-        apply(target.context);
-
-        Assert.assertEquals(3, target.state());
-        Assert.assertTrue(target.preferences.booleanValue(
-                GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_RECOVERED));
+        target.setState(3);
 
         apply(target.context);
         Assert.assertEquals(3, target.state());
 
-        GboardSettingsHomepageSettings.writeMode(
-                target.context,
-                GboardSettingsHomepageSettings.MODE_FORCE_NEW);
-        Assert.assertFalse(target.preferences.booleanValue(
-                GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_RECOVERED));
         apply(target.context);
         Assert.assertEquals(2, target.state());
     }
 
     private static void assertRejected(String fixtureClassName) throws Exception {
         try (TargetEnvironment target = TargetEnvironment.fixture(fixtureClassName)) {
-            target.preferences.setMode(GboardSettingsHomepageSettings.MODE_FORCE_LEGACY);
+            target.preferences.setMode("force_legacy");
             Object before = target.declaredOrInheritedState();
 
             apply(target.context);
@@ -505,48 +428,26 @@ public final class GboardSettingsHomepageRuntimeTest {
         private final Map<String, Object> values = new HashMap<>();
         private int modeReadCount;
         private boolean throwOnGetString;
-        private boolean throwOnGetAll;
 
         void setMode(String mode) {
             edit().putString(GboardSettingsHomepageSettings.PREF_KEY_MODE, mode).apply();
         }
 
-        void setHealthyForceNew() {
+        void setLegacyGuardState() {
             edit()
-                    .putString(
-                            GboardSettingsHomepageSettings.PREF_KEY_MODE,
-                            GboardSettingsHomepageSettings.MODE_FORCE_NEW)
-                    .putBoolean(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_PENDING,
-                            false)
+                    .putBoolean("pref_settings_homepage_force_new_guard_pending", true)
+                    .putLong("pref_settings_homepage_force_new_guard_pending_at", 1L)
+                    .putBoolean("pref_settings_homepage_force_new_guard_recovered", true)
+                    .putBoolean("pref_settings_homepage_force_new_trial_armed", true)
                     .putLong(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_PENDING_AT,
-                            0L)
-                    .putBoolean(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_GUARD_RECOVERED,
-                            false)
-                    .putBoolean(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_TRIAL_ARMED,
-                            true)
-                    .putLong(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_TRIAL_EXPIRES_AT,
-                            System.currentTimeMillis() + 10_000L)
-                    .putBoolean(
-                            GboardSettingsHomepageSettings.PREF_KEY_FORCE_NEW_TRIAL_EXPIRED,
-                            false)
+                            "pref_settings_homepage_force_new_trial_expires_at",
+                            System.currentTimeMillis() - 1L)
+                    .putBoolean("pref_settings_homepage_force_new_trial_expired", true)
                     .apply();
-        }
-
-        boolean booleanValue(String key) {
-            Object value = values.get(key);
-            return value instanceof Boolean && (Boolean) value;
         }
 
         @Override
         public Map<String, ?> getAll() {
-            if (throwOnGetAll) {
-                throw new IllegalStateException("resolver failure");
-            }
             return Collections.unmodifiableMap(new HashMap<>(values));
         }
 

@@ -1,6 +1,5 @@
 package dev.jason.gboardpatches.extension.spacebarlogo;
 
-import dev.jason.gboardpatches.extension.zhuyinslide.GboardZhuyinSlideTargetFixture;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -101,10 +100,7 @@ public final class GboardSpacebarLogoSourceContractTest {
     }
 
     private static Object targetMetadataWithKeyCode(int keyCode) throws Exception {
-        java.lang.reflect.Field metadataClassField = GboardZhuyinSlideTargetFixture.class
-                .getDeclaredField("METADATA_CLASS");
-        metadataClassField.setAccessible(true);
-        Class<?> metadataClass = (Class<?>) metadataClassField.get(null);
+        Class<?> metadataClass = Class.forName("owd");
         return metadataClass.getMethod("actionWithKeyCode", int.class, int.class)
                 .invoke(null, Integer.valueOf(1), Integer.valueOf(keyCode));
     }

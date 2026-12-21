@@ -6,8 +6,6 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import java.lang.reflect.Proxy;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -38,21 +36,7 @@ public final class GboardLongPressQuickActionsSettingsFeatureTest {
                         screen.getSections().get(0).getItems().get(0);
         Assert.assertEquals("Enable Long-Press Editing Shortcuts", toggle.getTitle());
         Assert.assertFalse(toggle.isChecked());
-        Assert.assertNotNull(toggle.getPreviewSpec());
-        Assert.assertEquals("Long-Press Editing Shortcuts", toggle.getPreviewSpec().getTitle());
-        Assert.assertEquals(GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                toggle.getPreviewSpec().getLayout());
-        Assert.assertEquals(1, toggle.getPreviewSpec().getMediaItems().size());
-        Assert.assertTrue(toggle.getPreviewSpec().getMediaItems().get(0)
-                instanceof GboardPatchesSettingsContract.PreviewVideo);
-        GboardPatchesSettingsContract.PreviewVideo previewVideo =
-                (GboardPatchesSettingsContract.PreviewVideo)
-                        toggle.getPreviewSpec().getMediaItems().get(0);
-        Assert.assertEquals(
-                "settings-previews/keyboard/"
-                        + "gboard_long_press_quick_actions_enabled_preview.mp4",
-                previewVideo.getAssetPath());
-        Assert.assertEquals("", previewVideo.getCaption());
+        Assert.assertNull(toggle.getPreviewSpec());
         Assert.assertTrue(screen.getSections().get(0).getItems().get(1)
                 instanceof GboardPatchesSettingsContract.SwitchRow);
         GboardPatchesSettingsContract.SwitchRow globeDrag =
@@ -198,13 +182,6 @@ public final class GboardLongPressQuickActionsSettingsFeatureTest {
     }
 
     @Test
-    public void enabledPreviewVideoAssetExists() {
-        Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
-                "settings-previews", "keyboard",
-                "gboard_long_press_quick_actions_enabled_preview.mp4")));
-    }
-
     private static GboardLongPressQuickActionsSettingsFeature testFeature() {
         return new GboardLongPressQuickActionsSettingsFeature(
                 "Long-Press Editing Shortcuts",

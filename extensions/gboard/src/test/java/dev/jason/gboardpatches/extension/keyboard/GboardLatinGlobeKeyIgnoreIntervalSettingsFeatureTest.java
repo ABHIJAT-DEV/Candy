@@ -7,10 +7,8 @@ import android.content.SharedPreferences;
 import org.junit.Assert;
 import org.junit.Test;
 
-import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -37,24 +35,7 @@ public final class GboardLatinGlobeKeyIgnoreIntervalSettingsFeatureTest {
         }
         Assert.assertNotNull("Missing ignore delay row", intervalRow);
 
-        GboardPatchesSettingsContract.PreviewSpec previewSpec = intervalRow.getPreviewSpec();
-        Assert.assertNotNull("Missing interval preview", previewSpec);
-
-        List<GboardPatchesSettingsContract.PreviewMedia> mediaItems = previewSpec.getMediaItems();
-        Assert.assertEquals(2, mediaItems.size());
-        Assert.assertEquals(
-                "settings-previews/keyboard/gboard_latin_globe_key_ignore_interval_default.mp4",
-                assetPath(mediaItems.get(0)));
-        Assert.assertEquals(
-                "settings-previews/keyboard/gboard_latin_globe_key_ignore_interval_patched.mp4",
-                assetPath(mediaItems.get(1)));
-    }
-
-    private static String assetPath(GboardPatchesSettingsContract.PreviewMedia previewMedia)
-            throws Exception {
-        Method method = previewMedia.getClass().getMethod("getAssetPath");
-        Object value = method.invoke(previewMedia);
-        return value == null ? null : value.toString();
+        Assert.assertNull("Interval preview media removed", intervalRow.getPreviewSpec());
     }
 
     private static final class CapturingHost extends dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsTestHost {

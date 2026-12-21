@@ -50,16 +50,13 @@ public final class GboardSettingsLocaleFailureBoundaryTest {
     }
 
     @Test
-    public void everySupportedLanguageHasALabelAndResolvesText() {
+    public void everySupportedLanguageResolvesText() {
         String[] tags = GboardSettingsLocaleManager.supportedLanguageTags();
         Assert.assertEquals(13, tags.length);
         for (String tag : tags) {
-            String label = GboardSettingsLocaleManager.displayNameForLanguageTag(tag);
-            Assert.assertFalse(tag, label == null || label.isEmpty());
             String text = GboardSettingsText.resolveStableTextForTesting(
                     R.string.gboard_patches_search_title, tag);
             Assert.assertFalse(tag, text == null || text.isEmpty());
         }
-        Assert.assertNotNull(GboardSettingsLocaleManager.displayNameForLanguageTag("xx-INVALID"));
     }
 }

@@ -94,7 +94,6 @@ public final class GboardSettingsGroupingTest {
 
         assertInOrder(registrySource,
                 "new GboardAiVoiceSettingsGroupFeature(context)",
-                "new GboardLanguageModelSettingsFeature(context)",
                 "new GboardKeyboardToolsSettingsGroupFeature(context)",
                 "new GboardKeyboardLayoutSettingsGroupFeature(context)",
                 "new GboardClipboardSettingsFeature()",
@@ -118,7 +117,6 @@ public final class GboardSettingsGroupingTest {
                 "new GboardCloseProactiveSuggestionsSettingsFeature(context)",
                 "new GboardLatinGlobeKeyIgnoreIntervalSettingsFeature(context)",
                 "new GboardEnglishUppercaseToggleSettingsFeature(context)",
-                "new GboardZhuyinBottomRowWeightSettingsFeature(context)",
                 "new GboardSymbolFooterOrderSettingsFeature(context)",
                 "new GboardSplitKeyboardSettingsFeature(context)",
                 "new GboardAccessibilityLayoutSettingsFeature(context)",
@@ -126,12 +124,7 @@ public final class GboardSettingsGroupingTest {
                 "new GboardAccessPointCountSettingsFeature(context)");
         Assert.assertFalse(registrySource.contains("GboardKeyboardSettingsGroupFeature"));
         String more = readSource("src/main/java/dev/jason/gboardpatches/extension/settings/GboardMoreSettingsGroupFeature.java");
-        assertInOrder(more, "new GboardLanFtpSettingsFeature(context)",
-                "new GboardSettingsHomepageSettingsFeature()",
-                "new GboardBackupRestoreSettingsFeature(context)",
-                "new GboardDeveloperOptionsSettingsFeature(context)");
-        Assert.assertFalse(registrySource.contains("new GboardLanFtpSettingsFeature"));
-        Assert.assertFalse(registrySource.contains("new GboardSettingsHomepageSettingsFeature"));
+        assertInOrder(more, "new GboardDeveloperOptionsSettingsFeature(context)");
 
     }
 
@@ -178,20 +171,15 @@ public final class GboardSettingsGroupingTest {
         Assert.assertTrue(availabilitySource.contains("FEATURE_AI_WRITING_TOOLS"));
         Assert.assertTrue(availabilitySource.contains(
                 "dev.jason.gboardpatches.feature.ai_writing_tools"));
-        Assert.assertTrue(availabilitySource.contains("FEATURE_ZHUYIN_BOTTOM_ROW_WEIGHT"));
-        Assert.assertTrue(availabilitySource.contains(
-                "dev.jason.gboardpatches.feature.zhuyin_bottom_row_weight"));
         Assert.assertTrue(patchSource.contains(
                 "gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch"));
         Assert.assertTrue(patchSource.contains(
                 "gboardEnglishUppercaseToggleFeatureMarkerPatch"));
         Assert.assertTrue(patchSource.contains("gboardAiWritingToolsFeatureMarkerPatch"));
-        Assert.assertTrue(patchSource.contains(
-                "gboardZhuyinBottomRowWeightFeatureMarkerPatch"));
     }
 
     @Test
-    public void rootScreenOrdersFeaturePreferenceAndAboutSections() throws Exception {
+    public void rootScreenHasOnlyFeaturesSection() throws Exception {
         RecordingHost host = new RecordingHost();
         FakeFeature symbolFooterFeature = new FakeFeature(
                 "Emojis, stickers & GIFs Tab Order",
@@ -209,19 +197,11 @@ public final class GboardSettingsGroupingTest {
         GboardPatchesSettingsContract.Screen rootScreen =
                 GboardPatchesSettingsActivity.createRootScreen(
                         host,
-                        Collections.singletonList(keyboardGroup),
-                        "author",
-                        "version",
-                        () -> {
-                        },
-                        () -> {
-                        });
+                        Collections.singletonList(keyboardGroup));
 
         List<?> rootSections = reflectList(rootScreen, "getSections");
-        Assert.assertEquals(3, rootSections.size());
+        Assert.assertEquals(1, rootSections.size());
         Assert.assertEquals("Features", reflectString(rootSections.get(0), "getTitle"));
-        Assert.assertEquals("Preferences", reflectString(rootSections.get(1), "getTitle"));
-        Assert.assertEquals("About", reflectString(rootSections.get(2), "getTitle"));
 
         Object keyboardRow = findItem(rootScreen, "Keyboard");
         Assert.assertEquals("NavigationRow", keyboardRow.getClass().getSimpleName());

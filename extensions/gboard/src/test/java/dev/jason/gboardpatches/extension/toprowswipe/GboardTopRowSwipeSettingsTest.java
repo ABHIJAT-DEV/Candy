@@ -670,7 +670,7 @@ public final class GboardTopRowSwipeSettingsTest {
     }
 
     @Test
-    public void toolbarPanelRowIncludesImagePreviewAndNoSwipeSectionExists() {
+    public void toolbarPanelRowHasNoPreviewAndNoSwipeSectionExists() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
         GboardTopRowSwipeSettings.ensureDefaults(preferences);
 
@@ -685,28 +685,12 @@ public final class GboardTopRowSwipeSettingsTest {
         GboardPatchesSettingsContract.Row toolbarPanelRow =
                 screen.getSections().get(1).getItems().get(0);
         assertEquals("Toolbar panel button", toolbarPanelRow.getTitle());
-        assertNotNull(toolbarPanelRow.getPreviewSpec());
-        assertEquals("Toolbar panel button", toolbarPanelRow.getPreviewSpec().getTitle());
-        assertEquals(1, toolbarPanelRow.getPreviewSpec().getMediaItems().size());
-        assertTrue(toolbarPanelRow.getPreviewSpec().getMediaItems().get(0)
-                instanceof GboardPatchesSettingsContract.PreviewImage);
-        GboardPatchesSettingsContract.PreviewImage panelPreviewImage =
-                (GboardPatchesSettingsContract.PreviewImage)
-                        toolbarPanelRow.getPreviewSpec().getMediaItems().get(0);
-        assertEquals("settings-previews/keyboard/gboard_top_row_toolbar_panel_preview.png",
-                panelPreviewImage.getAssetPath());
-        assertEquals("", panelPreviewImage.getCaption());
+        assertNull(toolbarPanelRow.getPreviewSpec());
 
         assertEquals("JavaScript", screen.getSections().get(2).getTitle());
     }
 
     @Test
-    public void toolbarPanelPreviewAssetExists() {
-        assertTrue(Files.exists(java.nio.file.Path.of(
-                "../../patches/src/main/resources/settings-previews/keyboard/"
-                        + "gboard_top_row_toolbar_panel_preview.png")));
-    }
-
     @Test
     public void slotPreferenceKeysAreOneBasedAndZeroPadded() {
         assertEquals("pref_top_row_swipe_slot_01_display",

@@ -11,7 +11,6 @@ import org.robolectric.RuntimeEnvironment;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
@@ -65,15 +64,7 @@ public final class GboardFloatingWebSearchContractTest {
         Assert.assertTrue(enabled.isChecked());
         Assert.assertEquals("Force-stop and restart Gboard for changes to take effect.",
                 enabled.getSummary());
-        Assert.assertEquals(GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                enabled.getPreviewSpec().getLayout());
-        List<GboardPatchesSettingsContract.PreviewMedia> media =
-                enabled.getPreviewSpec().getMediaItems();
-        Assert.assertEquals(2, media.size());
-        assertPreview(media.get(0),
-                "settings-previews/websearch/01_floating_web_search_browser.png");
-        assertPreview(media.get(1),
-                "settings-previews/websearch/02_floating_web_search_access_point.png");
+        Assert.assertNull(enabled.getPreviewSpec());
 
         Assert.assertEquals("Google",
                 ((GboardPatchesSettingsContract.SelectorRow) screen.getRows().get(1))
@@ -121,14 +112,6 @@ public final class GboardFloatingWebSearchContractTest {
         Assert.assertTrue(source.contains("getDeclaredField(\"b\")"));
         Assert.assertTrue(source.contains(
                 "includeOrderCatalog(context, stockCatalog)"));
-    }
-
-    private static void assertPreview(GboardPatchesSettingsContract.PreviewMedia media,
-            String path) {
-        Assert.assertEquals(path,
-                ((GboardPatchesSettingsContract.PreviewImage) media).getAssetPath());
-        Assert.assertTrue(Files.exists(Path.of("..", "..", "patches", "src", "main",
-                "resources", path)));
     }
 
     private static final class TestHost implements GboardPatchesSettingsContract.FeatureHost {

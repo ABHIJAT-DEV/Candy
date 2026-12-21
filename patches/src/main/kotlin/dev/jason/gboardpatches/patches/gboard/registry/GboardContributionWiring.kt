@@ -12,9 +12,6 @@ import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWrit
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1883HandlerTagPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsCorpusPatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreManifestPatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardDataBackupFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEmoticonStatePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEntryPatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsHistoryPatch
@@ -37,16 +34,7 @@ import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardEdg
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlideSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedTogglePopupPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch
 
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelCachePatch
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelHmmPatch
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelDecoderPatch
 
 internal class GboardContributionWiringUnit(
     val contributionIds: Set<String>,
@@ -57,12 +45,6 @@ internal class GboardContributionWiringUnit(
 
 internal object GboardContributionWiring {
     private val unitsByFeature = mapOf(
-        "language_model_versions" to listOf(
-            unit("language_model_versions.flag") { arrayOf(gboardLanguageModelFlagValuePatch) },
-            unit("language_model_versions.cache") { arrayOf(gboardLanguageModelCachePatch) },
-            unit("language_model_versions.hmm") { arrayOf(gboardLanguageModelHmmPatch) },
-            unit("language_model_versions.decoder") { arrayOf(gboardLanguageModelDecoderPatch) },
-        ),
         // PixelBoard (GPL-3.0) AI Writing Tools: flag family plus its bytecode
         // patches (auto-fix route/acceptance, GenAI/SmartEdit init+refresh,
         // 18.8.3 handler tag) as one indivisible unit.
@@ -106,12 +88,6 @@ internal object GboardContributionWiring {
                     gboardS3AirplaneModePatch,
                 )
             },
-        ),
-        "backup_restore" to listOf(
-            unit("backup_restore.resources") {
-                arrayOf(gboardBackupRestoreFeatureMarkerPatch, gboardBackupRestoreManifestPatch)
-            },
-            unit("backup_restore.flag") { arrayOf(gboardDataBackupFlagValuePatch) },
         ),
         "custom_symbols" to listOf(
             unit("custom_symbols.soft_key") {
@@ -171,28 +147,6 @@ internal object GboardContributionWiring {
                 "rounded_keyboard_panel.style",
             ) {
                 arrayOf(gboardRoundedKeyboardBytecodePatch)
-            },
-        ),
-        "zhuyin_quick_traditional_simplified_toggle" to listOf(
-            unit("zhuyin_quick_traditional_simplified_toggle.gesture") {
-                arrayOf(gboardZhuyinTraditionalSimplifiedToggleGesturePatch)
-            },
-            unit(
-                "zhuyin_quick_traditional_simplified_toggle.soft_key",
-                "zhuyin_quick_traditional_simplified_toggle.soft_key_after",
-            ) {
-                arrayOf(gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch)
-            },
-            unit("zhuyin_quick_traditional_simplified_toggle.popup") {
-                arrayOf(gboardZhuyinTraditionalSimplifiedTogglePopupPatch)
-            },
-        ),
-        "zhuyin_slide_input" to listOf(
-            unit("zhuyin_slide_input.soft_key") {
-                arrayOf(gboardZhuyinSlideSoftKeyPatch)
-            },
-            unit("zhuyin_slide_input.pointer") {
-                arrayOf(gboardZhuyinSlidePointerAnchorPatch)
             },
         ),
     )

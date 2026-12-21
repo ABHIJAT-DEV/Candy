@@ -8,7 +8,6 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import java.lang.reflect.Method;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -53,27 +52,6 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
     }
 
     @Test
-    public void toolbarPanelPreviewImageIsPackagedAndReferenced() throws Exception {
-        String previewPath = "settings-previews/keyboard/gboard_top_row_toolbar_panel_preview.png";
-        Assert.assertTrue(Files.exists(java.nio.file.Path.of(
-                "..", "..", "patches", "src", "main", "resources", previewPath)));
-        Assert.assertFalse(Files.exists(java.nio.file.Path.of(
-                "..", "..", "patches", "src", "main", "resources",
-                "settings-previews", "keyboard", "gboard_top_row_swipe_enabled_preview.mp4")));
-        String slotRows = new String(Files.readAllBytes(java.nio.file.Path.of(
-                "src/main/java/dev/jason/gboardpatches/extension/toprowswipe/"
-                        + "GboardTopRowSwipeSlotRows.java")),
-                java.nio.charset.StandardCharsets.UTF_8);
-        Assert.assertTrue(slotRows.contains("\"" + previewPath + "\""));
-    }
-
-    private static String assetPath(GboardPatchesSettingsContract.PreviewMedia previewMedia)
-            throws Exception {
-        Method method = previewMedia.getClass().getMethod("getAssetPath");
-        Object value = method.invoke(previewMedia);
-        return value == null ? null : value.toString();
-    }
-
     private static List<String> sectionTitles(List<GboardPatchesSettingsContract.Section> sections) {
         List<String> titles = new ArrayList<String>();
         for (GboardPatchesSettingsContract.Section section : sections) {

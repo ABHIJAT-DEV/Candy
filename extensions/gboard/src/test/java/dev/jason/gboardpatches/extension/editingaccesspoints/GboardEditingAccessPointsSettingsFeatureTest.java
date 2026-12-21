@@ -56,11 +56,7 @@ public class GboardEditingAccessPointsSettingsFeatureTest {
         assertTrue(overall.isChecked());
         assertEquals("Changes take effect after you force stop and restart Gboard.",
                 overall.getSummary());
-        GboardPatchesSettingsContract.PreviewImage image =
-                (GboardPatchesSettingsContract.PreviewImage) overall.getPreviewSpec()
-                        .getMediaItems().get(0);
-        assertEquals("settings-previews/editingaccesspoints/01_toolbar_editing_buttons.png",
-                image.getAssetPath());
+        assertNull(overall.getPreviewSpec());
         overall.getToggleAction().accept(false);
         assertFalse(GboardEditingAccessPointsRuntime.enabled(context, EditorAction.PASTE));
         assertFalse(feature.buildScreen(host).getRows().get(1).isEnabled());

@@ -3,8 +3,6 @@ package dev.jason.gboardpatches.extension.manualincognito;
 import org.junit.Assert;
 import org.junit.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -34,15 +32,7 @@ public final class GboardManualIncognitoSettingsFeatureTest {
         Assert.assertTrue(clipboard.isChecked());
         Assert.assertTrue(voice.isChecked());
 
-        GboardPatchesSettingsContract.PreviewSpec preview = master.getPreviewSpec();
-        Assert.assertNotNull(preview);
-        Assert.assertEquals(1, preview.getMediaItems().size());
-        Assert.assertTrue(preview.getMediaItems().get(0)
-                instanceof GboardPatchesSettingsContract.PreviewImage);
-        Assert.assertEquals(
-                "settings-previews/manualincognito/access_point.png",
-                ((GboardPatchesSettingsContract.PreviewImage) preview.getMediaItems().get(0))
-                        .getAssetPath());
+        Assert.assertNull(master.getPreviewSpec());
     }
 
     @Test
@@ -67,12 +57,6 @@ public final class GboardManualIncognitoSettingsFeatureTest {
     }
 
     @Test
-    public void previewAssetExists() {
-        Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
-                "settings-previews", "manualincognito", "access_point.png")));
-    }
-
     private static GboardPatchesSettingsContract.ToggleRow toggle(
             GboardPatchesSettingsContract.Screen screen, int index) {
         return (GboardPatchesSettingsContract.ToggleRow)

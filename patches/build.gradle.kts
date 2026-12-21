@@ -274,10 +274,7 @@ tasks {
 // :extensions:extension/:extensions:calculator.
 // ---------------------------------------------------------------------------
 
-val generatedPatchInfoDir = layout.buildDirectory.dir("generated/sources/patchBuildInfo/kotlin/main")
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")
-val generatedPreviewAssetsResourcesDir = layout.buildDirectory.dir("generated/resources/previewAssets/main")
-val generatedLanFtpResourcesDir = layout.buildDirectory.dir("generated/resources/lanFtp/main")
 val bindingCompilerSourceSet = sourceSets.create("bindingCompiler") {
     java.srcDir("src/bindingCompiler/kotlin")
 }
@@ -290,7 +287,6 @@ dependencies {
 }
 patchMetadataSourceSet.compileClasspath += sourceSets.main.get().output
 patchMetadataSourceSet.runtimeClasspath += sourceSets.main.get().output
-val previewAssetsSourceDir = layout.projectDirectory.dir("src/main/resources/settings-previews")
 val portBundleOverride = providers.gradleProperty("gboardPortBundleFile")
 val versionBindingsOverride = providers.gradleProperty("gboardReviewedBindingsFile")
 if (portBundleOverride.isPresent != versionBindingsOverride.isPresent) {
@@ -325,70 +321,7 @@ kotlin {
 }
 
 sourceSets.named("main") {
-    java.srcDir(generatedPatchInfoDir)
     java.srcDir(generatedVersionBindingsDir)
-    resources.srcDir(generatedPreviewAssetsResourcesDir)
-    resources.srcDir(generatedLanFtpResourcesDir)
-}
-
-val generatePatchBuildInfo = tasks.register("generatePatchBuildInfo") {
-    val outputDir = generatedPatchInfoDir
-    val patchVersion = project.version.toString()
-
-    inputs.property("patchVersion", patchVersion)
-    outputs.dir(outputDir)
-
-    doLast {
-        val packageDir = outputDir.get().file("dev/jason/gboardpatches/patches/shared").asFile
-        packageDir.mkdirs()
-
-        packageDir.resolve("PatchBuildInfo.kt").writeText(
-            """
-            package dev.jason.gboardpatches.patches.shared
-
-            internal object PatchBuildInfo {
-                const val VERSION = "$patchVersion"
-            }
-            """.trimIndent()
-        )
-    }
-}
-
-val generatePreviewAssetsIndex = tasks.register("generatePreviewAssetsIndex") {
-    val sourceDir = previewAssetsSourceDir
-    val outputFile = generatedPreviewAssetsResourcesDir.map { directory ->
-        directory.file("settings-previews/index.txt")
-    }
-
-    inputs.dir(sourceDir)
-    outputs.file(outputFile)
-
-    doLast {
-        val sourceRoot = sourceDir.asFile
-        if (!sourceRoot.exists()) {
-            throw GradleException("Preview assets directory not found: $sourceRoot")
-        }
-
-        val indexedAssets = sourceRoot.walkTopDown()
-            .filter { file -> file.isFile && file.name != "index.txt" }
-            .map { file -> file.relativeTo(sourceRoot).invariantSeparatorsPath }
-            .sorted()
-            .toList()
-
-        if (indexedAssets.isEmpty()) {
-            throw GradleException("No preview assets found under $sourceRoot")
-        }
-
-        val output = outputFile.get().asFile
-        output.parentFile.mkdirs()
-        output.writeText(
-            indexedAssets.joinToString(
-                separator = System.lineSeparator(),
-                postfix = System.lineSeparator()
-            ),
-            Charsets.UTF_8
-        )
-    }
 }
 
 val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
@@ -416,41 +349,6 @@ val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
     this.admissionOutputFile.set(admissionOutputFile)
 }
 
-
-// Source extracted FtpStatus.properties during extension syncExtension into
-// build/morphe/lan-ftp-res, which the Morphe plugin packaged as the
-// lan-ftp-res patch resource. Candy payloads have no such step, so extract
-// it here from a detached configuration (not bundled into the .mpp).
-val gboardFtpServerConfiguration = configurations.create("gboardFtpServer") {
-    isCanBeConsumed = false
-}
-dependencies {
-    add("gboardFtpServer", libs.apache.ftpserver.core)
-}
-val extractGboardFtpStatus = tasks.register("extractGboardFtpStatus") {
-    val outputFile = generatedLanFtpResourcesDir.map {
-        it.file("lan-ftp-res/FtpStatus.properties")
-    }
-    inputs.files(gboardFtpServerConfiguration)
-    outputs.file(outputFile)
-    doLast {
-        val ftpServerJar = gboardFtpServerConfiguration.files
-            .singleOrNull { file ->
-                file.name.startsWith("ftpserver-core-") && file.extension == "jar"
-            } ?: throw GradleException(
-                "Apache FTPServer core dependency was not resolved exactly once"
-            )
-        val messageOutput = outputFile.get().asFile
-        messageOutput.parentFile.mkdirs()
-        ZipFile(ftpServerJar).use { archive ->
-            val entry = archive.getEntry("org/apache/ftpserver/message/FtpStatus.properties")
-                ?: throw GradleException("Apache FTPServer status messages are missing")
-            archive.getInputStream(entry).use { input ->
-                messageOutput.outputStream().use(input::copyTo)
-            }
-        }
-    }
-}
 
 tasks {
     val verifyGboardCapabilityWiring = register<JavaExec>("verifyGboardCapabilityWiring") {
@@ -485,18 +383,12 @@ tasks {
     }
 
     named("compileKotlin") {
-        dependsOn(generatePatchBuildInfo, generateGboardVersionBindings)
-    }
-
-    named("processResources") {
-        dependsOn(generatePreviewAssetsIndex, extractGboardFtpStatus)
+        dependsOn(generateGboardVersionBindings)
     }
 
     matching { it.name == "sourcesJar" }.configureEach {
         dependsOn(
-            generatePatchBuildInfo,
             generateGboardVersionBindings,
-            generatePreviewAssetsIndex
         )
     }
 }

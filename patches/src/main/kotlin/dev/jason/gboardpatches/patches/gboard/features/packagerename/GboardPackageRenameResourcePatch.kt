@@ -3,8 +3,6 @@ package dev.jason.gboardpatches.patches.gboard.features.packagerename
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.resource.PublicXmlManager
-import dev.jason.gboardpatches.patches.gboard.features.lanftp.LAN_FTP_STATUS_PROVIDER_AUTHORITY_SUFFIX
-import dev.jason.gboardpatches.patches.gboard.features.lanftp.LAN_FTP_STATUS_PROVIDER_CLASS
 import dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS
 import dev.jason.gboardpatches.patches.gboard.shared.GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS
 import dev.jason.gboardpatches.patches.gboard.shared.GBOARD_PATCHES_SETTINGS_PROVIDER_AUTHORITY_SUFFIX
@@ -387,14 +385,8 @@ internal fun applyGboardPackageRename(
         state = state,
         targetPackage = targetPackage,
     )
-    val lanFtpStatusProviderAuthority = validateLanFtpStatusProviderIdentity(
-        manifestDocument = manifestDocument,
-        state = state,
-        targetPackage = targetPackage,
-    )
     val allowedPackageAttributes = selectedAttributes + listOfNotNull(
         settingsIdentity.providerAuthority,
-        lanFtpStatusProviderAuthority,
     )
     val unexpectedPackageAttribute = allManifestAttributes.firstOrNull { (_, attribute) ->
         attribute.nodeValue.contains(GBOARD_PACKAGE_NAME) &&
@@ -417,8 +409,6 @@ internal fun applyGboardPackageRename(
     }
     settingsIdentity.providerAuthority?.value =
         targetPackage + GBOARD_PATCHES_SETTINGS_PROVIDER_AUTHORITY_SUFFIX
-    lanFtpStatusProviderAuthority?.value =
-        targetPackage + LAN_FTP_STATUS_PROVIDER_AUTHORITY_SUFFIX
     settingsIdentity.targetPackages.forEach { attribute ->
         attribute.value = targetPackage
     }
@@ -466,35 +456,6 @@ private fun applyGboardPackageIdentity(manifestDocument: Document, targetPackage
     } else {
         value.value = identity
     }
-}
-
-private fun validateLanFtpStatusProviderIdentity(
-    manifestDocument: Document,
-    state: PackageState,
-    targetPackage: String,
-): Attr? {
-    val providers = manifestDocument.getElementsByTagName("*")
-        .elements()
-        .filter { element ->
-            element.localElementName() == "provider" &&
-                element.androidAttribute("name")?.value == LAN_FTP_STATUS_PROVIDER_CLASS
-        }
-        .toList()
-    check(providers.size <= 1) {
-        "Expected at most one LAN FTP status provider, found ${providers.size}"
-    }
-    val authority = providers.singleOrNull()?.androidAttribute("authorities")
-    check(providers.isEmpty() || authority != null) {
-        "LAN FTP status provider is missing android:authorities"
-    }
-    if (authority != null) {
-        val expectedAuthority = state.packageName(targetPackage) + LAN_FTP_STATUS_PROVIDER_AUTHORITY_SUFFIX
-        check(authority.value == expectedAuthority) {
-            "Unexpected LAN FTP status provider authority '${authority.value}'; " +
-                "expected '$expectedAuthority'"
-        }
-    }
-    return authority
 }
 
 private fun sanitizeStandaloneSplitManifest(manifestDocument: Document) {

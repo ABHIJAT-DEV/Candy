@@ -16,11 +16,8 @@ import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAc
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.calculator.gboardCalculatorFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.calculator.gboardCalculatorLifecyclePatch
-import dev.jason.gboardpatches.patches.gboard.features.about.gboardAboutPageResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardCustomSymbolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardSelectAllPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardFeatureMarkerPatch
@@ -57,8 +54,6 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInline
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInlineSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalBytecodePatch
@@ -72,6 +67,8 @@ import dev.jason.gboardpatches.patches.gboard.features.packagerename.applyGboard
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.isValidGboardPackageName
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.isValidGboardAppDisplayName
+import dev.jason.gboardpatches.patches.gboard.features.expressivelook.gboardExpressiveLookBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.expressivelook.gboardExpressiveLookFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassLifecyclePatch
@@ -97,24 +94,9 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarri
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.accesspoint.gboardAccessPointContributionsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardTargetAdmission
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightSoftKeyPatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import dev.jason.gboardpatches.patches.shared.Constants.GBOARD_DEFAULT_PATCHED_PACKAGE_NAME
 import dev.jason.gboardpatches.patches.shared.Constants.GBOARD_PACKAGE_NAME
-
-@Suppress("unused")
-val gboardLanguageModelVersionsPatch = gboardPublicResourcePatch(
-    featureId = "language_model_versions",
-    name = "Dictionaries & Predictions",
-    description = "可選擇字典、預測及輸入修正的資源版本\nChoose resource versions for dictionaries, predictions, and input correction.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(gboardPatchesSettingsPatch,
-        dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFeatureMarkerPatch,
-        dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelResourcesPatch)
-}
 
 @Suppress("unused")
 val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
@@ -164,21 +146,6 @@ private fun gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardZhuyinSlideInputPatch = gboardPublicResourcePatch(
-    featureId = "zhuyin_slide_input",
-    name = "Zhuyin Slide Input",
-    description = "注音鍵盤支持上下滑輸入\nEnable slide-up and slide-down input on the Zhuyin keyboard.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardAboutPageResourcePatch,
-        gboardPatchesExtensionCarrierPatch,
-    )
-}
-
-@Suppress("unused")
 val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
     featureId = "english_qwerty_up_flick_uppercase",
     name = "English QWERTY Up-Flick Uppercase",
@@ -188,7 +155,6 @@ val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     dependsOn(
-        gboardAboutPageResourcePatch,
         gboardPatchesSettingsPatch,
         gboardEnglishUppercaseToggleFeatureMarkerPatch,
     )
@@ -450,6 +416,26 @@ val gboardRoundedKeyboardPanelPatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
+val gboardExpressiveLookPatch = gboardPublicResourcePatch(
+    featureId = "expressive_look",
+    name = "Expressive Look",
+    description = "圓角頂部、太陽放射狀工具列按鈕與按鍵彈跳動畫（PixelBoard）。\n" +
+        "Rounded top corners, sunburst toolbar buttons and key bounce animation (PixelBoard).",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardExpressiveLookFeatureMarkerPatch,
+        gboardExpressiveLookBytecodePatch,
+        // Phenotype flag forcing (rounded top/Belka keycaps) rides the
+        // AI Writing Tools flag-value hook, as in PixelBoard.
+        gboardAiWritingToolsFlagValuePatch,
+    )
+}
+
+@Suppress("unused")
 val gboardFrostedGlassPatch = gboardPublicResourcePatch(
     featureId = "frosted_glass",
     name = "Frosted Glass",
@@ -519,20 +505,6 @@ val gboardCustomThemePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardZhuyinQuickTraditionalSimplifiedTogglePatch = gboardPublicResourcePatch(
-    featureId = "zhuyin_quick_traditional_simplified_toggle",
-    name = "Zhuyin Quick Traditional/Simplified Toggle",
-    description = "注音 ㄥ 上滑快速切換繁簡\nSwipe up on Zhuyin ㄥ to quickly toggle Traditional and Simplified Chinese.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardZhuyinSlideInputPatch,
-    )
-}
-
-@Suppress("unused")
 val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
     featureId = "custom_symbols",
     name = "Custom Symbols",
@@ -542,7 +514,6 @@ val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     dependsOn(
-        gboardAboutPageResourcePatch,
         gboardCustomSymbolsFeatureMarkerPatch,
     )
 }
@@ -599,23 +570,6 @@ val gboardDeveloperOptionsPatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardBackupRestorePatch = gboardPublicResourcePatch(
-    featureId = "backup_restore",
-    name = "Backup & Restore",
-    description = "匯出或還原 Patches 設定與 Gboard 個人化資料，並備份、比較及還原 Gboard PB/XML flag store\n" +
-        "Export or restore Patches settings and Gboard personal data, and back up, compare, or restore the Gboard PB/XML flag store.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardBackupRestoreFeatureMarkerPatch,
-        gboardBackupRestoreManifestPatch,
-    )
-}
-
-@Suppress("unused")
 val gboardSymbolsFooterOrderPatch = gboardPublicResourcePatch(
     featureId = "emojis_stickers_gifs_tab_order",
     name = "Emojis, stickers & GIFs Tab Order",
@@ -641,7 +595,6 @@ val gboardClipboardEnhancementsPatch = gboardPublicResourcePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     dependsOn(
-        gboardAboutPageResourcePatch,
         gboardPatchesSettingsPatch,
         gboardClipboardFeatureMarkerPatch,
         gboardClipboardLoaderPatch,
@@ -684,23 +637,6 @@ val gboardWebClipboardPatch = gboardPublicResourcePatch(
         gboardWebClipboardManifestPatch,
         gboardWebClipboardAssetsPatch,
         gboardWebClipboardCapturePatch
-    )
-}
-
-@Suppress("unused")
-val gboardLanFtpServerPatch = gboardPublicResourcePatch(
-    featureId = "lan_ftp_server",
-    name = "FTP Server",
-    description = "新增區域網路 FTP 伺服器，支援檔案瀏覽、傳輸與下載續傳\n" +
-        "Add a LAN FTP server with file browsing, transfers, and download resume.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardLanFtpFeatureMarkerPatch,
-        gboardLanFtpManifestPatch,
     )
 }
 
@@ -804,7 +740,7 @@ val gboardOcrScanTextPatch = gboardPublicResourcePatch(
 val gboardSettingsHomepagePatch = gboardPublicResourcePatch(
     featureId = "settings_homepage_override",
     name = "Settings Homepage Override",
-    description = "允許切換新版或舊版 Gboard 設定頁面\nAllow switching between the new and legacy Gboard settings pages.",
+    description = "強制使用新版 Gboard 設定頁面\nForce the new Gboard settings homepage.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -829,22 +765,6 @@ val gboardLatinGlobeKeyIgnoreIntervalPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch,
         gboardLatinGlobeKeyIgnoreIntervalBytecodePatch
-    )
-}
-
-@Suppress("unused")
-val gboardZhuyinBottomRowWeightPatch = gboardPublicResourcePatch(
-    featureId = "zhuyin_bottom_row_key_sizes",
-    name = "Zhuyin Bottom Row Key Sizes",
-    description = "調整注音鍵盤底排按鍵大小\nAdjust Zhuyin keyboard bottom-row key sizes.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardZhuyinBottomRowWeightFeatureMarkerPatch,
-        gboardZhuyinBottomRowWeightSoftKeyPatch
     )
 }
 
@@ -917,7 +837,6 @@ val gboardSignatureBypassPatch = gboardPublicResourcePatch(
 
 object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
-        gboardZhuyinSlideInputPatch,
         gboardEnglishQwertySlideUppercaseTogglePatch,
         gboardHideLongPressAccentsPatch,
         gboardLongPressQuickActionsPatch,
@@ -934,33 +853,29 @@ object GboardPublishedPatchCatalog {
         gboardSplitKeyboardPatch,
         gboardAccessibilityLayoutPatch,
         gboardRoundedKeyboardPanelPatch,
+        gboardExpressiveLookPatch,
         gboardFrostedGlassPatch,
         gboardAccessPointCountPatch,
         gboardCloseProactiveSuggestionsPatch,
         gboardCustomThemePatch,
-        gboardZhuyinQuickTraditionalSimplifiedTogglePatch,
         gboardCustomSymbolsPatch,
         gboardCustomTopRowSwipePatch,
         gboardSecondToolbarRowPatch,
-        gboardBackupRestorePatch,
         gboardDeveloperOptionsPatch,
         gboardSymbolsFooterOrderPatch,
         gboardClipboardEnhancementsPatch,
         gboardClipboardContentLimitPatch,
         gboardWebClipboardPatch,
-        gboardLanFtpServerPatch,
         gboardDeviceIntelligencePatch,
         gboardGrammarCheckerFlagPatch,
         gboardInlineSuggestionsFlagPatch,
         gboardKeyShapeSelectionFlagPatch,
         gboardEmojiKitchenBrowsePatch,
         gboardAiWritingToolsPatch,
-        gboardLanguageModelVersionsPatch,
         gboardKeypressHapticsPatch,
         gboardOcrScanTextPatch,
         gboardSettingsHomepagePatch,
         gboardLatinGlobeKeyIgnoreIntervalPatch,
-        gboardZhuyinBottomRowWeightPatch,
         gboardPackageRenamePatch,
         gboardSignatureBypassPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }

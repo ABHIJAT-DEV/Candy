@@ -22,30 +22,19 @@ public final class GboardSettingsTextTest {
     }
 
     @Test
-    public void runtimeTextFollowsPatchLanguagePreference() {
+    public void runtimeTextIgnoresStoredLanguagePreferenceAndResetsIt() {
         Context context = RuntimeEnvironment.getApplication();
-        GboardPatchesSettings.preferences(context).edit()
-                .putString(GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE,
-                        GboardSettingsLocaleManager.LANGUAGE_ENGLISH)
-                .commit();
-
-        Assert.assertEquals("Choose theme source", GboardSettingsText.get(context,
-                R.string.gboard_patches_custom_theme_source_chooser_title));
-        Assert.assertEquals("Create from photo", GboardSettingsText.get(context,
-                R.string.gboard_patches_custom_theme_source_photo));
-        Assert.assertEquals("Import theme (.zip)", GboardSettingsText.get(context,
-                R.string.gboard_patches_custom_theme_source_zip));
-        Assert.assertEquals("Choose a theme to import", GboardSettingsText.get(context,
-                R.string.gboard_patches_custom_theme_choose_import));
-
         GboardPatchesSettings.preferences(context).edit()
                 .putString(GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE,
                         GboardSettingsLocaleManager.LANGUAGE_TRADITIONAL_CHINESE)
                 .commit();
-        Assert.assertEquals("選擇主題來源", GboardSettingsText.get(context,
-                R.string.gboard_patches_custom_theme_source_chooser_title));
-        Assert.assertEquals("選擇要匯入的主題", GboardSettingsText.get(context,
-                R.string.gboard_patches_custom_theme_choose_import));
+
+        // Settings UI language is forced to the system locale; the stored
+        // selector preference is ignored and cleared on read.
+        Assert.assertEquals(GboardSettingsLocaleManager.LANGUAGE_SYSTEM,
+                GboardSettingsLocaleManager.readLanguagePreference(context));
+        Assert.assertFalse(GboardPatchesSettings.preferences(context)
+                .contains(GboardPatchesSettings.PREF_KEY_SETTINGS_UI_LANGUAGE));
     }
 
     @Test
@@ -65,15 +54,15 @@ public final class GboardSettingsTextTest {
     @Test
     public void localeNormalizationAndFormattingStayBehindTheSeam() {
         Assert.assertEquals(
-                "跟隨系統（繁體中文）",
+                "英文相符：繁體中文",
                 GboardSettingsText.resolveStableTextForTesting(
-                        R.string.gboard_patches_language_system_value,
+                        R.string.gboard_patches_search_english_match,
                         "zh-TW",
                         "繁體中文"));
         Assert.assertEquals(
-                "System default (English)",
+                "English: English",
                 GboardSettingsText.resolveStableTextForTesting(
-                        R.string.gboard_patches_language_system_value,
+                        R.string.gboard_patches_search_english_match,
                         "th-TH",
                         "English"));
     }
