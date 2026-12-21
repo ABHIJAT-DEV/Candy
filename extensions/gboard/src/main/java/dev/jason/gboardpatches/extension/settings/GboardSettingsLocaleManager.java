@@ -10,14 +10,13 @@ import java.util.Locale;
 public final class GboardSettingsLocaleManager {
     public static final String LANGUAGE_SYSTEM = "system";
     public static final String LANGUAGE_ENGLISH = "en";
-    public static final String LANGUAGE_TRADITIONAL_CHINESE = "zh-Hant";
 
     private GboardSettingsLocaleManager() {
     }
 
     /**
-     * Settings UI language always follows the system. Any language stored by
-     * the removed selector is reset on read.
+     * Settings UI text is English-only. Any language stored by the removed
+     * selector is reset on read.
      */
     public static String readLanguagePreference(SharedPreferences preferences) {
         if (preferences != null
@@ -41,7 +40,7 @@ public final class GboardSettingsLocaleManager {
     }
 
     public static String resolveEffectiveLanguageTag(String preferenceValue, Locale deviceLocale) {
-        // The stored preference is ignored: always follow the system locale.
+        // The stored preference is ignored; unsupported locales fall back to English.
         Locale locale = deviceLocale != null ? deviceLocale : Locale.getDefault();
         return matchSupportedLocale(locale);
     }
@@ -62,17 +61,6 @@ public final class GboardSettingsLocaleManager {
         }
         String language = canonicalizeLanguage(locale.getLanguage());
         if (language.isEmpty()) {
-            return LANGUAGE_ENGLISH;
-        }
-        if ("zh".equals(language)) {
-            if (isTraditionalChinese(locale)) {
-                return GboardSettingsTextCatalog.isSupportedLanguageTag(LANGUAGE_TRADITIONAL_CHINESE)
-                        ? LANGUAGE_TRADITIONAL_CHINESE
-                        : LANGUAGE_ENGLISH;
-            }
-            if (GboardSettingsTextCatalog.isSupportedLanguageTag("zh-Hans")) {
-                return "zh-Hans";
-            }
             return LANGUAGE_ENGLISH;
         }
         String country = locale.getCountry();
@@ -155,21 +143,5 @@ public final class GboardSettingsLocaleManager {
         return lower;
     }
 
-    private static boolean isTraditionalChinese(Locale locale) {
-        if (locale == null || !"zh".equalsIgnoreCase(locale.getLanguage())) {
-            return false;
-        }
-        String script = locale.getScript();
-        if ("Hant".equalsIgnoreCase(script)) {
-            return true;
-        }
-        if ("Hans".equalsIgnoreCase(script)) {
-            return false;
-        }
-        String country = locale.getCountry();
-        return "TW".equalsIgnoreCase(country)
-                || "HK".equalsIgnoreCase(country)
-                || "MO".equalsIgnoreCase(country);
-    }
 
 }
