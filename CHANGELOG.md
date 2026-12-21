@@ -1,3 +1,9 @@
+## [1.27.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.2...v1.27.0) (2026-12-21)
+
+### ✨ New Features
+
+* **gboard:** settings style new default, floating search defaults, test keyboard FAB ([94ec057](https://github.com/ABHIJAT-DEV/Candy/commit/94ec057984ecb770e09c82ff9c27f367ef8837f0))
+
 ## [1.26.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.26.1...v1.26.2) (2026-12-21)
 
 ### 🐛 Bug Fixes
