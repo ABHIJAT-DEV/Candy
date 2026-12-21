@@ -1,3 +1,13 @@
+import com.android.tools.r8.CompilationMode
+import com.android.tools.r8.D8
+import com.android.tools.r8.D8Command
+import com.android.tools.r8.OutputMode
+import com.android.tools.r8.utils.ArchiveResourceProvider
+import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
 import java.io.File
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
@@ -56,16 +66,6 @@ abstract class GenerateTargetBindingsTask @Inject constructor(
         }
     }
 }
-
-import com.android.tools.r8.CompilationMode
-import com.android.tools.r8.D8
-import com.android.tools.r8.D8Command
-import com.android.tools.r8.OutputMode
-import com.android.tools.r8.utils.ArchiveResourceProvider
-import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.animalsniffer)
