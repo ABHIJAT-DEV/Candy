@@ -181,6 +181,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private ValueAnimator searchMorphAnimator;
     private GboardSettingsSearchFeature searchFeature;
     private String pendingSearchHighlightTitle;
+    private String pendingSearchHighlightOwner;
     private View searchHighlightTarget;
     private final SearchResultsList searchResults = new SearchResultsList();
     private View headerCardView;
@@ -255,7 +256,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         super.onCreate(savedInstanceState);
         try {
             scheduleRestartCrashRecoveryGuardRestore();
-            palette = Palette.forConfiguration(getResources().getConfiguration());
+            palette = Palette.forConfiguration(this, getResources().getConfiguration());
             features = Collections.emptyList();
             featuresInitialized = false;
             configureWindow();
@@ -534,12 +535,21 @@ public final class GboardPatchesSettingsActivity extends Activity
             LinearLayout optionRow = new LinearLayout(this);
             optionRow.setOrientation(LinearLayout.HORIZONTAL);
             optionRow.setGravity(Gravity.CENTER_VERTICAL);
-            optionRow.setPadding(dp(24), dp(14), dp(24), dp(14));
+            optionRow.setPadding(dp(12), dp(14), dp(12), dp(14));
             optionRow.setMinimumHeight(dp(56));
             optionRow.setClickable(true);
             optionRow.setFocusable(true);
             optionRow.setSelected(selected);
-            optionRow.setBackground(buildRippleDrawable(0));
+            if (selected) {
+                GradientDrawable selectedBackground = new GradientDrawable();
+                selectedBackground.setColor(palette.accentContainer);
+                selectedBackground.setCornerRadius(dp(16));
+                optionRow.setBackground(new RippleDrawable(
+                        ColorStateList.valueOf(palette.pressedOverlay),
+                        selectedBackground, null));
+            } else {
+                optionRow.setBackground(buildRippleDrawable(dp(16)));
+            }
 
             FrameLayout radioFrame = new FrameLayout(this);
             GradientDrawable radioOuter = new GradientDrawable();
@@ -567,6 +577,16 @@ public final class GboardPatchesSettingsActivity extends Activity
             labelView.setTextColor(palette.textPrimary);
             optionRow.addView(labelView, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (selected) {
+                TextView checkView = new TextView(this);
+                checkView.setText("\u2713");
+                checkView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+                checkView.setTypeface(mediumTypeface());
+                checkView.setTextColor(palette.onAccentContainer);
+                checkView.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                optionRow.addView(checkView);
+            }
 
             optionRow.setOnClickListener(view -> {
                 pendingSelectionAction[0] = () -> runSafely(
@@ -583,8 +603,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                         });
                 dialog.dismiss();
             });
-            optionsLayout.addView(optionRow, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            optionParams.leftMargin = dp(12);
+            optionParams.rightMargin = dp(12);
+            optionParams.topMargin = dp(2);
+            optionParams.bottomMargin = dp(2);
+            optionsLayout.addView(optionRow, optionParams);
         }
         sheet.addView(buildCappedScrollView(optionsLayout, 0.6f));
 
@@ -618,6 +643,8 @@ public final class GboardPatchesSettingsActivity extends Activity
             window.setGravity(Gravity.BOTTOM);
             window.setDimAmount(0.36f);
             window.setWindowAnimations(android.R.style.Animation_InputMethod);
+            window.setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         dialog.setOnShowListener(ignored -> matchSheetWindow(dialog));
         return dialog;
@@ -647,6 +674,83 @@ public final class GboardPatchesSettingsActivity extends Activity
         params.bottomMargin = bottomMargin;
         handle.setLayoutParams(params);
         return handle;
+    }
+
+    private TextView buildBottomSheetTitle(String title) {
+        TextView titleView = new TextView(this);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        titleView.setTypeface(mediumTypeface());
+        titleView.setTextColor(palette.textPrimary);
+        titleView.setPadding(dp(24), 0, dp(24), dp(10));
+        return titleView;
+    }
+
+    private TextView buildBottomSheetMessage(String message) {
+        TextView messageView = new TextView(this);
+        messageView.setText(message);
+        messageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        messageView.setTextColor(palette.textSecondary);
+        messageView.setLineSpacing(0f, 1.15f);
+        messageView.setPadding(dp(24), 0, dp(24), dp(4));
+        return messageView;
+    }
+
+    /** Cancel/confirm row pinned at the bottom of a sheet; confirm is the filled pill. */
+    private LinearLayout buildBottomSheetButtons(Dialog dialog, String negativeLabel,
+            TextView positiveButton) {
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        buttons.setPadding(dp(24), dp(16), dp(24), 0);
+        TextView cancel = new TextView(this);
+        cancel.setText(negativeLabel);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setTypeface(mediumTypeface());
+        cancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, ROW_TITLE_SP);
+        cancel.setTextColor(palette.accent);
+        cancel.setMinHeight(dp(56));
+        cancel.setBackground(buildRippleDrawable(999));
+        cancel.setClickable(true);
+        cancel.setFocusable(true);
+        cancel.setOnClickListener(view -> dialog.dismiss());
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cancelParams.rightMargin = dp(12);
+        buttons.addView(cancel, cancelParams);
+        buttons.addView(positiveButton, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return buttons;
+    }
+
+    private void styleBottomSheetInput(EditText input) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(palette.surfaceAlt);
+        background.setCornerRadius(dp(16));
+        input.setBackground(background);
+        input.setTextColor(palette.textPrimary);
+        input.setHintTextColor(palette.textTertiary);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        input.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.leftMargin = dp(24);
+        params.rightMargin = dp(24);
+        params.topMargin = dp(6);
+        input.setLayoutParams(params);
+    }
+
+    private void focusBottomSheetInput(EditText input) {
+        input.requestFocus();
+        input.setSelection(input.getText().length());
+        input.post(() -> {
+            InputMethodManager inputMethodManager =
+                    getSystemService(InputMethodManager.class);
+            if (inputMethodManager != null) {
+                inputMethodManager.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
     }
 
     private ScrollView buildCappedScrollView(View content, float maxScreenFraction) {
@@ -837,48 +941,43 @@ public final class GboardPatchesSettingsActivity extends Activity
         input.setHint(hint);
         input.setText(Integer.toString(initialValue));
         input.setSelectAllOnFocus(true);
+        styleBottomSheetInput(input);
 
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(24), dp(8), dp(24), 0);
-        container.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(container)
-                .setPositiveButton(text(R.string.gboard_patches_dialog_save), null)
-                .setNegativeButton(
-                        text(R.string.gboard_patches_dialog_cancel),
-                        null)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            tintDialogButtons(dialog);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                int value = parsePositiveInteger(input.getText().toString());
-                if (value <= 0) {
-                    input.setError(text(R.string.gboard_patches_dialog_error_positive));
-                    return;
-                }
-                try {
-                    consumer.accept(value);
-                    dialog.dismiss();
-                    renderCurrentScreenSafely();
-                } catch (IllegalArgumentException exception) {
-                    input.setError(exception.getMessage());
-                } catch (Throwable throwable) {
-                    Log.w(TAG, "Failed to persist positive integer setting", throwable);
-                    input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
-                }
-            });
+        Dialog dialog = buildBottomSheetDialog();
+        LinearLayout sheet = buildBottomSheetContainer();
+        sheet.setPadding(0, 0, 0, dp(24));
+        sheet.addView(buildBottomSheetHandle(dp(14)));
+        sheet.addView(buildBottomSheetTitle(title));
+        sheet.addView(input);
+        TextView save = buildPrimaryActionButton(
+                text(R.string.gboard_patches_dialog_save), true);
+        save.setOnClickListener(view -> {
+            int value = parsePositiveInteger(input.getText().toString());
+            if (value <= 0) {
+                input.setError(text(R.string.gboard_patches_dialog_error_positive));
+                return;
+            }
+            try {
+                consumer.accept(value);
+                dialog.dismiss();
+                renderCurrentScreenSafely();
+            } catch (IllegalArgumentException exception) {
+                input.setError(exception.getMessage());
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to persist positive integer setting", throwable);
+                input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
+            }
         });
+        sheet.addView(buildBottomSheetButtons(dialog,
+                text(R.string.gboard_patches_dialog_cancel), save));
+        dialog.setContentView(sheet, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setOnDismissListener(ignored -> onManagedDialogDismissed());
         try {
             dialog.show();
             onManagedDialogShown();
-            input.requestFocus();
-            input.setSelection(input.getText().length());
+            matchSheetWindow(dialog);
+            focusBottomSheetInput(input);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show positive integer dialog", throwable);
         }
@@ -899,43 +998,38 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
         input.setText(initialValue == null ? "" : initialValue);
         input.setSelectAllOnFocus(true);
+        styleBottomSheetInput(input);
 
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(24), dp(8), dp(24), 0);
-        container.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(container)
-                .setPositiveButton(text(R.string.gboard_patches_dialog_save), null)
-                .setNegativeButton(
-                        text(R.string.gboard_patches_dialog_cancel),
-                        null)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            tintDialogButtons(dialog);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                try {
-                    consumer.accept(input.getText() == null ? "" : input.getText().toString());
-                    dialog.dismiss();
-                    renderCurrentScreenSafely();
-                } catch (IllegalArgumentException exception) {
-                    input.setError(exception.getMessage());
-                } catch (Throwable throwable) {
-                    Log.w(TAG, "Failed to persist text setting", throwable);
-                    input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
-                }
-            });
+        Dialog dialog = buildBottomSheetDialog();
+        LinearLayout sheet = buildBottomSheetContainer();
+        sheet.setPadding(0, 0, 0, dp(24));
+        sheet.addView(buildBottomSheetHandle(dp(14)));
+        sheet.addView(buildBottomSheetTitle(title));
+        sheet.addView(input);
+        TextView save = buildPrimaryActionButton(
+                text(R.string.gboard_patches_dialog_save), true);
+        save.setOnClickListener(view -> {
+            try {
+                consumer.accept(input.getText() == null ? "" : input.getText().toString());
+                dialog.dismiss();
+                renderCurrentScreenSafely();
+            } catch (IllegalArgumentException exception) {
+                input.setError(exception.getMessage());
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to persist text setting", throwable);
+                input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
+            }
         });
+        sheet.addView(buildBottomSheetButtons(dialog,
+                text(R.string.gboard_patches_dialog_cancel), save));
+        dialog.setContentView(sheet, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setOnDismissListener(ignored -> onManagedDialogDismissed());
         try {
             dialog.show();
             onManagedDialogShown();
-            input.requestFocus();
-            input.setSelection(input.getText().length());
+            matchSheetWindow(dialog);
+            focusBottomSheetInput(input);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show text input dialog", throwable);
         }
@@ -2771,7 +2865,10 @@ public final class GboardPatchesSettingsActivity extends Activity
         initializeFeaturesAndRenderSafely();
     }
 
-    /** Opens the page holding {@code result}; back returns to the search results. */
+    /**
+     * Returns to the single page and scrolls to the setting {@code result} names, briefly
+     * highlighting it. Launch-only features (Developer options) still open their own screen.
+     */
     void openSearchResult(GboardSettingsSearchEngine.Result result) {
         List<GboardPatchesSettingsContract.Feature> featurePath = result.getFeaturePath();
         if (featurePath.isEmpty()) {
@@ -2780,15 +2877,26 @@ public final class GboardPatchesSettingsActivity extends Activity
         hideSearchKeyboard();
         GboardPatchesSettingsContract.Feature target = featurePath.get(featurePath.size() - 1);
         searchHighlightTarget = null;
-        if (result.getEntry().isPage()) {
-            // Enter the feature as its home or group row does: some, like Developer options,
-            // launch Gboard's own screen instead of opening a page here.
+        if (result.getEntry().isPage() && target.isLaunchOnly()) {
             pendingSearchHighlightTitle = null;
+            pendingSearchHighlightOwner = null;
             runSafely("open search result", () -> target.openRootEntry(this));
             return;
         }
-        pendingSearchHighlightTitle = result.getTitle();
-        openFeature(target);
+        pendingSearchHighlightTitle = result.getEntry().isPage()
+                ? target.getEntryTitle()
+                : result.getTitle();
+        pendingSearchHighlightOwner = result.getEntry().isPage()
+                ? null
+                : target.getEntryTitle();
+        // Unwind search (and any page under it) back to the single page. Each back enqueues
+        // a render, but the orchestrator generation guard applies only the final root one,
+        // so the pending highlight is consumed by the page it belongs to.
+        while (settingsOrchestrator.snapshot().getCurrent() != null) {
+            navigateBack();
+        }
+        requestScrollPositionOnNextScreenApply(0);
+        setSearchOpen(false, true);
     }
 
     /**
@@ -2864,8 +2972,24 @@ public final class GboardPatchesSettingsActivity extends Activity
                 || row == null || row.getTitle() == null) {
             return;
         }
+        if (pendingSearchHighlightOwner != null
+                && !pendingSearchHighlightOwner.equals(row.getOwnerTitle())) {
+            return;
+        }
         if (pendingSearchHighlightTitle.equals(row.getTitle().toString())) {
             searchHighlightTarget = rowView;
+        }
+    }
+
+    /** Remembers the rendered card a search result for a whole feature asked to highlight. */
+    private void noteRenderedSection(GboardPatchesSettingsContract.Section section, View view) {
+        if (pendingSearchHighlightTitle == null || searchHighlightTarget != null
+                || pendingSearchHighlightOwner != null || section == null) {
+            return;
+        }
+        if (pendingSearchHighlightTitle.equals(section.getGroupTitle())
+                || pendingSearchHighlightTitle.equals(section.getTitle())) {
+            searchHighlightTarget = view;
         }
     }
 
@@ -2873,6 +2997,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private void applySearchHighlight() {
         View target = searchHighlightTarget;
         pendingSearchHighlightTitle = null;
+        pendingSearchHighlightOwner = null;
         searchHighlightTarget = null;
         if (target == null || contentScrollView == null) {
             return;
@@ -3089,9 +3214,38 @@ public final class GboardPatchesSettingsActivity extends Activity
             queryOfflineSpeechLanguages();
             return;
         }
+        // The single page inlines Advanced Voice, so its offline languages must load
+        // while the root screen (no current feature) is showing too.
+        if (currentFeature == null && rootRequiresOfflineSpeechLanguages()) {
+            queryOfflineSpeechLanguages();
+            return;
+        }
         offlineSpeechLanguageQueryGeneration++;
         cancelOfflineSpeechLanguageQueryTimeout();
         destroyOfflineSpeechRecognizer();
+    }
+
+    private boolean rootRequiresOfflineSpeechLanguages() {
+        try {
+            ensureFeaturesInitialized();
+        } catch (Throwable throwable) {
+            return false;
+        }
+        for (GboardPatchesSettingsContract.Feature feature : features) {
+            if (feature == null) {
+                continue;
+            }
+            if (feature.requiresOfflineSpeechLanguages()) {
+                return true;
+            }
+            for (GboardPatchesSettingsContract.Feature child : navigationChildrenOf(feature)) {
+                if (child != null && child.requiresOfflineSpeechLanguages()
+                        && isFeatureAvailable(child, this)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void queryOfflineSpeechLanguages() {
@@ -4067,7 +4221,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         Log.e(TAG, reason, throwable);
         detachKeyboardPreviewSafely();
         if (palette == null) {
-            palette = Palette.forConfiguration(getResources().getConfiguration());
+            palette = Palette.forConfiguration(this, getResources().getConfiguration());
         }
         toolbarView = null;
         toolbarTitleView = null;
@@ -4137,24 +4291,46 @@ public final class GboardPatchesSettingsActivity extends Activity
         return createRootScreen(this, features);
     }
 
+    /**
+     * The single-page home: every remaining option is visible up front, grouped into
+     * subsections (AI &amp; Voice, Keyboard Tools, Keys/Layout, Clipboard, More) with one
+     * card per feature and its rows inline, instead of category pages to drill into.
+     * Launch-only features (Developer options) stay a single row that opens their screen.
+     * Feature screens themselves are unchanged, so row actions, restart-pending tracking,
+     * previews and the search index keep working exactly as on their own pages.
+     */
     static GboardPatchesSettingsContract.Screen createRootScreen(
             GboardPatchesSettingsContract.FeatureHost host,
             List<? extends GboardPatchesSettingsContract.Feature> rootFeatures) {
-        List<GboardPatchesSettingsContract.Row> featureRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
         Context context = host == null ? null : host.getContext();
-        for (GboardPatchesSettingsContract.Feature feature : rootFeatures) {
-            GboardPatchesSettingsContract.NavigationRow navigationRow =
-                    new GboardPatchesSettingsContract.NavigationRow(
-                            feature.getEntryTitle(),
-                            feature.getEntrySummary(),
-                            true,
-                            () -> feature.openRootEntry(host));
-            if (feature.getEntryIcon() != GboardPatchesIcons.NONE) {
-                navigationRow.setDecoration(new GboardPatchesSettingsContract.RowDecoration()
-                        .leadingIcon(feature.getEntryIcon(), feature.getEntryTone()));
+        List<GboardPatchesSettingsContract.Section> sections =
+                new ArrayList<GboardPatchesSettingsContract.Section>();
+        long refreshIntervalMs = 0L;
+        if (rootFeatures != null) {
+            for (GboardPatchesSettingsContract.Feature feature : rootFeatures) {
+                if (feature == null) {
+                    continue;
+                }
+                List<GboardPatchesSettingsContract.Feature> children =
+                        navigationChildrenOf(feature);
+                if (children.isEmpty()) {
+                    refreshIntervalMs = mergeRefreshInterval(refreshIntervalMs,
+                            appendFeatureSections(sections, host, feature,
+                                    feature.getEntryTitle(), null, true));
+                    continue;
+                }
+                boolean firstInGroup = true;
+                for (GboardPatchesSettingsContract.Feature child : children) {
+                    if (child == null || !isFeatureAvailable(child, context)) {
+                        continue;
+                    }
+                    refreshIntervalMs = mergeRefreshInterval(refreshIntervalMs,
+                            appendFeatureSections(sections, host, child,
+                                    firstInGroup ? feature.getEntryTitle() : null,
+                                    feature.getEntryTitle(), false));
+                    firstInGroup = false;
+                }
             }
-            featureRows.add(navigationRow);
         }
         String rootTitle = GboardSettingsText.get(context, R.string.gboard_patches_activity_title);
         return new GboardPatchesSettingsContract.Screen(
@@ -4163,11 +4339,171 @@ public final class GboardPatchesSettingsActivity extends Activity
                 rootTitle,
                 GboardSettingsText.get(context, R.string.gboard_patches_header_summary),
                 Collections.emptyList(),
-                Collections.singletonList(
-                        new GboardPatchesSettingsContract.Section(
-                                GboardSettingsText.get(context,
-                                        R.string.gboard_patches_section_features),
-                                featureRows)));
+                sections,
+                refreshIntervalMs > 0L
+                        ? GboardPatchesSettingsContract.RefreshPolicy.fullScreen(refreshIntervalMs)
+                        : GboardPatchesSettingsContract.RefreshPolicy.none(),
+                GboardPatchesSettingsContract.PanelStyle.FLAT);
+    }
+
+    private static long mergeRefreshInterval(long current, long candidate) {
+        if (candidate <= 0L) {
+            return current;
+        }
+        return current <= 0L ? candidate : Math.min(current, candidate);
+    }
+
+    private static List<GboardPatchesSettingsContract.Feature> navigationChildrenOf(
+            GboardPatchesSettingsContract.Feature feature) {
+        try {
+            List<GboardPatchesSettingsContract.Feature> children =
+                    feature.getNavigationChildren();
+            return children == null ? Collections.emptyList() : children;
+        } catch (Throwable throwable) {
+            Log.w(TAG, "Failed to read grouped settings features: "
+                    + feature.getClass().getName(), throwable);
+            return Collections.emptyList();
+        }
+    }
+
+    private static boolean isFeatureAvailable(
+            GboardPatchesSettingsContract.Feature feature, Context context) {
+        try {
+            return feature.isAvailable(context);
+        } catch (Throwable throwable) {
+            Log.w(TAG, "Failed to evaluate grouped feature availability: "
+                    + feature.getClass().getName(), throwable);
+            return false;
+        }
+    }
+
+    /**
+     * Appends one feature's own screen to the single page and returns its refresh interval.
+     *
+     * @param groupTitle subsection heading for the feature's first card, or null when an
+     *                   earlier card already introduced the subsection
+     * @param launchSectionTitle card title when the feature only launches another screen
+     * @param leaf true for a top-level feature with no group (Clipboard): its own section
+     *             titles are kept under its name instead of being renamed to it
+     */
+    private static long appendFeatureSections(
+            List<GboardPatchesSettingsContract.Section> sections,
+            GboardPatchesSettingsContract.FeatureHost host,
+            GboardPatchesSettingsContract.Feature feature,
+            String groupTitle,
+            String launchSectionTitle,
+            boolean leaf) {
+        Context context = host == null ? null : host.getContext();
+        if (feature.isLaunchOnly()) {
+            sections.add(launchSection(host, feature, launchSectionTitle));
+            return 0L;
+        }
+        GboardPatchesSettingsContract.Screen screen;
+        try {
+            screen = feature.buildScreen(host);
+        } catch (Throwable throwable) {
+            // One broken feature must not blank the whole page.
+            Log.w(TAG, "Failed to build settings section: " + feature.getClass().getName(),
+                    throwable);
+            List<GboardPatchesSettingsContract.Row> errorRows =
+                    new ArrayList<GboardPatchesSettingsContract.Row>();
+            errorRows.add(new GboardPatchesSettingsContract.InfoRow(
+                    GboardSettingsText.get(context, R.string.gboard_patches_error_row_title),
+                    GboardSettingsText.get(context, R.string.gboard_patches_error_row_summary),
+                    true));
+            sections.add(featureSection(feature, groupTitle, feature.getEntryTitle(), null,
+                    GboardPatchesSettingsContract.SectionStyle.DEFAULT, errorRows));
+            return 0L;
+        }
+        if (screen == null
+                || (screen.getRows().isEmpty() && screen.getStatusBlocks().isEmpty())) {
+            sections.add(launchSection(host, feature, launchSectionTitle));
+            return 0L;
+        }
+
+        List<GboardPatchesSettingsContract.Row> statusRows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        for (GboardPatchesSettingsContract.StatusBlock statusBlock : screen.getStatusBlocks()) {
+            statusRows.add(new GboardPatchesSettingsContract.InfoRow(
+                    statusBlock.getTitle(), statusBlock.getSummary(), true));
+        }
+        List<GboardPatchesSettingsContract.Section> featureSections = screen.getSections();
+        if (featureSections.isEmpty()) {
+            sections.add(featureSection(feature, groupTitle, feature.getEntryTitle(), null,
+                    GboardPatchesSettingsContract.SectionStyle.DEFAULT, statusRows));
+            return screen.getRefreshIntervalMs();
+        }
+        for (int index = 0; index < featureSections.size(); index++) {
+            GboardPatchesSettingsContract.Section section = featureSections.get(index);
+            List<GboardPatchesSettingsContract.Row> items =
+                    new ArrayList<GboardPatchesSettingsContract.Row>();
+            if (index == 0) {
+                items.addAll(statusRows);
+            }
+            items.addAll(section.getItems());
+            if (index == featureSections.size() - 1 && screen.getPrimaryAction() != null) {
+                items.add(screen.getPrimaryAction());
+            }
+            if (items.isEmpty()) {
+                continue;
+            }
+            String title = leaf || index > 0 ? section.getTitle() : feature.getEntryTitle();
+            String heading = index == 0 ? groupTitle : null;
+            if (heading != null && heading.equals(title)) {
+                heading = null;
+            }
+            sections.add(featureSection(feature, heading, title, section.getDescription(),
+                    section.getStyle(), items));
+        }
+        return screen.getRefreshIntervalMs();
+    }
+
+    private static GboardPatchesSettingsContract.Section launchSection(
+            GboardPatchesSettingsContract.FeatureHost host,
+            GboardPatchesSettingsContract.Feature feature,
+            String sectionTitle) {
+        GboardPatchesSettingsContract.NavigationRow row =
+                new GboardPatchesSettingsContract.NavigationRow(
+                        feature.getEntryTitle(),
+                        feature.getEntrySummary(),
+                        true,
+                        () -> feature.openRootEntry(host));
+        List<GboardPatchesSettingsContract.Row> rows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        rows.add(row);
+        return featureSection(feature, null, sectionTitle, null,
+                GboardPatchesSettingsContract.SectionStyle.DEFAULT, rows);
+    }
+
+    /** Tags a card's rows with their feature and gives the first row the feature icon. */
+    private static GboardPatchesSettingsContract.Section featureSection(
+            GboardPatchesSettingsContract.Feature feature,
+            String groupTitle,
+            String title,
+            String description,
+            GboardPatchesSettingsContract.SectionStyle style,
+            List<GboardPatchesSettingsContract.Row> items) {
+        for (GboardPatchesSettingsContract.Row item : items) {
+            item.setOwnerTitle(feature.getEntryTitle());
+        }
+        if (!items.isEmpty() && feature.getEntryIcon() != GboardPatchesIcons.NONE) {
+            GboardPatchesSettingsContract.Row first = items.get(0);
+            if (first.getDecoration() == null && supportsLeadingIcon(first)) {
+                first.setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                        .leadingIcon(feature.getEntryIcon(), feature.getEntryTone()));
+            }
+        }
+        return new GboardPatchesSettingsContract.Section(
+                groupTitle, title, description, style, items);
+    }
+
+    private static boolean supportsLeadingIcon(GboardPatchesSettingsContract.Row row) {
+        return row instanceof GboardPatchesSettingsContract.ToggleRow
+                || row instanceof GboardPatchesSettingsContract.SwitchRow
+                || row instanceof GboardPatchesSettingsContract.NavigationRow
+                || row instanceof GboardPatchesSettingsContract.SelectorRow
+                || row instanceof GboardPatchesSettingsContract.CommandRow
+                || row instanceof GboardPatchesSettingsContract.ActionRow;
     }
 
     private GboardPatchesSettingsContract.Screen buildFeatureErrorScreen(
@@ -4516,6 +4852,10 @@ public final class GboardPatchesSettingsActivity extends Activity
             container.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
+            noteRenderedSection(section, container);
+            if (section.getGroupTitle() != null && !section.getGroupTitle().isEmpty()) {
+                container.addView(buildGroupTitle(section.getGroupTitle()));
+            }
             if (section.getTitle() != null && !section.getTitle().isEmpty()) {
                 container.addView(buildSectionTitle(section.getTitle()));
             }
@@ -4523,13 +4863,19 @@ public final class GboardPatchesSettingsActivity extends Activity
                 container.addView(buildSectionSummary(section.getDescription(), false));
             }
             for (GboardPatchesSettingsContract.Row item : section.getItems()) {
-                container.addView(createRowView(item));
+                View rowView = createRowView(item);
+                noteRenderedRow(item, rowView);
+                container.addView(rowView);
             }
             return container;
         }
         boolean advanced =
                 section.getStyle() == GboardPatchesSettingsContract.SectionStyle.ADVANCED;
         LinearLayout container = buildSectionColumn();
+        noteRenderedSection(section, container);
+        if (section.getGroupTitle() != null && !section.getGroupTitle().isEmpty()) {
+            container.addView(buildGroupTitle(section.getGroupTitle()));
+        }
         if (section.getTitle() != null && !section.getTitle().isEmpty()) {
             container.addView(buildSectionTitle(section.getTitle()));
         }
@@ -4832,6 +5178,24 @@ public final class GboardPatchesSettingsActivity extends Activity
         return summaryView;
     }
 
+    /** Subsection heading on the single page, above the first card of each group. */
+    private TextView buildGroupTitle(String text) {
+        TextView titleView = new TextView(this);
+        titleView.setText(text);
+        titleView.setTextColor(palette.textPrimary);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        titleView.setTypeface(mediumTypeface());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.leftMargin = dp(4);
+        params.rightMargin = dp(4);
+        params.topMargin = dp(10);
+        params.bottomMargin = dp(12);
+        titleView.setLayoutParams(params);
+        return titleView;
+    }
+
     private TextView buildSectionTitle(String text) {
         TextView titleView = new TextView(this);
         titleView.setText(text);
@@ -5104,21 +5468,37 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void showConfirmDialog(String title, String message, Runnable confirmAction) {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(text(R.string.gboard_patches_confirm_action),
-                        (dialogInterface, which) ->
-                        runSafely("confirm settings action", confirmAction))
-                .setNegativeButton(
-                        text(R.string.gboard_patches_dialog_cancel),
-                        null)
-                .create();
-        dialog.setOnDismissListener(ignored -> onManagedDialogDismissed());
+        final Runnable[] pendingAction = new Runnable[1];
+        Dialog dialog = buildBottomSheetDialog();
+        LinearLayout sheet = buildBottomSheetContainer();
+        sheet.setPadding(0, 0, 0, dp(24));
+        sheet.addView(buildBottomSheetHandle(dp(14)));
+        sheet.addView(buildBottomSheetTitle(title));
+        if (message != null && !message.isEmpty()) {
+            sheet.addView(buildBottomSheetMessage(message));
+        }
+        TextView confirm = buildPrimaryActionButton(
+                text(R.string.gboard_patches_confirm_action), true);
+        confirm.setOnClickListener(view -> {
+            pendingAction[0] = () -> runSafely("confirm settings action", confirmAction);
+            dialog.dismiss();
+        });
+        sheet.addView(buildBottomSheetButtons(dialog,
+                text(R.string.gboard_patches_dialog_cancel), confirm));
+        dialog.setContentView(sheet, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        dialog.setOnDismissListener(ignored -> {
+            Runnable action = pendingAction[0];
+            pendingAction[0] = null;
+            onManagedDialogDismissed();
+            if (action != null) {
+                postToDecorView(action);
+            }
+        });
         try {
             dialog.show();
             onManagedDialogShown();
-            tintDialogButtons(dialog);
+            matchSheetWindow(dialog);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show confirmation dialog", throwable);
         }
@@ -5249,8 +5629,15 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
     }
 
+    /**
+     * Settings colors. On Android 12+ (API 31) these come from the wallpaper dynamic
+     * color palettes ({@code android.R.color.system_*}), so the page follows Material You;
+     * below that the fixed light/dark palette is used. Light/dark follows the system
+     * night mode either way. Warning/danger/restart colors stay semantic and fixed.
+     */
     private static final class Palette {
         final boolean nightMode;
+        final boolean dynamicColor;
         final int windowBackground;
         final int surface;
         final int surfaceAlt;
@@ -5268,6 +5655,12 @@ public final class GboardPatchesSettingsActivity extends Activity
         final int onAccent;
         final int accentContainer;
         final int onAccentContainer;
+        final int secondaryContainer;
+        final int onSecondaryContainer;
+        final int tertiaryContainer;
+        final int onTertiaryContainer;
+        final int neutralContainer;
+        final int onNeutralContainer;
         final int pressedOverlay;
         final int mediaBackground;
         final int masterSwitchContainer;
@@ -5281,80 +5674,166 @@ public final class GboardPatchesSettingsActivity extends Activity
         final int restartPending;
         final int onRestartPending;
 
-        private Palette(boolean nightMode) {
+        private Palette(Context context, boolean nightMode) {
             this.nightMode = nightMode;
-            windowBackground = pick("#FFEEF1F7", "#FF0F1318");
-            surface = pick("#FFFFFFFF", "#FF1D2126");
-            surfaceAlt = pick("#FFE3E7EE", "#FF2A2E34");
-            surfaceStroke = pick("#1F44474E", "#1FE2E2E6");
-            textPrimary = pick("#FF191C20", "#FFE2E2E6");
-            textSecondary = pick("#FF44474E", "#FFC4C6D0");
-            textTertiary = pick("#FF74777F", "#FF8E9099");
+            dynamicColor = context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+            if (dynamicColor) {
+                // Material You tonal mapping: accent1 is the primary palette, accent2
+                // secondary, accent3 tertiary, neutral1 surfaces, neutral2 variants.
+                windowBackground = nightMode
+                        ? systemColor(context, android.R.color.system_neutral1_900)
+                        : systemColor(context, android.R.color.system_neutral1_50);
+                surface = nightMode
+                        ? systemColor(context, android.R.color.system_neutral1_800)
+                        : systemColor(context, android.R.color.system_neutral1_10);
+                surfaceAlt = nightMode
+                        ? systemColor(context, android.R.color.system_neutral2_700)
+                        : systemColor(context, android.R.color.system_neutral2_100);
+                textPrimary = nightMode
+                        ? systemColor(context, android.R.color.system_neutral1_100)
+                        : systemColor(context, android.R.color.system_neutral1_900);
+                textSecondary = nightMode
+                        ? systemColor(context, android.R.color.system_neutral2_200)
+                        : systemColor(context, android.R.color.system_neutral2_700);
+                textTertiary = nightMode
+                        ? systemColor(context, android.R.color.system_neutral2_400)
+                        : systemColor(context, android.R.color.system_neutral2_500);
+                accent = nightMode
+                        ? systemColor(context, android.R.color.system_accent1_200)
+                        : systemColor(context, android.R.color.system_accent1_600);
+                onAccent = nightMode
+                        ? systemColor(context, android.R.color.system_accent1_800)
+                        : systemColor(context, android.R.color.system_accent1_0);
+                accentContainer = nightMode
+                        ? systemColor(context, android.R.color.system_accent1_700)
+                        : systemColor(context, android.R.color.system_accent1_100);
+                onAccentContainer = nightMode
+                        ? systemColor(context, android.R.color.system_accent1_100)
+                        : systemColor(context, android.R.color.system_accent1_900);
+                secondaryContainer = nightMode
+                        ? systemColor(context, android.R.color.system_accent2_700)
+                        : systemColor(context, android.R.color.system_accent2_100);
+                onSecondaryContainer = nightMode
+                        ? systemColor(context, android.R.color.system_accent2_100)
+                        : systemColor(context, android.R.color.system_accent2_900);
+                tertiaryContainer = nightMode
+                        ? systemColor(context, android.R.color.system_accent3_700)
+                        : systemColor(context, android.R.color.system_accent3_100);
+                onTertiaryContainer = nightMode
+                        ? systemColor(context, android.R.color.system_accent3_100)
+                        : systemColor(context, android.R.color.system_accent3_900);
+                neutralContainer = surfaceAlt;
+                onNeutralContainer = textSecondary;
+                advancedContainer = nightMode
+                        ? systemColor(context, android.R.color.system_neutral1_900)
+                        : systemColor(context, android.R.color.system_neutral2_50);
+                masterSwitchTrackOn = accent;
+                masterSwitchThumbOn = onAccent;
+                masterSwitchTrackOff = surfaceAlt;
+                masterSwitchOutlineOff = textTertiary;
+                previewCard = nightMode
+                        ? systemColor(context, android.R.color.system_neutral1_800)
+                        : systemColor(context, android.R.color.system_neutral1_50);
+            } else {
+                windowBackground = pick("#FFEEF1F7", "#FF0F1318");
+                surface = pick("#FFFFFFFF", "#FF1D2126");
+                surfaceAlt = pick("#FFE3E7EE", "#FF2A2E34");
+                textPrimary = pick("#FF191C20", "#FFE2E2E6");
+                textSecondary = pick("#FF44474E", "#FFC4C6D0");
+                textTertiary = pick("#FF74777F", "#FF8E9099");
+                accent = pick("#FF0B57D0", "#FFA8C7FA");
+                onAccent = pick("#FFFFFFFF", "#FF062E6F");
+                accentContainer = pick("#FFB6CCFE", "#FF435174");
+                onAccentContainer = pick("#FF132A56", "#FFD6E2FF");
+                secondaryContainer = pick("#FFD3E3FD", "#FF0842A0");
+                onSecondaryContainer = pick("#FF0842A0", "#FFD3E3FD");
+                tertiaryContainer = pick("#FFE9DDFF", "#FF4F378B");
+                onTertiaryContainer = pick("#FF4F378B", "#FFE9DDFF");
+                neutralContainer = pick("#FFDEE3EB", "#FF333B44");
+                onNeutralContainer = pick("#FF2F3A44", "#FFDEE3EB");
+                advancedContainer = pick("#FFF7F8FB", "#FF191D22");
+                masterSwitchTrackOn = pick("#FF475D92", "#FFB7C6EF");
+                masterSwitchThumbOn = pick("#FFFFFFFF", "#FF304061");
+                masterSwitchTrackOff = pick("#FFE0E2EE", "#FF2E3A57");
+                masterSwitchOutlineOff = pick("#FF787B84", "#FF8E93A6");
+                previewCard = pick("#FFEEF1F7", "#FF2A2E35");
+            }
+            surfaceStroke = withAlpha(textSecondary, 0x1F);
             textDisabled = textTertiary;
-            accent = pick("#FF0B57D0", "#FFA8C7FA");
-            onAccent = pick("#FFFFFFFF", "#FF062E6F");
-            accentContainer = pick("#FFB6CCFE", "#FF435174");
-            onAccentContainer = pick("#FF132A56", "#FFD6E2FF");
             infoContainer = accentContainer;
-            pressedOverlay = pick("#170B57D0", "#17A8C7FA");
+            pressedOverlay = withAlpha(accent, 0x17);
             warning = pick("#FF8C5000", "#FFFFB95C");
             warningContainer = pick("#FFFFDDB3", "#FF4A2800");
             danger = pick("#FFB3261E", "#FFF2B8B5");
             mediaBackground = pick("#FF101114", "#FF050506");
-            advancedContainer = pick("#FFF7F8FB", "#FF191D22");
-            masterSwitchContainer = pick("#FFB6CCFE", "#FF435174");
-            onMasterSwitchContainer = pick("#FF132A56", "#FFD6E2FF");
-            masterSwitchTrackOn = pick("#FF475D92", "#FFB7C6EF");
-            masterSwitchThumbOn = pick("#FFFFFFFF", "#FF304061");
-            masterSwitchTrackOff = pick("#FFE0E2EE", "#FF2E3A57");
-            masterSwitchOutlineOff = pick("#FF787B84", "#FF8E93A6");
-            previewCard = pick("#FFEEF1F7", "#FF2A2E35");
+            masterSwitchContainer = accentContainer;
+            onMasterSwitchContainer = onAccentContainer;
             previewMediaStroke = pick("#24000000", "#33FFFFFF");
             restartPending = pick("#FFC55300", "#FFFFB874");
             onRestartPending = pick("#FFFFFFFF", "#FF4A2800");
         }
 
-        static Palette forConfiguration(Configuration configuration) {
+        static Palette forConfiguration(Context context, Configuration configuration) {
             boolean nightMode = configuration != null
                     && (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK)
                     == Configuration.UI_MODE_NIGHT_YES;
-            return new Palette(nightMode);
+            return new Palette(context, nightMode);
         }
 
+        private static int systemColor(Context context, int colorResourceId) {
+            return context.getColor(colorResourceId);
+        }
+
+        private static int withAlpha(int color, int alpha) {
+            return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+        }
+
+        /**
+         * Leading-icon tones follow the dynamic palettes too: the old fixed hues map onto
+         * primary/secondary/tertiary containers so icons recolor with the wallpaper.
+         */
         int toneContainer(String tone) {
-            String[] colors = toneColors(tone);
-            return Color.parseColor(nightMode ? colors[2] : colors[0]);
+            switch (toneKey(tone)) {
+                case "violet":
+                case "pink":
+                case "amber":
+                    return tertiaryContainer;
+                case "green":
+                case "teal":
+                    return secondaryContainer;
+                case "blue":
+                    return accentContainer;
+                case "red":
+                    return pick("#FFFFDAD6", "#FF8C1D18");
+                default:
+                    return neutralContainer;
+            }
         }
 
         int toneOn(String tone) {
-            String[] colors = toneColors(tone);
-            return Color.parseColor(nightMode ? colors[3] : colors[1]);
+            switch (toneKey(tone)) {
+                case "violet":
+                case "pink":
+                case "amber":
+                    return onTertiaryContainer;
+                case "green":
+                case "teal":
+                    return onSecondaryContainer;
+                case "blue":
+                    return onAccentContainer;
+                case "red":
+                    return pick("#FF8C1D18", "#FFFFDAD6");
+                default:
+                    return onNeutralContainer;
+            }
+        }
+
+        private static String toneKey(String tone) {
+            return tone == null ? "" : tone.toLowerCase(Locale.ROOT);
         }
 
         private int pick(String light, String dark) {
             return Color.parseColor(nightMode ? dark : light);
-        }
-
-        private static String[] toneColors(String tone) {
-            String key = tone == null ? "" : tone.toLowerCase(Locale.ROOT);
-            switch (key) {
-                case "blue":
-                    return new String[] { "#FFD3E3FD", "#FF0842A0", "#FF0842A0", "#FFD3E3FD" };
-                case "violet":
-                    return new String[] { "#FFE9DDFF", "#FF4F378B", "#FF4F378B", "#FFE9DDFF" };
-                case "green":
-                    return new String[] { "#FFC4EED0", "#FF0F5223", "#FF0F5223", "#FFC4EED0" };
-                case "amber":
-                    return new String[] { "#FFFFDF99", "#FF5C4200", "#FF5C4200", "#FFFFDF99" };
-                case "teal":
-                    return new String[] { "#FFB3EBF2", "#FF004F58", "#FF004F58", "#FFB3EBF2" };
-                case "pink":
-                    return new String[] { "#FFFFD8E4", "#FF7D1D3F", "#FF7D1D3F", "#FFFFD8E4" };
-                case "red":
-                    return new String[] { "#FFFFDAD6", "#FF8C1D18", "#FF8C1D18", "#FFFFDAD6" };
-                default:
-                    return new String[] { "#FFDEE3EB", "#FF2F3A44", "#FF333B44", "#FFDEE3EB" };
-            }
         }
     }
 

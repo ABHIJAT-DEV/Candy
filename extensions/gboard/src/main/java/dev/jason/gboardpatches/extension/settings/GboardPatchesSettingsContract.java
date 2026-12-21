@@ -30,6 +30,15 @@ public final class GboardPatchesSettingsContract {
             return Collections.emptyList();
         }
 
+        /**
+         * True when this feature has no settings of its own here and its entry only launches
+         * another screen (for example Gboard's Developer options). The single-page home shows
+         * such features as one launching row instead of inlining an empty screen.
+         */
+        default boolean isLaunchOnly() {
+            return false;
+        }
+
         default void onVisible(FeatureHost host) {
         }
 
@@ -628,6 +637,7 @@ public final class GboardPatchesSettingsContract {
     }
 
     public static final class Section {
+        private final String groupTitle;
         private final String title;
         private final String description;
         private final SectionStyle style;
@@ -639,10 +649,25 @@ public final class GboardPatchesSettingsContract {
 
         public Section(String title, String description, SectionStyle style,
                 List<? extends Row> items) {
+            this(null, title, description, style, items);
+        }
+
+        /**
+         * @param groupTitle subsection heading shown above this section on the single-page
+         *                   home (for example "AI &amp; Voice"), or null when the previous
+         *                   section already introduced the subsection
+         */
+        public Section(String groupTitle, String title, String description, SectionStyle style,
+                List<? extends Row> items) {
+            this.groupTitle = groupTitle;
             this.title = title;
             this.description = description;
             this.style = style == null ? SectionStyle.DEFAULT : style;
             this.items = Collections.unmodifiableList(new ArrayList<>(items));
+        }
+
+        public String getGroupTitle() {
+            return groupTitle;
         }
 
         public String getTitle() {
@@ -819,6 +844,7 @@ public final class GboardPatchesSettingsContract {
         private RowDecoration decoration;
         private String restartKey;
         private Boolean masterToggle;
+        private String ownerTitle;
 
         protected Row(CharSequence title, String summary, boolean enabled) {
             this(title, summary, enabled, null);
@@ -880,6 +906,20 @@ public final class GboardPatchesSettingsContract {
 
         public boolean isMasterToggle() {
             return masterToggle != null && masterToggle;
+        }
+
+        /**
+         * Entry title of the feature this row belongs to, set when rows from many features
+         * share the single-page home so search can highlight the right copy of a row title
+         * that more than one feature uses.
+         */
+        public Row setOwnerTitle(String ownerTitle) {
+            this.ownerTitle = ownerTitle;
+            return this;
+        }
+
+        public String getOwnerTitle() {
+            return ownerTitle;
         }
     }
 
