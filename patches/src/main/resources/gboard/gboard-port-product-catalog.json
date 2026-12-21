@@ -238,7 +238,6 @@
     "voice_mdd_constructor": "method",
     "voice_native_readiness": "method",
     "web_clipboard_create": "method",
-    "writing_official_preference": "method",
     "zhuyin_toggle_popup_action": "method",
     "zhuyin_toggle_popup_target": "method",
     "zhuyin_toggle_preference_factory": "method",
