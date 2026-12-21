@@ -641,6 +641,15 @@
     <string name="gboard_patches_advanced_voice_rambler_auto_stop_seconds">%1$s seconds</string>
     <string name="gboard_patches_advanced_voice_rambler_auto_stop_custom_hint">Seconds (1–59)</string>
     <string name="gboard_patches_advanced_voice_rambler_auto_stop_custom_error">Enter a number of seconds from 1 to 59.</string>
+    <!-- PixelBoard (GPL-3.0) Rambler settings -->
+    <string name="gboard_patches_rambler_header_summary">Configure Rambler AI rewriting and verbatim transcription.</string>
+    <string name="gboard_patches_rambler_section_transcription">Transcription &amp; AI Cleanup</string>
+    <string name="gboard_patches_rambler_use_dictation_summary">Route voice typing through Gemini Rambler. Turn off to use classic Gboard Voice Typing without AI rewriting or summarizing.</string>
+    <string name="gboard_patches_rambler_use_dictation_title">Use Rambler AI Dictation</string>
+    <string name="gboard_patches_rambler_verbatim_summary">Transcribe exact spoken words, repetitions, and sentence structure without summarizing, rephrasing, or dropping details.</string>
+    <string name="gboard_patches_rambler_verbatim_title">Verbatim Dictation Mode</string>
+    <string name="gboard_patches_rambler_voice_summary">Verbatim mode and classic voice fallback.</string>
+    <string name="gboard_patches_rambler_voice_title">Rambler Voice Dictation</string>
     <string name="gboard_patches_advanced_voice_section_behavior">Behavior</string>
     <string name="gboard_patches_advanced_voice_section_information">Information</string>
     <string name="gboard_patches_advanced_voice_section_offline_speech_model">Offline speech model</string>

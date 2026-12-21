@@ -16,6 +16,8 @@ final class GboardSettingsSearchIndexData {
                     "dev.jason.gboardpatches.extension.advancedvoice.GboardAdvancedVoiceSettingsFeature"},
             {"dev.jason.gboardpatches.extension.keyboard.GboardAiVoiceSettingsGroupFeature",
                     "dev.jason.gboardpatches.extension.bluetoothmicrophone.GboardBluetoothMicrophoneSettingsFeature"},
+            {"dev.jason.gboardpatches.extension.keyboard.GboardAiVoiceSettingsGroupFeature",
+                    "dev.jason.gboardpatches.extension.rambler.GboardRamblerVoiceSettingsFeature"},
             {"dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature"},
             {"dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature",
                     "dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature$ModelStatusFeature"},

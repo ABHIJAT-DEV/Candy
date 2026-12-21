@@ -10,6 +10,10 @@ public final class GboardAiWritingToolsSettings {
             "pref_ai_writing_tools_all_keyboards_enabled";
     public static final String PREF_KEY_BACKEND_TYPE =
             "pref_ai_writing_tools_backend_type";
+    public static final String PREF_KEY_BACKEND_RESET_MIGRATED =
+            "pref_backend_force_server_v2";
+    public static final String PREF_KEY_V2_ENABLED =
+            "pref_ai_writing_tools_v2_enabled";
     public static final String BACKEND_GBOARD_SERVER = "GBOARD_SERVER";
     public static final String BACKEND_PRIVATE_INFERENCE_AICORE =
             "PRIVATE_INFERENCE_AICORE";
@@ -17,6 +21,7 @@ public final class GboardAiWritingToolsSettings {
             "PRIVATE_INFERENCE_ASTREA";
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_ALL_KEYBOARDS = true;
+    public static final boolean DEFAULT_V2_ENABLED = false;
     public static final String DEFAULT_BACKEND_TYPE = BACKEND_GBOARD_SERVER;
 
     private GboardAiWritingToolsSettings() {
@@ -27,6 +32,19 @@ public final class GboardAiWritingToolsSettings {
         Context lookupContext = applicationContext != null ? applicationContext : context;
         if (lookupContext == null) {
             return null;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            try {
+                android.os.UserManager um =
+                        (android.os.UserManager) lookupContext.getSystemService(Context.USER_SERVICE);
+                if (um != null && !um.isUserUnlocked()) {
+                    Context dpsContext = lookupContext.createDeviceProtectedStorageContext();
+                    if (dpsContext != null) {
+                        return dpsContext.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
         }
         return lookupContext.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
     }
@@ -47,20 +65,31 @@ public final class GboardAiWritingToolsSettings {
             editor = preferences.edit();
             editor.putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
         }
-        if (!preferences.contains(PREF_KEY_ALL_KEYBOARDS)) {
+        if (!preferences.contains(PREF_KEY_ALL_KEYBOARDS)
+                || !preferences.getBoolean("pref_defaults_migrated_v3", false)) {
             if (editor == null) {
                 editor = preferences.edit();
             }
             editor.putBoolean(PREF_KEY_ALL_KEYBOARDS, DEFAULT_ALL_KEYBOARDS);
+            editor.putBoolean("pref_defaults_migrated_v3", true);
         }
-        if (!preferences.contains(PREF_KEY_BACKEND_TYPE)) {
+        if (!DEFAULT_BACKEND_TYPE.equals(preferences.getString(PREF_KEY_BACKEND_TYPE, null))
+                || !preferences.getBoolean(PREF_KEY_BACKEND_RESET_MIGRATED, false)) {
             if (editor == null) {
                 editor = preferences.edit();
             }
             editor.putString(PREF_KEY_BACKEND_TYPE, DEFAULT_BACKEND_TYPE);
+            editor.putBoolean(PREF_KEY_BACKEND_RESET_MIGRATED, true);
+        }
+        if (!preferences.getBoolean("pref_v2_force_disabled_v1", false)) {
+            if (editor == null) {
+                editor = preferences.edit();
+            }
+            editor.putBoolean(PREF_KEY_V2_ENABLED, false);
+            editor.putBoolean("pref_v2_force_disabled_v1", true);
         }
         if (editor != null) {
-            editor.apply();
+            editor.commit();
         }
     }
 
@@ -95,6 +124,17 @@ public final class GboardAiWritingToolsSettings {
                     preferences.getString(PREF_KEY_BACKEND_TYPE, DEFAULT_BACKEND_TYPE));
         } catch (ClassCastException ignored) {
             return DEFAULT_BACKEND_TYPE;
+        }
+    }
+
+    public static boolean readV2Enabled(SharedPreferences preferences) {
+        if (preferences == null) {
+            return DEFAULT_V2_ENABLED;
+        }
+        try {
+            return preferences.getBoolean(PREF_KEY_V2_ENABLED, DEFAULT_V2_ENABLED);
+        } catch (ClassCastException ignored) {
+            return DEFAULT_V2_ENABLED;
         }
     }
 
@@ -138,6 +178,19 @@ public final class GboardAiWritingToolsSettings {
         }
     }
 
+    public static boolean writeV2Enabled(SharedPreferences preferences, boolean enabled) {
+        if (preferences == null) {
+            return false;
+        }
+        try {
+            return preferences.edit()
+                    .putBoolean(PREF_KEY_V2_ENABLED, enabled)
+                    .commit();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static String sanitizeBackendType(String backendType) {
         if (BACKEND_PRIVATE_INFERENCE_AICORE.equals(backendType)
                 || BACKEND_PRIVATE_INFERENCE_ASTREA.equals(backendType)) {
@@ -152,23 +205,31 @@ public final class GboardAiWritingToolsSettings {
         return new Snapshot(
                 readEnabled(preferences),
                 readAllKeyboardsEnabled(preferences),
-                readBackendType(preferences));
+                readBackendType(preferences),
+                readV2Enabled(preferences));
     }
 
     public static final class Snapshot {
         public final boolean featureEnabled;
         public final boolean allKeyboardsEnabled;
         public final String backendType;
+        public final boolean v2Enabled;
 
         public Snapshot(boolean featureEnabled, boolean allKeyboardsEnabled) {
-            this(featureEnabled, allKeyboardsEnabled, DEFAULT_BACKEND_TYPE);
+            this(featureEnabled, allKeyboardsEnabled, DEFAULT_BACKEND_TYPE, DEFAULT_V2_ENABLED);
         }
 
         public Snapshot(boolean featureEnabled, boolean allKeyboardsEnabled,
                 String backendType) {
+            this(featureEnabled, allKeyboardsEnabled, backendType, DEFAULT_V2_ENABLED);
+        }
+
+        public Snapshot(boolean featureEnabled, boolean allKeyboardsEnabled,
+                String backendType, boolean v2Enabled) {
             this.featureEnabled = featureEnabled;
             this.allKeyboardsEnabled = featureEnabled && allKeyboardsEnabled;
-            this.backendType = backendType;
+            this.backendType = sanitizeBackendType(backendType);
+            this.v2Enabled = false;
         }
     }
 }

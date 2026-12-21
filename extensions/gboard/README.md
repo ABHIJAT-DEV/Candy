@@ -22,3 +22,9 @@ Not copied: upstream `.github/`, README/CHANGELOG, screenshot assets,
 `release-assets/` custom-theme preview zip, `tools/` preview release
 script, generated `patches-list.json`/`patches-bundle.json`, Gradle
 wrapper. Build not yet verified in Candy CI.
+
+AI Writing Tools + Rambler (2026-12-21): ported from
+https://github.com/Akshayykadam/PixelBoard (Akshay Kadam, GPL-3.0),
+`pixelboard-patches/` writingtools + rambler patch/extension code,
+renamed to the `dev.jason.gboardpatches` packages above. PixelBoard
+file headers are kept where present.

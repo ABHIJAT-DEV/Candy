@@ -8,6 +8,7 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.advancedvoice.GboardAdvancedVoiceSettingsFeature;
 import dev.jason.gboardpatches.extension.bluetoothmicrophone.GboardBluetoothMicrophoneSettingsFeature;
+import dev.jason.gboardpatches.extension.rambler.GboardRamblerVoiceSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -32,7 +33,9 @@ public final class GboardAiVoiceSettingsGroupFeature
                 Arrays.asList(
                         new GboardAiWritingToolsSettingsFeature(context),
                         new GboardAdvancedVoiceSettingsFeature(context),
-                        new GboardBluetoothMicrophoneSettingsFeature(context)));
+                        new GboardBluetoothMicrophoneSettingsFeature(context),
+                        // PixelBoard (GPL-3.0) Rambler voice settings.
+                        new GboardRamblerVoiceSettingsFeature(context)));
     }
 
     @Override

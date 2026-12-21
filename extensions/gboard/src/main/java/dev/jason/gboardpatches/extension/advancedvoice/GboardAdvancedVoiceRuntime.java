@@ -11,8 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import dev.jason.gboardpatches.extension.rambler.GboardRamblerOfficialSelectionRuntime;
-import dev.jason.gboardpatches.extension.rambler.GboardRamblerStockPolicy;
+import dev.jason.gboardpatches.extension.rambler.GboardRambler1803StockPolicy;
 
 public final class GboardAdvancedVoiceRuntime {
     private static final String TAG = "GboardPatches";
@@ -40,11 +39,11 @@ public final class GboardAdvancedVoiceRuntime {
                 return stockResult;
             }
             String flagName = readFlagName(receiver);
-            boolean ramblerSelected = GboardAdvancedVoiceStockPolicy.isTargetFlagName(flagName)
-                    && GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess();
+            // PixelBoard (GPL-3.0) Rambler: stock advanced-voice flags plus
+            // the Rambler route policy, as in PixelBoard's runtime.
             Object result = GboardAdvancedVoiceStockPolicy.maybeForceStockFlag(
-                    flagName, stockResult, ramblerSelected);
-            result = GboardRamblerStockPolicy.maybeForceStockRouteValue(flagName, result);
+                    flagName, stockResult);
+            result = GboardRambler1803StockPolicy.maybeForceStockRouteValue(flagName, result);
             if (Boolean.FALSE.equals(stockResult) && Boolean.TRUE.equals(result)) {
                 logInfo("forced " + flagName + " via the flag getter");
             }
