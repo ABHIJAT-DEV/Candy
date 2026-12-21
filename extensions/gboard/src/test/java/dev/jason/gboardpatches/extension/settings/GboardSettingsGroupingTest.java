@@ -104,24 +104,16 @@ public final class GboardSettingsGroupingTest {
                 "new GboardBluetoothMicrophoneSettingsFeature(context)",
                 "new GboardRamblerVoiceSettingsFeature(context)");
         assertInOrder(toolsGroupSource.substring(toolsGroupSource.indexOf("Arrays.asList(")),
-                "new GboardTopRowSwipeSettingsFeature(context)",
-                "new GboardManualIncognitoSettingsFeature(context)",
-                "new GboardLongPressQuickActionsSettingsFeature(context)",
-                "new GboardCursorTrackpadSettingsFeature(context)",
-                "new GboardOcrSettingsFeature(context)",
                 "new GboardFloatingWebSearchSettingsFeature(context)",
-                "new GboardCalculatorSettingsFeature(context)",
                 "new GboardSwipeDismissSettingsFeature(context)");
+        Assert.assertFalse(toolsGroupSource.contains("EditingAccessPoints"));
         assertInOrder(layoutGroupSource.substring(layoutGroupSource.indexOf("Arrays.asList(")),
-                "new GboardSpacebarLogoSettingsFeature(context)",
-                "new GboardCloseProactiveSuggestionsSettingsFeature(context)",
                 "new GboardLatinGlobeKeyIgnoreIntervalSettingsFeature(context)",
                 "new GboardEnglishUppercaseToggleSettingsFeature(context)",
-                "new GboardSymbolFooterOrderSettingsFeature(context)",
                 "new GboardSplitKeyboardSettingsFeature(context)",
-                "new GboardAccessibilityLayoutSettingsFeature(context)",
                 "new GboardRoundedKeyboardSettingsFeature(context)",
-                "new GboardAccessPointCountSettingsFeature(context)");
+                "new GboardFrostedGlassSettingsFeature(context)",
+                "new GboardExpressiveLookSettingsFeature(context)");
         Assert.assertFalse(registrySource.contains("GboardKeyboardSettingsGroupFeature"));
         String more = readSource("src/main/java/dev/jason/gboardpatches/extension/settings/GboardMoreSettingsGroupFeature.java");
         assertInOrder(more, "new GboardDeveloperOptionsSettingsFeature(context)");
@@ -138,15 +130,14 @@ public final class GboardSettingsGroupingTest {
         Assert.assertTrue(availabilitySource.contains("FEATURE_BLUETOOTH_MICROPHONE"));
         Assert.assertTrue(availabilitySource.contains(
                 "dev.jason.gboardpatches.feature.bluetooth_microphone"));
-        Assert.assertTrue(availabilitySource.contains(
+        Assert.assertFalse(availabilitySource.contains(
                 "dev.jason.gboardpatches.feature.close_proactive_suggestions"));
+        Assert.assertFalse(availabilitySource.contains(
+                "dev.jason.gboardpatches.feature.editing_access_points"));
         Assert.assertFalse(availabilitySource.contains(
                 "dev.jason.gboardpatches.feature.flow_mode_animation"));
         Assert.assertFalse(availabilitySource.contains(
                 "dev.jason.gboardpatches.feature.quick_insert"));
-        Assert.assertTrue(availabilitySource.contains("FEATURE_ACCESS_POINT_COUNT"));
-        Assert.assertTrue(availabilitySource.contains(
-                "dev.jason.gboardpatches.feature.access_point_count"));
         Assert.assertTrue(availabilitySource.contains("FEATURE_SWIPE_DISMISS"));
         Assert.assertTrue(availabilitySource.contains(
                 "dev.jason.gboardpatches.feature.swipe_dismiss"));
@@ -179,10 +170,10 @@ public final class GboardSettingsGroupingTest {
     }
 
     @Test
-    public void rootScreenHasOnlyFeaturesSection() throws Exception {
+    public void rootScreenIsSinglePageWithSubsectionsAndInlineRows() throws Exception {
         RecordingHost host = new RecordingHost();
-        FakeFeature symbolFooterFeature = new FakeFeature(
-                "Emojis, stickers & GIFs Tab Order",
+        FakeFeature layoutFeature = new FakeFeature(
+                "Keyboard Layout",
                 "Reorder tabs",
                 true);
         GboardFeatureGroup keyboardGroup = new GboardFeatureGroup(
@@ -192,22 +183,47 @@ public final class GboardSettingsGroupingTest {
                 "Keyboard-level settings for the patches included in this build.",
                 "No keyboard settings available",
                 "This build does not include any keyboard settings features.",
-                Collections.singletonList(symbolFooterFeature));
+                Collections.singletonList(layoutFeature));
+        FakeFeature clipboardFeature = new FakeFeature("Clipboard", "Retention", true);
+        FakeFeature developerFeature = new FakeFeature(
+                "Developer options", "Open Developer options", true, true);
+        GboardFeatureGroup moreGroup = new GboardFeatureGroup(
+                "More settings",
+                "Developer options.",
+                "Gboard",
+                "More settings.",
+                "No additional settings available",
+                "This build does not include any additional settings features.",
+                Collections.singletonList(developerFeature));
 
         GboardPatchesSettingsContract.Screen rootScreen =
                 GboardPatchesSettingsActivity.createRootScreen(
                         host,
-                        Collections.singletonList(keyboardGroup));
+                        Arrays.asList(keyboardGroup, clipboardFeature, moreGroup));
 
         List<?> rootSections = reflectList(rootScreen, "getSections");
-        Assert.assertEquals(1, rootSections.size());
-        Assert.assertEquals("Features", reflectString(rootSections.get(0), "getTitle"));
+        Assert.assertEquals(3, rootSections.size());
+        // Group child: subsection heading once, card titled by the feature, rows inline.
+        Assert.assertEquals("Keyboard", reflectString(rootSections.get(0), "getGroupTitle"));
+        Assert.assertEquals("Keyboard Layout", reflectString(rootSections.get(0), "getTitle"));
+        // Leaf feature: its own section titles stay under its name.
+        Assert.assertEquals("Clipboard", reflectString(rootSections.get(1), "getGroupTitle"));
+        Assert.assertEquals("General", reflectString(rootSections.get(1), "getTitle"));
+        // Launch-only feature stays one launching row under its group title.
+        Assert.assertNull(reflectString(rootSections.get(2), "getGroupTitle"));
+        Assert.assertEquals("More settings", reflectString(rootSections.get(2), "getTitle"));
 
-        Object keyboardRow = findItem(rootScreen, "Keyboard");
-        Assert.assertEquals("NavigationRow", keyboardRow.getClass().getSimpleName());
-        reflectRunnable(keyboardRow, "getAction").run();
+        Object layoutToggle = findItem(rootScreen, "Enable Keyboard Layout");
+        Assert.assertEquals("ToggleRow", layoutToggle.getClass().getSimpleName());
+        Assert.assertEquals("Keyboard Layout", reflectString(layoutToggle, "getOwnerTitle"));
+        Object clipboardToggle = findItem(rootScreen, "Enable Clipboard");
+        Assert.assertEquals("ToggleRow", clipboardToggle.getClass().getSimpleName());
+        Assert.assertEquals("Clipboard", reflectString(clipboardToggle, "getOwnerTitle"));
 
-        Assert.assertSame(keyboardGroup, host.openedFeature);
+        Object developerRow = findItem(rootScreen, "Developer options");
+        Assert.assertEquals("NavigationRow", developerRow.getClass().getSimpleName());
+        reflectRunnable(developerRow, "getAction").run();
+        Assert.assertSame(developerFeature, host.openedFeature);
     }
 
     private static String readSource(String path) throws Exception {
@@ -311,11 +327,23 @@ public final class GboardSettingsGroupingTest {
         private final String title;
         private final String summary;
         private final boolean available;
+        private final boolean launchOnly;
 
         private FakeFeature(String title, String summary, boolean available) {
+            this(title, summary, available, false);
+        }
+
+        private FakeFeature(String title, String summary, boolean available,
+                boolean launchOnly) {
             this.title = title;
             this.summary = summary;
             this.available = available;
+            this.launchOnly = launchOnly;
+        }
+
+        @Override
+        public boolean isLaunchOnly() {
+            return launchOnly;
         }
 
         @Override
@@ -336,12 +364,30 @@ public final class GboardSettingsGroupingTest {
         @Override
         public GboardPatchesSettingsContract.Screen buildScreen(
                 GboardPatchesSettingsContract.FeatureHost host) {
+            if (launchOnly) {
+                return new GboardPatchesSettingsContract.Screen(
+                        title,
+                        "Gboard",
+                        title,
+                        summary,
+                        Collections.emptyList());
+            }
             return new GboardPatchesSettingsContract.Screen(
                     title,
                     "Gboard",
                     title,
                     summary,
-                    Collections.emptyList());
+                    Collections.emptyList(),
+                    Collections.singletonList(new GboardPatchesSettingsContract.Section(
+                            "General",
+                            Collections.singletonList(
+                                    new GboardPatchesSettingsContract.ToggleRow(
+                                            "Enable " + title,
+                                            summary,
+                                            true,
+                                            true,
+                                            value -> {
+                                            })))));
         }
     }
 }

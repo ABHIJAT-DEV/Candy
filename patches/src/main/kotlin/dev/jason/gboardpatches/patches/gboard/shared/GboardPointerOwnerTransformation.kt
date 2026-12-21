@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardVersionBindings
@@ -27,7 +26,6 @@ internal fun interface GboardPointerOwnerTransformation {
 
 internal enum class GboardPointerOwnerFeature {
     ENGLISH_QWERTY,
-    LONG_PRESS_QUICK_ACTIONS,
 }
 
 internal data class GboardPointerOwnerFeatureSpec(
@@ -37,7 +35,6 @@ internal data class GboardPointerOwnerFeatureSpec(
 
 internal val GBOARD_POINTER_OWNER_COMPOSITION_ORDER = listOf(
     GboardPointerOwnerFeature.ENGLISH_QWERTY,
-    GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS,
 )
 
 internal fun interface GboardPointerOwnerTransformationAdapter {
@@ -161,9 +158,6 @@ private fun MutableMethod.requireExactPointerOwnerStockShape() {
 private fun GboardPointerOwnerTransformationContext.requireExactSelectedLifecycleStock(
     selected: Set<GboardPointerOwnerFeature>,
 ) {
-    if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
-        pointerFinishMethod.requireSupportedPointerLifecycleStock(PointerLifecycleRole.FINISH)
-    }
     if (selected.hasPointerCleanupFeature()) {
         pointerCancelMethod.requireSupportedPointerLifecycleStock(PointerLifecycleRole.CANCEL)
         pointerResetMethod.requireSupportedPointerLifecycleStock(PointerLifecycleRole.RESET)
@@ -171,7 +165,6 @@ private fun GboardPointerOwnerTransformationContext.requireExactSelectedLifecycl
 }
 
 private enum class PointerLifecycleRole(val label: String) {
-    FINISH("pointer finish"),
     CANCEL("pointer cancel"),
     RESET("pointer reset"),
 }
@@ -192,16 +185,6 @@ private fun MutableMethod.requireExactPointerLifecycleShape(role: PointerLifecyc
         "${role.label} access drift in $definingClass->$name"
     }
     when (role) {
-        PointerLifecycleRole.FINISH -> {
-            val dispatches = instructions.mapNotNull { it.methodReference() }.count { reference ->
-                reference.definingClass == "Lqmg;" && reference.name == "f" &&
-                    reference.parameterTypes == GboardVersionBindings.gestureDispatch.parameterTypes &&
-                    reference.returnType == GboardVersionBindings.gestureDispatch.returnType
-            }
-            check(parameterTypes == listOf("J", "I") && dispatches == 1) {
-                "pointer finish dispatch shape drift in $definingClass->$name"
-            }
-        }
         PointerLifecycleRole.CANCEL -> {
             check(parameterTypes == listOf("J") && returnInstructionIndices().isNotEmpty()) {
                 "Pointer cancel shape drift in $definingClass->$name"
@@ -238,10 +221,7 @@ private fun MutableMethod.requireExactPointerLifecycleShape(role: PointerLifecyc
 }
 
 private fun Set<GboardPointerOwnerFeature>.hasPointerCleanupFeature(): Boolean =
-    any { feature ->
-        feature == GboardPointerOwnerFeature.ENGLISH_QWERTY ||
-            feature == GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS
-    }
+    GboardPointerOwnerFeature.ENGLISH_QWERTY in this
 
 private fun MutableClass.validatePointerOwnerBindings(
     selected: Set<GboardPointerOwnerFeature>,
@@ -250,10 +230,10 @@ private fun MutableClass.validatePointerOwnerBindings(
         GboardVersionBindings.pointerOwner,
         expectedAccessFlags = AccessFlags.FINAL.value,
     )
-    check(owner.implementation?.registerCount in setOf(
-        GboardPointerOwnerRegisterContract.stockRegisterCount,
-        GboardPointerOwnerRegisterContract.expandedRegisterCount,
-    )) { "Unexpected pointer-owner register contract" }
+    check(
+        owner.implementation?.registerCount ==
+            GboardPointerOwnerRegisterContract.stockRegisterCount
+    ) { "Unexpected pointer-owner register contract" }
     check(
         GboardVersionBindings.pointerOwner.parameterTypes.firstOrNull() ==
             GboardVersionBindings.softKeyViewType.descriptor
@@ -338,23 +318,6 @@ private val POINTER_RUNTIME_CALLS_BY_FEATURE = mapOf(
             "Z",
         ),
     ),
-    GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS to listOf(
-        pointerRuntimeAbi(
-            RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_ENSURE_LONG_PRESS_SCHEDULED,
-            listOf("Ljava/lang/Object;", "Landroid/view/View;"),
-            "V",
-        ),
-        pointerRuntimeAbi(
-            RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_FINISH,
-            listOf("Ljava/lang/Object;"),
-            "V",
-        ),
-        pointerRuntimeAbi(
-            RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_CANCEL,
-            listOf("Ljava/lang/Object;"),
-            "V",
-        ),
-    ),
 )
 
 private val gboardPointerOwnerComposerPatch = bytecodePatch(
@@ -424,9 +387,6 @@ internal class GboardPointerOwnerTransformationContext private constructor(
     var pointerOwnerMethod: MutableMethod = pointerOwnerMethod
         private set
 
-    val pointerFinishMethod: MutableMethod by lazy {
-        GboardVersionBindings.pointerFinish.resolve(ownerClass)
-    }
     val pointerCancelMethod: MutableMethod by lazy {
         GboardVersionBindings.pointerCancel.resolve(ownerClass)
     }
@@ -461,13 +421,10 @@ private fun GboardPointerOwnerTransformationContext.hasAnyTransformationState():
 private fun GboardPointerOwnerTransformationContext.verifyCompleteTransformation(
     selected: Set<GboardPointerOwnerFeature>,
 ) {
-    val hasLongPress = GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected
-    val expectedRegisterCount = if (hasLongPress) {
-        GboardPointerOwnerRegisterContract.expandedRegisterCount
-    } else {
-        GboardPointerOwnerRegisterContract.stockRegisterCount
-    }
-    check(pointerOwnerMethod.implementation?.registerCount == expectedRegisterCount) {
+    check(
+        pointerOwnerMethod.implementation?.registerCount ==
+            GboardPointerOwnerRegisterContract.stockRegisterCount
+    ) {
         "Incomplete Gboard pointer-owner transformation: unexpected register count"
     }
     val hasEnglish = GboardPointerOwnerFeature.ENGLISH_QWERTY in selected
@@ -504,7 +461,6 @@ private fun GboardPointerOwnerTransformationContext.verifyCompleteTransformation
         }
     }
     verifyPointerOwnerCalls(selected)
-    if (hasLongPress) verifyLongPressEntryCopies()
     verifyCleanupCalls(selected)
     pointerOwnerMethod.requireExactPatchedPointerOwnerFingerprint()
 }
@@ -517,34 +473,12 @@ private fun MutableMethod.requireExactPatchedPointerOwnerFingerprint() {
     // register invariants are verified before this point.
 }
 
-private fun GboardPointerOwnerTransformationContext.verifyLongPressEntryCopies() {
-    val instructions = pointerOwnerMethod.implementation!!.instructions
-    val expected = listOf(
-        Triple(Opcode.MOVE_OBJECT_FROM16, 14, 21),
-        Triple(Opcode.MOVE_OBJECT_FROM16, 15, 22),
-        Triple(Opcode.MOVE_FROM16, 16, 23),
-        Triple(Opcode.MOVE_FROM16, 17, 24),
-        Triple(Opcode.MOVE_WIDE_FROM16, 18, 25),
-        Triple(Opcode.MOVE_FROM16, 20, 27),
-    )
-    check(expected.withIndex().all { (index, copy) ->
-        val instruction = instructions.getOrNull(index) as? TwoRegisterInstruction
-            ?: return@all false
-        instruction.opcode == copy.first &&
-            instruction.registerA == copy.second &&
-            instruction.registerB == copy.third
-    }) { "Malformed Gboard Long-press pointer-owner entry copies" }
-}
-
 private fun GboardPointerOwnerTransformationContext.verifyPointerOwnerCalls(
     selected: Set<GboardPointerOwnerFeature>,
 ) {
     val ownerCalls = pointerOwnerMethod.transformationCallIndices()
     val expectedCallCounts = mapOf(
         ENGLISH_OWNER_CALL to if (GboardPointerOwnerFeature.ENGLISH_QWERTY in selected) 1 else 0,
-        LONG_PRESS_OWNER_CALL to if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
-            1 + if (GboardPointerOwnerFeature.ENGLISH_QWERTY in selected) 1 else 0
-        } else 0,
     )
     expectedCallCounts.forEach { (descriptor, count) ->
         check(ownerCalls.count { (_, actual) -> actual == descriptor } == count) {
@@ -570,16 +504,6 @@ private fun GboardPointerOwnerTransformationContext.verifyPointerOwnerCalls(
     check(rIndex >= 0 && acIndex > rIndex) { "Malformed Gboard pointer-owner anchors" }
     val englishIndex = ownerCalls.singleIndexOrNull(ENGLISH_OWNER_CALL)
     check(englishIndex == null || englishIndex < rIndex)
-    ownerCalls.filter { (_, descriptor) -> descriptor == LONG_PRESS_OWNER_CALL }
-        .forEach { (index, _) ->
-            check(pointerOwnerMethod.implementation!!.instructions[index] is RegisterRangeInstruction)
-            val invoke = pointerOwnerMethod.implementation!!.instructions[index] as RegisterRangeInstruction
-            check(pointerOwnerMethod.implementation!!.instructions[index].opcode ==
-                Opcode.INVOKE_STATIC_RANGE)
-            check(invoke.startRegister == GboardPointerOwnerRegisterContract.expandedP0Register)
-            check(invoke.registerCount == 2)
-            check(pointerOwnerMethod.implementation!!.instructions[index + 1].opcode == Opcode.RETURN_VOID)
-        }
     listOfNotNull(englishIndex).forEach { index ->
         val invoke = pointerOwnerMethod.implementation!!.instructions[index] as FiveRegisterInstruction
         val expected = listOf(14, 15, 0, 1)
@@ -595,26 +519,17 @@ private fun GboardPointerOwnerTransformationContext.verifyCleanupCalls(
     selected: Set<GboardPointerOwnerFeature>,
 ) {
     val hasEnglish = GboardPointerOwnerFeature.ENGLISH_QWERTY in selected
-    val hasLongPress = GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected
     val allMethods = ownerClass.methods
-    check(allMethods.sumOf { method -> method.countCalls(LONG_PRESS_FINISH_CALL) } ==
-        if (hasLongPress) pointerFinishMethod.returnInstructionIndices().size else 0)
-    check(allMethods.sumOf { method -> method.countCalls(LONG_PRESS_CANCEL_CALL) } ==
-        if (hasLongPress) 2 else 0)
     mapOf(
         ENGLISH_CLEAR_CALL to hasEnglish,
     ).forEach { (descriptor, enabled) ->
         check(allMethods.sumOf { method -> method.countCalls(descriptor) } == if (enabled) 2 else 0)
     }
-    if (!hasEnglish && !hasLongPress) return
+    if (!hasEnglish) return
 
     val expectedCancelEntry = selected.expectedPointerCancelEntryCalls()
     val expectedCancelOrder = expectedCancelEntry
     val expectedResetOrder = selected.expectedPointerResetEntryCalls()
-    val expectedFinishOrder = listOfNotNull(
-        LONG_PRESS_FINISH_CALL.takeIf { hasLongPress },
-    )
-    pointerFinishMethod.verifyCallsImmediatelyBeforeReturns(expectedFinishOrder)
     pointerCancelMethod.verifyEntryCalls(expectedCancelEntry)
     pointerResetMethod.verifyEntryCalls(expectedResetOrder)
     check(pointerCancelMethod.transformationCallIndices().map { it.second } == expectedCancelOrder)
@@ -623,11 +538,6 @@ private fun GboardPointerOwnerTransformationContext.verifyCleanupCalls(
 
 private fun Set<GboardPointerOwnerFeature>.expectedPointerCancelEntryCalls(): List<MethodCall> =
     buildList {
-        if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in
-            this@expectedPointerCancelEntryCalls
-        ) {
-            add(LONG_PRESS_CANCEL_CALL)
-        }
         if (GboardPointerOwnerFeature.ENGLISH_QWERTY in this@expectedPointerCancelEntryCalls) {
             add(ENGLISH_CLEAR_CALL)
         }
@@ -635,11 +545,6 @@ private fun Set<GboardPointerOwnerFeature>.expectedPointerCancelEntryCalls(): Li
 
 private fun Set<GboardPointerOwnerFeature>.expectedPointerResetEntryCalls(): List<MethodCall> =
     buildList {
-        if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in
-            this@expectedPointerResetEntryCalls
-        ) {
-            add(LONG_PRESS_CANCEL_CALL)
-        }
         if (GboardPointerOwnerFeature.ENGLISH_QWERTY in this@expectedPointerResetEntryCalls) {
             add(ENGLISH_CLEAR_CALL)
         }
@@ -652,40 +557,20 @@ private fun GboardPointerOwnerTransformationContext.verifyExactNormalizedLifecyc
 
     val normalizedOwner = MutableClass(ownerClass)
     val normalized = GboardPointerOwnerTransformationContext.from(normalizedOwner)
-    if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
-        normalized.pointerFinishMethod.removeCallsImmediatelyBeforeReturns(
-            LONG_PRESS_FINISH_CALL,
-        )
-    }
     normalized.pointerCancelMethod.removeEntryCalls(
         selected.expectedPointerCancelEntryCalls(),
     )
     normalized.pointerResetMethod.removeEntryCalls(
         selected.expectedPointerResetEntryCalls(),
     )
-    val normalizedLifecycle = buildList {
-        if (GboardPointerOwnerFeature.LONG_PRESS_QUICK_ACTIONS in selected) {
-            add(normalized.pointerFinishMethod)
-        }
-        add(normalized.pointerCancelMethod)
-        add(normalized.pointerResetMethod)
-    }
+    val normalizedLifecycle = listOf(
+        normalized.pointerCancelMethod,
+        normalized.pointerResetMethod,
+    )
     check(normalizedLifecycle.all { method -> method.transformationCallIndices().isEmpty() }) {
         "Extraneous Pointer-family call after lifecycle normalization"
     }
     normalized.requireExactSelectedLifecycleStock(selected)
-}
-
-private fun MutableMethod.verifyCallsImmediatelyBeforeReturns(expected: List<MethodCall>) {
-    if (expected.isEmpty()) return
-    val instructions = implementation!!.instructions
-    val receiver = receiverRegister()
-    check(returnInstructionIndices().all { returnIndex ->
-        expected.withIndex().all { (offset, descriptor) ->
-            instructions.getOrNull(returnIndex - expected.size + offset)
-                .isExactPointerManagedInvoke(descriptor, receiver)
-        }
-    }) { "Malformed ordered pointer-finish cleanup chain in $definingClass->$name" }
 }
 
 private fun MutableMethod.verifyEntryCalls(expected: List<MethodCall>) {
@@ -694,17 +579,6 @@ private fun MutableMethod.verifyEntryCalls(expected: List<MethodCall>) {
     check(expected.withIndex().all { (index, descriptor) ->
         instructions.getOrNull(index).isExactPointerManagedInvoke(descriptor, receiver)
     }) { "Malformed entry cleanup placement in $definingClass->$name" }
-}
-
-private fun MutableMethod.removeCallsImmediatelyBeforeReturns(descriptor: MethodCall) {
-    val receiver = receiverRegister()
-    returnInstructionIndices().asReversed().forEach { returnIndex ->
-        check(
-            implementation!!.instructions.getOrNull(returnIndex - 1)
-                .isExactPointerManagedInvoke(descriptor, receiver),
-        ) { "Malformed cleanup ${descriptor.render()} before normalization" }
-        implementation!!.removeInstruction(returnIndex - 1)
-    }
 }
 
 private fun MutableMethod.removeEntryCalls(expected: List<MethodCall>) {
@@ -726,12 +600,7 @@ private fun MutableMethod.receiverRegister(): Int {
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction?
     .isExactPointerManagedInvoke(descriptor: MethodCall, receiverRegister: Int): Boolean {
     val invoke = this as? FiveRegisterInstruction ?: return false
-    val expectedOpcode = if (descriptor == ENGLISH_CLEAR_CALL) {
-        Opcode.INVOKE_DIRECT
-    } else {
-        Opcode.INVOKE_STATIC
-    }
-    return opcode == expectedOpcode &&
+    return opcode == Opcode.INVOKE_DIRECT &&
         invoke.registerCount == 1 &&
         invoke.registerC == receiverRegister &&
         methodReference()?.matches(descriptor) == true
@@ -798,10 +667,6 @@ private data class MethodCall(
     fun render(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 }
 
-private fun RuntimeCallId.methodCall(): MethodCall = RuntimeAbiCatalog.abi(this).let { abi ->
-    MethodCall(abi.owner, abi.name, abi.parameters, abi.returnType)
-}
-
 private fun MethodReference.matches(call: MethodCall): Boolean =
     definingClass == call.definingClass &&
         name == call.name &&
@@ -814,22 +679,13 @@ private val ENGLISH_OWNER_CALL by lazy { MethodCall(
     listOf(SOFT_KEY_VIEW_TYPE, "F", "F"),
     "Z",
 )}
-private val LONG_PRESS_OWNER_CALL =
-    RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_ENSURE_LONG_PRESS_SCHEDULED.methodCall()
 private val ENGLISH_CLEAR_CALL by lazy { MethodCall(
     GboardVersionBindings.pointerOwner.ownerDescriptor,
     "jasondevClearEnglishAnchor",
     emptyList(),
     "V",
 )}
-private val LONG_PRESS_CANCEL_CALL =
-    RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_CANCEL.methodCall()
-private val LONG_PRESS_FINISH_CALL =
-    RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_FINISH.methodCall()
 private val ALL_TRANSFORMATION_CALLS by lazy { listOf(
     ENGLISH_OWNER_CALL,
-    LONG_PRESS_OWNER_CALL,
     ENGLISH_CLEAR_CALL,
-    LONG_PRESS_CANCEL_CALL,
-    LONG_PRESS_FINISH_CALL,
 )}

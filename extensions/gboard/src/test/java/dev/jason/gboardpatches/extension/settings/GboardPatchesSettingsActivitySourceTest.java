@@ -235,6 +235,34 @@ public final class GboardPatchesSettingsActivitySourceTest {
                 "scrollState.resetForDirectPath(resolvedPath.size() - 1)"));
     }
 
+    @Test
+    public void settingsUseMaterialYouDynamicColorsAndBottomSheets() throws Exception {
+        String source = readSource(
+                "src/main/java/dev/jason/gboardpatches/extension/settings/"
+                        + "GboardPatchesSettingsActivity.java");
+
+        // Wallpaper dynamic colors on API 31+, fixed palette below it.
+        Assert.assertTrue(source.contains("Build.VERSION_CODES.S"));
+        Assert.assertTrue(source.contains("android.R.color.system_accent1_600"));
+        Assert.assertTrue(source.contains("android.R.color.system_accent1_200"));
+        Assert.assertTrue(source.contains("android.R.color.system_accent2_100"));
+        Assert.assertTrue(source.contains("android.R.color.system_accent3_100"));
+        Assert.assertTrue(source.contains("android.R.color.system_neutral1_50"));
+        Assert.assertTrue(source.contains("android.R.color.system_neutral2_700"));
+        // Choice, value and confirm flows are bottom sheets, not alert dialogs.
+        Assert.assertTrue(extractMethod(source, "public void showPositiveIntegerDialog(")
+                .contains("buildBottomSheetDialog()"));
+        Assert.assertTrue(extractMethod(source, "public void showTextInputDialog(")
+                .contains("buildBottomSheetDialog()"));
+        Assert.assertTrue(extractMethod(source, "private void showConfirmDialog(")
+                .contains("buildBottomSheetDialog()"));
+        Assert.assertTrue(extractMethod(source, "public void showChoiceDialog(")
+                .contains("palette.accentContainer"));
+        // Single page: root inlines feature sections under subsection headings.
+        Assert.assertTrue(source.contains("appendFeatureSections("));
+        Assert.assertTrue(source.contains("buildGroupTitle("));
+    }
+
     private static String readSource(String path) throws Exception {
         return new String(Files.readAllBytes(Path.of(path)), StandardCharsets.UTF_8);
     }

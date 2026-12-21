@@ -45,7 +45,7 @@ public final class GboardClipboardCountdownLifecycleTest {
     @Before public void setUp() throws Exception {
         fixture = new GboardClipboardRuntimeBehaviorTest();
         fixture.setUp();
-        settings(3_600_000L);
+        settings(GboardClipboardSettings.TTL_48_HOURS_MS);
         ui = (GboardClipboardUiHookAdapter) invoke("newUiAdapter", new Class<?>[0]);
         Field field = GboardClipboardUiHookAdapter.class.getDeclaredField("support");
         field.setAccessible(true);
@@ -231,10 +231,10 @@ public final class GboardClipboardCountdownLifecycleTest {
         assertResumed();
     }
 
-    @Test public void disablingCountdownStopsVisibleTimerAndRestoresPayload() {
+    @Test public void disablingClipboardStopsVisibleTimerAndRestoresPayload() {
         bind("payload");
         controller.get().getSharedPreferences(GboardClipboardSettings.PREF_FILE, Context.MODE_PRIVATE)
-                .edit().putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_SHOW_COUNTDOWN, false).commit();
+                .edit().putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, false).commit();
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
         assertEquals("payload", label.getText().toString());
         assertIdle();
@@ -244,7 +244,7 @@ public final class GboardClipboardCountdownLifecycleTest {
         for (Object clip : new Object[] {
                 newClip(true, false, System.currentTimeMillis()),
                 newClip(false, true, System.currentTimeMillis()),
-                newClip(false, false, System.currentTimeMillis() - 7_200_000L)}) {
+                newClip(false, false, System.currentTimeMillis() - 49L * 3_600_000L)}) {
             items.set(1, clip);
             bind("payload");
             assertEquals(0, label.posts);
@@ -265,9 +265,8 @@ public final class GboardClipboardCountdownLifecycleTest {
     }
 
     private void settings(long ttl) {
-        invoke("setRuntimePreferences", new Class<?>[] {long.class, int.class, int.class,
-                boolean.class, boolean.class, boolean.class, String.class, int.class},
-                ttl, 100, 5, true, false, false, "newest_first", 2);
+        invoke("setRuntimePreferences", new Class<?>[] {long.class, int.class},
+                ttl, 100);
     }
 
     private void layout() { parent.getViewTreeObserver().dispatchOnGlobalLayout(); }

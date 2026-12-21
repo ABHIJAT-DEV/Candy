@@ -59,9 +59,7 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
     val customReferences = instructions.count {
         it.isMethodReference(CUSTOM_SYMBOLS_RUNTIME_DESCRIPTOR)
     }
-    if (state == GboardExpressionCorpusPatchState.CUSTOM_ONLY ||
-        state == GboardExpressionCorpusPatchState.COMPOSED
-    ) {
+    if (state == GboardExpressionCorpusPatchState.CUSTOM_ONLY) {
         check(customReferences == 1) {
             "Completed Custom Symbols state is missing its exact runtime delegate"
         }
@@ -69,7 +67,7 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
         return this
     }
     check(customReferences == 0) {
-        "Stock/Tab-only expression corpus state contains an orphan Custom Symbols delegate"
+        "Stock expression corpus state contains an orphan Custom Symbols delegate"
     }
 
     val collectCallIndex = collectCallIndices.last()

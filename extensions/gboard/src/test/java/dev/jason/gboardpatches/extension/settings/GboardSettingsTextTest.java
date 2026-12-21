@@ -86,21 +86,21 @@ public final class GboardSettingsTextTest {
     @Test
     public void quantityProjectionUsesTheSameLocaleAuthority() {
         Assert.assertEquals(
-                "1 minute",
+                "1 result",
                 GboardSettingsText.resolveStableQuantityForTesting(
-                        R.plurals.gboard_patches_minutes,
+                        R.plurals.gboard_patches_search_results,
                         "en",
                         1));
         Assert.assertEquals(
-                "2 minutes",
+                "2 results",
                 GboardSettingsText.resolveStableQuantityForTesting(
-                        R.plurals.gboard_patches_minutes,
+                        R.plurals.gboard_patches_search_results,
                         "en",
                         2));
         Assert.assertEquals(
-                "2 minutes",
+                "2 results",
                 GboardSettingsText.resolveStableQuantityForTesting(
-                        R.plurals.gboard_patches_minutes,
+                        R.plurals.gboard_patches_search_results,
                         "zh-Hant",
                         2));
     }

@@ -132,7 +132,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
 
     @Test
     public void adapterKeepsAPinnedClipThatIsNotStoredYet() throws Throwable {
-        setRuntimePreferences(-1L, -1, 5, false, false, false, "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, -1);
         long now = System.currentTimeMillis();
         Object clip = newClip(1L, now - 1_000L, 0, false, false);
         Object older = newClip(2L, now - 2_000L, 0, false, false);
@@ -160,29 +160,44 @@ public final class GboardClipboardRuntimeBehaviorTest {
     public void customSnapshotReadersNeverOpenAnEditor() {
         Map<String, Object> values = new HashMap<String, Object>();
         values.put(GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_MS,
-                GboardClipboardSettings.PREF_VALUE_CUSTOM);
-        values.put(GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_CUSTOM_MINUTES, 7);
+                Long.toString(GboardClipboardSettings.TTL_24_HOURS_MS));
         values.put(GboardClipboardSettings.PREF_KEY_CLIPBOARD_MAX_COUNT,
                 GboardClipboardSettings.PREF_VALUE_CUSTOM);
         values.put(GboardClipboardSettings.PREF_KEY_CLIPBOARD_MAX_COUNT_CUSTOM, 13);
-        values.put(GboardClipboardSettings.PREF_KEY_CLIPBOARD_CONTENT_MAX_LINES,
-                GboardClipboardSettings.PREF_VALUE_CUSTOM);
-        values.put(GboardClipboardSettings.PREF_KEY_CLIPBOARD_CONTENT_MAX_LINES_CUSTOM, 11);
         CountingPreferences snapshot = new CountingPreferences(values);
 
-        Assert.assertEquals(7L * GboardClipboardSettings.MINUTE_MS,
+        Assert.assertEquals(GboardClipboardSettings.TTL_24_HOURS_MS,
                 GboardClipboardSettings.readClipboardTtlMs(snapshot.preferences));
         Assert.assertEquals(13,
                 GboardClipboardSettings.readClipboardMaxCount(snapshot.preferences));
-        Assert.assertEquals(11,
+        // Metadata and layout defaults are baked in, whatever older builds stored.
+        Assert.assertEquals(GboardClipboardSettings.DEFAULT_CLIPBOARD_CONTENT_MAX_LINES,
                 GboardClipboardSettings.readClipboardContentMaxLines(snapshot.preferences));
+        Assert.assertEquals(GboardClipboardSettings.DEFAULT_CLIPBOARD_COLUMN_COUNT,
+                GboardClipboardSettings.readClipboardColumnCount(snapshot.preferences));
+        Assert.assertTrue(GboardClipboardSettings.readClipboardShowCountdown(
+                snapshot.preferences));
+        Assert.assertFalse(GboardClipboardSettings.readClipboardShowCreationTime(
+                snapshot.preferences));
+        Assert.assertTrue(GboardClipboardSettings.readClipboardShowOrderIndex(
+                snapshot.preferences));
         Assert.assertEquals(0, snapshot.editCalls);
     }
 
     @Test
+    public void legacyTtlValuesNormalizeTo48Hours() {
+        for (String legacy : new String[] {"-1", "60000", "3600000", "custom"}) {
+            Map<String, Object> values = new HashMap<String, Object>();
+            values.put(GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_MS, legacy);
+            CountingPreferences snapshot = new CountingPreferences(values);
+            Assert.assertEquals(GboardClipboardSettings.TTL_48_HOURS_MS,
+                    GboardClipboardSettings.readClipboardTtlMs(snapshot.preferences));
+        }
+    }
+
+    @Test
     public void cardPreviewTemporarilyLimitsBindTextAndRestoresFullModel() throws Throwable {
-        setRuntimePreferences(-1L, 100, 5, false, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, 100);
         context.getSharedPreferences(GboardClipboardSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(
@@ -206,13 +221,13 @@ public final class GboardClipboardRuntimeBehaviorTest {
         ui.afterItemBind(adapter, holder, 1);
 
         Assert.assertEquals(fullText, getClipText(clip));
-        Assert.assertEquals(1_000, textView.getText().length());
+        Assert.assertTrue(textView.getText().toString()
+                .endsWith(fullText.substring(0, 1_000)));
     }
 
     @Test
     public void cardPreviewDisabledKeepsFullModelDuringBind() throws Throwable {
-        setRuntimePreferences(-1L, 100, 5, false, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, 100);
         String fullText = "B".repeat(30_000);
         Object clip = newClip(9L, System.currentTimeMillis(), 0, false, false);
         setClipText(clip, fullText);
@@ -225,12 +240,12 @@ public final class GboardClipboardRuntimeBehaviorTest {
         Assert.assertEquals(fullText, getClipText(clip));
         ui.afterItemBind(adapter, holder, 1);
         Assert.assertEquals(fullText, getClipText(clip));
+        Assert.assertTrue(textView.getText().toString().endsWith(fullText));
     }
 
     @Test
     public void sensitiveClipboardContentFollowsSettingAndRestoresMask() throws Throwable {
-        setRuntimePreferences(-1L, 100, 5, false, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, 100);
         SharedPreferences preferences = context.getSharedPreferences(
                 GboardClipboardSettings.PREF_FILE,
                 Context.MODE_PRIVATE);
@@ -249,7 +264,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
         GboardClipboardUiHookAdapter ui = newUiAdapter();
 
         ui.afterItemBind(adapter, holder, 1);
-        Assert.assertEquals(originalText, textView.getText().toString());
+        Assert.assertTrue(textView.getText().toString().endsWith(originalText));
 
         preferences.edit()
                 .putBoolean(
@@ -259,14 +274,14 @@ public final class GboardClipboardRuntimeBehaviorTest {
         textView.setText(originalText);
         ui.afterItemBind(adapter, holder, 1);
 
-        Assert.assertEquals("•".repeat(originalText.length()), textView.getText().toString());
+        Assert.assertTrue(textView.getText().toString()
+                .endsWith("•".repeat(originalText.length())));
         Assert.assertEquals(originalText, getClipText(clip));
     }
 
     @Test
     public void sensitiveRevealRespectsCardPreviewLimit() throws Throwable {
-        setRuntimePreferences(-1L, 100, 5, false, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, 100);
         context.getSharedPreferences(GboardClipboardSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(
@@ -289,13 +304,12 @@ public final class GboardClipboardRuntimeBehaviorTest {
         ui.afterItemBind(adapter, holder, 1);
 
         Assert.assertEquals(fullText, getClipText(clip));
-        Assert.assertEquals(fullText.substring(0, 1_000), textView.getText().toString());
+        Assert.assertTrue(textView.getText().toString().endsWith(fullText.substring(0, 1_000)));
     }
 
     @Test
     public void sensitiveRevealRequiresClipboardEnhancementsEnabled() throws Throwable {
-        setRuntimePreferences(-1L, 100, 5, false, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, 100);
         context.getSharedPreferences(GboardClipboardSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, false)
@@ -320,7 +334,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
     @Test
     public void loaderPreservesSectionsSupportsTtlSmallerAndMoreThanFiveGroups()
             throws Throwable {
-        setRuntimePreferences(-1L, -1, 5, true, false, false, "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, -1);
         long now = System.currentTimeMillis();
         List<Object> sevenGroups = new ArrayList<Object>();
         for (int i = 0; i < 7; i++) {
@@ -334,12 +348,11 @@ public final class GboardClipboardRuntimeBehaviorTest {
         Assert.assertEquals(12, expanded.size());
         assertHeaderCounts(expanded);
 
-        setRuntimePreferences(60_000L, 100, 5, true, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         Object recent = newClip(1L, now - 10_000L, 0, false, false);
-        Object expired = newClip(2L, now - 120_000L, 0, false, false);
-        Object pinned = newClip(3L, now - 180_000L, 1, true, false);
-        Object special = newClip(4L, now - 240_000L, 2, false, true);
+        Object expired = newClip(2L, now - 25L * 3_600_000L, 0, false, false);
+        Object pinned = newClip(3L, now - 26L * 3_600_000L, 1, true, false);
+        Object special = newClip(4L, now - 27L * 3_600_000L, 2, false, true);
         setQueryItems(Arrays.asList(recent, expired, pinned, special));
         setStaticLong("cgm", "lastVisibleTimestamp", 0L);
 
@@ -354,8 +367,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
 
     @Test
     public void loaderKeepsPinnedPrimaryClipOutOfRecent() throws Throwable {
-        setRuntimePreferences(60_000L, 100, 5, true, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         long now = System.currentTimeMillis();
         Object older = newClip(1L, now - 10_000L, 0, false, false);
         Object pinnedPrimary = newClip(2L, now - 5_000L, 1, true, false);
@@ -373,14 +385,13 @@ public final class GboardClipboardRuntimeBehaviorTest {
 
     @Test
     public void loaderStillAddsExpiredUnpinnedPrimaryClipToRecent() throws Throwable {
-        setRuntimePreferences(60_000L, 100, 5, true, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         long now = System.currentTimeMillis();
         Object recent = newClip(1L, now - 10_000L, 0, false, false);
-        Object expiredPrimary = newClip(2L, now - 120_000L, 0, false, false);
+        Object expiredPrimary = newClip(2L, now - 25L * 3_600_000L, 0, false, false);
         setQueryItems(Arrays.asList(recent, expiredPrimary));
         setStaticLong("cgm", "lastVisibleTimestamp", 0L);
-        setStaticLong("fsl", "primaryTimestamp", now - 120_000L);
+        setStaticLong("fsl", "primaryTimestamp", now - 25L * 3_600_000L);
 
         List<?> result = (List<?>) newLoaderAdapter().maybeBuildLoaderResult(newLoaderReceiver());
 
@@ -391,7 +402,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
     @Test
     public void adapterRestoresGreaterThanFiveGroupAssemblies() throws Throwable {
         long now = System.currentTimeMillis();
-        setRuntimePreferences(-1L, -1, 5, false, false, false, "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_48_HOURS_MS, -1);
         List<Object> expected = new ArrayList<Object>();
         for (int i = 0; i < 7; i++) {
             expected.add(newClip(10L + i, now - (i * 1000L), 0, false, false));
@@ -407,8 +418,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
     @Test
     public void bindUsesTargetHolderInstantPreviewAndDoesNotDuplicateMetadata() throws Throwable {
         long timestamp = System.currentTimeMillis() - 5_000L;
-        setRuntimePreferences(60_000L, 100, 10, true, true, true,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         setStaticLong("fsl", "primaryTimestamp", timestamp);
         Object clip = newClip(41L, timestamp, 0, false, false);
         Object second = newClip(40L, timestamp - 1_000L, 0, false, false);
@@ -426,14 +436,13 @@ public final class GboardClipboardRuntimeBehaviorTest {
         Assert.assertEquals(1, count(rendered, "payload"));
         Assert.assertEquals(1, count(rendered, "primary"));
         Assert.assertTrue(rendered.contains("[1]"));
-        Assert.assertEquals(10, textView.getMaxLines());
+        Assert.assertEquals(5, textView.getMaxLines());
     }
 
     @Test
     public void recycledHolderKeepsNewStockPayloadWhenBindingDifferentItem() throws Throwable {
         long now = System.currentTimeMillis();
-        setRuntimePreferences(60_000L, 100, 5, false, false, true,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         Object first = newClip(51L, now - 1_000L, 0, false, false);
         Object second = newClip(50L, now - 2_000L, 0, false, false);
         Object adapter = newAdapter(assemblyWithRecent(Arrays.asList(first, second)), 2, 0);
@@ -456,8 +465,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
     @Test
     public void recycledHolderKeepsEditedStockPayloadWhenClipIdUnchanged() throws Throwable {
         long now = System.currentTimeMillis();
-        setRuntimePreferences(60_000L, 100, 5, false, false, true,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         Object clip = newClip(61L, now - 1_000L, 0, false, false);
         Object adapter = newAdapter(assemblyWithRecent(Arrays.asList(clip)), 1, 0);
         TextView textView = new TextView(context);
@@ -480,8 +488,7 @@ public final class GboardClipboardRuntimeBehaviorTest {
     public void recycledHolderKeepsDifferentClipPayloadEqualToPreviousRenderedText()
             throws Throwable {
         long now = System.currentTimeMillis();
-        setRuntimePreferences(60_000L, 100, 5, false, false, true,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         Object first = newClip(91L, now - 1_000L, 0, false, false);
         Object second = newClip(90L, now - 2_000L, 0, false, false);
         Object adapter = newAdapter(assemblyWithRecent(Arrays.asList(first, second)), 2, 0);
@@ -496,14 +503,16 @@ public final class GboardClipboardRuntimeBehaviorTest {
         textView.setText(secondStockPayload);
         ui.afterItemBind(adapter, holder, 2);
 
-        Assert.assertEquals("[2]\n" + secondStockPayload, textView.getText().toString());
+        String rendered = textView.getText().toString();
+        Assert.assertTrue(rendered.startsWith("[2]\n["));
+        Assert.assertTrue(rendered.endsWith("\npayload-A"));
+        Assert.assertEquals(1, count(rendered, "payload-A"));
     }
 
     @Test
     public void disabledBindPreservesMetadataLikeStockPayloadAfterRecycling() throws Throwable {
         long now = System.currentTimeMillis();
-        setRuntimePreferences(60_000L, 100, 5, false, false, true,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         Object first = newClip(101L, now - 1_000L, 0, false, false);
         Object second = newClip(100L, now - 2_000L, 0, false, false);
         Object adapter = newAdapter(assemblyWithRecent(Arrays.asList(first, second)), 2, 0);
@@ -524,34 +533,9 @@ public final class GboardClipboardRuntimeBehaviorTest {
     }
 
     @Test
-    public void metadataFreeBindPreservesMetadataLikeStockPayloadAfterRecycling()
-            throws Throwable {
-        long now = System.currentTimeMillis();
-        setRuntimePreferences(60_000L, 100, 5, false, false, true,
-                "newest_first", 2);
-        Object first = newClip(111L, now - 1_000L, 0, false, false);
-        Object second = newClip(110L, now - 2_000L, 0, false, false);
-        Object adapter = newAdapter(assemblyWithRecent(Arrays.asList(first, second)), 2, 0);
-        TextView textView = new TextView(context);
-        textView.setText("payload-A");
-        textView.setMaxLines(5);
-        Object holder = construct("fsa", new Class<?>[] { TextView.class }, textView);
-        GboardClipboardUiHookAdapter ui = newUiAdapter();
-        ui.afterItemBind(adapter, holder, 1);
-
-        setRuntimePreferences(60_000L, 100, 5, false, false, false,
-                "newest_first", 2);
-        textView.setText("[1]\nstock-payload-B");
-        ui.afterItemBind(adapter, holder, 2);
-
-        Assert.assertEquals("[1]\nstock-payload-B", textView.getText().toString());
-    }
-
-    @Test
     public void bindStripsStaleMetadataWhenActiveBindingIsMissing() throws Throwable {
         long now = System.currentTimeMillis();
-        setRuntimePreferences(60_000L, 100, 5, false, false, true,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         Object clip = newClip(71L, now - 1_000L, 0, false, false);
         Object adapter = newAdapter(assemblyWithRecent(Arrays.asList(clip)), 1, 0);
         TextView textView = new TextView(context);
@@ -570,14 +554,13 @@ public final class GboardClipboardRuntimeBehaviorTest {
     public void pruneAppliesTtlAndRetainMaxWithCleanupBeforeDeleteAndPreservation()
             throws Throwable {
         long now = System.currentTimeMillis();
-        long primaryTimestamp = now - 400_000L;
-        setRuntimePreferences(60_000L, 3, 5, false, false, false,
-                "newest_first", 2);
+        long primaryTimestamp = now - 25L * 3_600_000L;
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 3);
         setStaticLong("fsl", "primaryTimestamp", primaryTimestamp);
-        provider.rows.add(new Row(10L, now - 500_000L, 1));
-        provider.rows.add(new Row(11L, now - 500_000L, 2));
+        provider.rows.add(new Row(10L, now - 30L * 3_600_000L, 1));
+        provider.rows.add(new Row(11L, now - 30L * 3_600_000L, 2));
         provider.rows.add(new Row(2L, primaryTimestamp, 0));
-        provider.rows.add(new Row(3L, now - 300_000L, 0));
+        provider.rows.add(new Row(3L, now - 26L * 3_600_000L, 0));
         provider.rows.add(new Row(4L, now - 1_000L, 0));
         provider.rows.add(new Row(5L, now - 2_000L, 0));
         provider.rows.add(new Row(6L, now - 3_000L, 0));
@@ -603,10 +586,9 @@ public final class GboardClipboardRuntimeBehaviorTest {
     @Test
     public void pruneDoesNotDeleteExpiredItemWhenCleanupFails() throws Throwable {
         long now = System.currentTimeMillis();
-        setRuntimePreferences(60_000L, 100, 5, false, false, false,
-                "newest_first", 2);
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
         setStaticLong("fsl", "cleanupFailureId", 81L);
-        provider.rows.add(new Row(81L, now - 120_000L, 0));
+        provider.rows.add(new Row(81L, now - 25L * 3_600_000L, 0));
         provider.rows.add(new Row(82L, now - 1_000L, 0));
         Object dataHandler = construct("fsl",
                 new Class<?>[] { Context.class, boolean.class, int.class },
@@ -626,24 +608,13 @@ public final class GboardClipboardRuntimeBehaviorTest {
     }
 
     @Test
-    public void columnOverrideSupportsOneTwoThreeStockAndDisabledPassThrough() throws Throwable {
-        for (int columns : new int[] { 1, 2, 3, 4, 10 }) {
-            setRuntimePreferences(60_000L, 100, 5, false, false, false,
-                    "newest_first", columns);
-            GboardClipboardRuntimeSupport support = new GboardClipboardRuntimeSupport();
-            Object receiver = construct("ClipboardKeyboard1803Stub",
-                    new Class<?>[] { Context.class, Object.class }, context, new Object());
-            Assert.assertEquals(Integer.valueOf(columns),
-                    new GboardClipboardColumnCountFeature(support).resolveOverride(receiver));
-        }
-
-        setRuntimePreferences(60_000L, 100, 5, false, false, false,
-                "newest_first", 11);
-        GboardClipboardRuntimeSupport invalidSupport = new GboardClipboardRuntimeSupport();
+    public void columnOverrideIsBakedToTwoAndDisabledPassesThrough() throws Throwable {
+        setRuntimePreferences(GboardClipboardSettings.TTL_24_HOURS_MS, 100);
+        GboardClipboardRuntimeSupport support = new GboardClipboardRuntimeSupport();
         Object receiver = construct("ClipboardKeyboard1803Stub",
                 new Class<?>[] { Context.class, Object.class }, context, new Object());
         Assert.assertEquals(Integer.valueOf(2),
-                new GboardClipboardColumnCountFeature(invalidSupport).resolveOverride(receiver));
+                new GboardClipboardColumnCountFeature(support).resolveOverride(receiver));
 
         context.getSharedPreferences(GboardClipboardSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit().putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, false)
@@ -777,23 +748,14 @@ public final class GboardClipboardRuntimeBehaviorTest {
         field.setLong(null, value);
     }
 
-    private void setRuntimePreferences(long ttlMs, int maxCount, int previewLines,
-            boolean countdown, boolean creation, boolean order, String orderMode, int columns) {
+    private void setRuntimePreferences(long ttlMs, int maxCount) {
         context.getSharedPreferences(GboardClipboardSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, true)
-                .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_SHOW_COUNTDOWN, countdown)
-                .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_SHOW_CREATION_TIME, creation)
-                .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_SHOW_ORDER_INDEX, order)
-                .putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ORDER_INDEX_MODE, orderMode)
                 .putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_TTL_MS,
                         Long.toString(ttlMs))
                 .putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_MAX_COUNT,
                         Integer.toString(maxCount))
-                .putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_CONTENT_MAX_LINES,
-                        Integer.toString(previewLines))
-                .putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_COLUMN_COUNT,
-                        Integer.toString(columns))
                 .commit();
     }
 

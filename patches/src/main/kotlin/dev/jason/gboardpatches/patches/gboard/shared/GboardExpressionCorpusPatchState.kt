@@ -6,8 +6,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 internal enum class GboardExpressionCorpusPatchState {
     STOCK,
     CUSTOM_ONLY,
-    TAB_ONLY,
-    COMPOSED,
 }
 
 internal fun MutableMethod.requireGboardExpressionCorpusPatchState():
@@ -28,8 +26,6 @@ internal fun MutableMethod.requireGboardExpressionCorpusPatchState():
     return when (fingerprint) {
         STOCK_FINGERPRINT -> GboardExpressionCorpusPatchState.STOCK
         CUSTOM_ONLY_FINGERPRINT -> GboardExpressionCorpusPatchState.CUSTOM_ONLY
-        TAB_ONLY_FINGERPRINT -> GboardExpressionCorpusPatchState.TAB_ONLY
-        COMPOSED_FINGERPRINT -> GboardExpressionCorpusPatchState.COMPOSED
         else -> error(
             "Unexpected expression corpus structure in $EXPRESSION_CORPUS_MANAGER_DESCRIPTOR: " +
                 fingerprint,
@@ -49,7 +45,3 @@ private const val STOCK_FINGERPRINT =
     "ec1c805ab4a8613109f130319f42e16ce56369c191dc6865918cca5baed06003"
 private const val CUSTOM_ONLY_FINGERPRINT =
     "e11b1c1032729290f94d41d4e5bd5b4da8951e0460583272d391293d6f97b40c"
-private const val TAB_ONLY_FINGERPRINT =
-    "7cda0bf812864a2370f5480d8496974f9566658eb6dc1c7505a7317bfb327663"
-private const val COMPOSED_FINGERPRINT =
-    "035f04de4042e63dc80cc21f9492f041c7d35f52998f350e4da52000b9925574"

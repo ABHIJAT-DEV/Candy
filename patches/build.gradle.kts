@@ -270,8 +270,7 @@ tasks {
 // Gboard patches, copied from jasonwu1994/Gboard-patches (GPL-3.0) at
 // b699763. Build logic below is the source patches/build.gradle.kts adapted:
 // Candy keeps its own about{}, group and generatePatchesList; the source
-// syncExtension test wiring points at Candy payload projects instead of
-// :extensions:extension/:extensions:calculator.
+// syncExtension test wiring points at Candy payload projects.
 // ---------------------------------------------------------------------------
 
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")

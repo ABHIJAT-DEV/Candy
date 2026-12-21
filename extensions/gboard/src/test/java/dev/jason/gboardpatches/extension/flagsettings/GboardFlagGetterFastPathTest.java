@@ -11,10 +11,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
-import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountRuntime;
-import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountSettings;
-import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsRuntime;
-import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsRuntime;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettings;
@@ -31,10 +27,7 @@ public final class GboardFlagGetterFastPathTest {
         oldWritingContext = contextField(GboardAiWritingToolsRuntime.class).get(null);
         contextField(GboardFlagRuntimeContext.class).set(null, context);
         contextField(GboardAiWritingToolsRuntime.class).set(null, context);
-        preferences().edit().clear()
-                .putBoolean(GboardCloseProactiveSuggestionsSettings.PREF_KEY_ENABLED, true)
-                .putBoolean(GboardAccessPointCountSettings.PREF_KEY_ENABLED, true)
-                .putInt(GboardAccessPointCountSettings.PREF_KEY_COUNT, 7).commit();
+        preferences().edit().clear().commit();
         context.getSharedPreferences(GboardAiWritingToolsSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit().clear().commit();
         context.lookups = 0;
@@ -43,14 +36,6 @@ public final class GboardFlagGetterFastPathTest {
     @After public void tearDown() throws Exception {
         contextField(GboardFlagRuntimeContext.class).set(null, oldFlagContext);
         contextField(GboardAiWritingToolsRuntime.class).set(null, oldWritingContext);
-    }
-
-    @Test public void thousandUnrelatedFlagsDoNotReadSettingsInTwoDelegates() {
-        for (int i = 0; i < 1000; i++) {
-            assertSame(Boolean.FALSE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue("unrelated", Boolean.FALSE));
-            assertSame(Boolean.FALSE, GboardAccessPointCountRuntime.applyFlagValue("unrelated", Boolean.FALSE));
-        }
-        assertEquals(0, context.lookups);
     }
 
     @Test public void writingToolsDoesNotSnapshotThousandUnrelatedFlags() {
@@ -62,25 +47,12 @@ public final class GboardFlagGetterFastPathTest {
     }
 
     @Test public void targetNamesWithWrongTypesDoNotReadSettings() {
-        assertSame("wrong", GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
-                "enable_close_proactive_suggestions_access_point", "wrong"));
-        assertSame(Boolean.FALSE, GboardAccessPointCountRuntime.applyFlagValue("config_max_access_points", Boolean.FALSE));
         assertSame("wrong", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_tools"), "wrong"));
         assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 new FlagCarrier("writing_tools_v2_backend_type"), Boolean.FALSE));
         assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 new FlagCarrier("writing_helper_model_version"), Boolean.FALSE));
         assertEquals(0, context.lookups);
-    }
-
-    @Test public void targetFlagsKeepOverridesAndObserveSettingChanges() {
-        assertSame(Boolean.TRUE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
-                "enable_close_proactive_suggestions_access_point", Boolean.FALSE));
-        assertEquals(Long.valueOf(7), GboardAccessPointCountRuntime.applyFlagValue("config_max_access_points", 5L));
-        assertTrue(context.lookups > 0);
-        preferences().edit().putBoolean(GboardCloseProactiveSuggestionsSettings.PREF_KEY_ENABLED, false).commit();
-        assertSame(Boolean.FALSE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
-                "enable_close_proactive_suggestions_access_point", Boolean.FALSE));
     }
 
     @Test public void writingToolsKeepsBooleanStringAndLongOverridesAndCanBeDisabled() {

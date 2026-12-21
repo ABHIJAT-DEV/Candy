@@ -11,12 +11,6 @@ import android.view.View;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
-import dev.jason.gboardpatches.extension.editingaccesspoints.EditorAction;
-import dev.jason.gboardpatches.extension.editingaccesspoints.EditorActionSession;
-import dev.jason.gboardpatches.extension.longpressquickactions.GboardEditingShortcutPolicy;
-import dev.jason.gboardpatches.extension.longpressquickactions.GboardGlobeDragRuntime;
-import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -128,44 +122,10 @@ public class GboardRawEditorPasteTest {
         }
     }
 
-    @Test public void toolbarSessionSuppliesImeForRawPasteAndRejectsInvalidatedSession() {
-        EditorActionSession session = new EditorActionSession();
-        EditorActionSession.Editor editor = new EditorActionSession.Editor() {
-            @Override public InputConnection connection() { return ime.connection; }
-            @Override public InputMethodService inputMethodService() { return ime; }
-        };
-        session.begin(editor);
-        assertTrue(session.execute(EditorAction.PASTE, true));
-        assertEquals("Termux test 🧪", connection.output.toString());
-        connection.calls.clear();
-        connection.onFinish = session::end;
-        assertFalse(session.execute(EditorAction.PASTE, true));
-        assertEquals(Arrays.asList("begin", "finish", "end"), connection.calls);
-        assertEquals("Termux test 🧪", connection.output.toString());
-    }
-
     @Test public void editorInfoReplacedDuringFinishStopsCommit() {
         connection.onFinish = () -> ime.info = new EditorInfo();
         assertFalse(paste());
         assertEquals(Arrays.asList("begin", "finish", "end"), connection.calls);
-    }
-
-    @Test public void globeActionStageUsesRawPasteDispatcher() throws Exception {
-        assertTrue(globe(GboardEditingShortcutPolicy.Shortcut.PASTE));
-        assertEquals("Termux test 🧪", connection.output.toString());
-        assertEquals(Arrays.asList("begin", "finish", "commit", "end"), connection.calls);
-    }
-
-    @Test public void globeCopyWithoutAutoSelectKeepsSelectionGuard() throws Exception {
-        assertFalse(globe(GboardEditingShortcutPolicy.Shortcut.COPY));
-        assertEquals(Arrays.asList("selection"), connection.calls);
-    }
-
-    private boolean globe(GboardEditingShortcutPolicy.Shortcut shortcut) throws Exception {
-        Method method = GboardGlobeDragRuntime.class.getDeclaredMethod("performShortcut",
-                WeakReference.class, GboardEditingShortcutPolicy.Shortcut.class);
-        method.setAccessible(true);
-        return (Boolean) method.invoke(null, new WeakReference<>(ime), shortcut);
     }
 
     private boolean paste() {

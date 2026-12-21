@@ -14,10 +14,6 @@ import org.robolectric.RuntimeEnvironment;
 import java.util.Arrays;
 import java.util.List;
 
-import dev.jason.gboardpatches.extension.accessibilitylayout.GboardAccessibilityLayoutSettings;
-import dev.jason.gboardpatches.extension.accessibilitylayout.GboardAccessibilityLayoutSettingsFeature;
-import dev.jason.gboardpatches.extension.cursortrackpad.GboardCursorTrackpadSettings;
-import dev.jason.gboardpatches.extension.cursortrackpad.GboardCursorTrackpadSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardLayoutSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
@@ -42,11 +38,6 @@ public final class GboardFiveFlagSettingsContractTest {
 
     @Test
     public void defaultsAndPreferenceKeysMatchTheAcceptedContract() {
-        Assert.assertEquals("pref_force_cursor_trackpad_mode",
-                GboardCursorTrackpadSettings.PREF_KEY_ENABLED);
-        Assert.assertFalse(GboardCursorTrackpadSettings.DEFAULT_ENABLED);
-        Assert.assertFalse(GboardCursorTrackpadSettings.readEnabled(preferences));
-
         Assert.assertEquals("pref_force_split_keyboard_enabled",
                 GboardSplitKeyboardSettings.PREF_KEY_ENABLED);
         Assert.assertTrue(GboardSplitKeyboardSettings.DEFAULT_ENABLED);
@@ -56,20 +47,10 @@ public final class GboardFiveFlagSettingsContractTest {
         Assert.assertFalse(GboardSplitKeyboardSettings.DEFAULT_AUTO_SPLIT_ENABLED);
         Assert.assertFalse(GboardSplitKeyboardSettings.readAutoSplitEnabled(preferences));
 
-        Assert.assertEquals("pref_show_accessibility_layout",
-                GboardAccessibilityLayoutSettings.PREF_KEY_ENABLED);
-        Assert.assertTrue(GboardAccessibilityLayoutSettings.DEFAULT_ENABLED);
-        Assert.assertTrue(GboardAccessibilityLayoutSettings.readEnabled(preferences));
     }
 
     @Test
     public void flagTogglesHaveNoPreviewMedia() {
-        assertNoPreview(
-                new GboardCursorTrackpadSettingsFeature(null),
-                "Enable cursor trackpad mode");
-        assertNoPreview(
-                new GboardAccessibilityLayoutSettingsFeature(null),
-                "Show accessibility layout");
         GboardPatchesSettingsContract.Screen splitScreen =
                 new GboardSplitKeyboardSettingsFeature(null).buildScreenForState(
                         true,
@@ -148,7 +129,6 @@ public final class GboardFiveFlagSettingsContractTest {
     public void unselectedFiveFlagPatchesDoNotAppearInPatchesUi() {
         Context context = RuntimeEnvironment.getApplication();
         Bundle markers = new Bundle();
-        markers.putBoolean(GboardPatchesFeatureAvailability.FEATURE_TOP_ROW_SWIPE, true);
         markers.putBoolean(
                 GboardPatchesFeatureAvailability.FEATURE_LATIN_GLOBE_KEY_IGNORE_INTERVAL,
                 true);
@@ -156,9 +136,7 @@ public final class GboardFiveFlagSettingsContractTest {
 
         try {
             List<GboardPatchesSettingsContract.Feature> fiveFlagFeatures = Arrays.asList(
-                    new GboardCursorTrackpadSettingsFeature(context),
-                    new GboardSplitKeyboardSettingsFeature(context),
-                    new GboardAccessibilityLayoutSettingsFeature(context));
+                    new GboardSplitKeyboardSettingsFeature(context));
             for (GboardPatchesSettingsContract.Feature feature : fiveFlagFeatures) {
                 Assert.assertFalse(feature.isAvailable(context));
             }
@@ -180,19 +158,4 @@ public final class GboardFiveFlagSettingsContractTest {
         }
     }
 
-    private static void assertNoPreview(
-            GboardBooleanFlagSettingsFeature feature,
-            String expectedToggleTitle) {
-        GboardPatchesSettingsContract.Screen screen = feature.buildScreenForState(
-                true,
-                enabled -> {
-                });
-        List<GboardPatchesSettingsContract.Row> rows = screen.getRows();
-        Assert.assertEquals(1, rows.size());
-        Assert.assertTrue(rows.get(0) instanceof GboardPatchesSettingsContract.ToggleRow);
-        GboardPatchesSettingsContract.ToggleRow toggle =
-                (GboardPatchesSettingsContract.ToggleRow) rows.get(0);
-        Assert.assertEquals(expectedToggleTitle, toggle.getTitle());
-        Assert.assertNull(toggle.getPreviewSpec());
-    }
 }

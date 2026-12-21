@@ -95,13 +95,4 @@ public final class GboardPatchesSettingsFeatureHostTest {
         Assert.assertEquals(1, duplicateHost.getManagedDialogDismissCount());
     }
 
-    @Test
-    public void customFeatureDialogsUseManagedIntentSeam() throws Exception {
-        String symbolFooter = new String(Files.readAllBytes(Path.of(
-                "src/main/java/dev/jason/gboardpatches/extension/symbolfooter/"
-                        + "GboardSymbolFooterOrderSettingsFeature.java")),
-                StandardCharsets.UTF_8);
-        Assert.assertTrue(symbolFooter.contains(
-                "GboardPatchesSettingsContract.showManagedDialog(host, onDismiss ->"));
-    }
 }

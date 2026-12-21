@@ -2,22 +2,14 @@ package dev.jason.gboardpatches.patches.gboard.registry
 
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.Patch
-import dev.jason.gboardpatches.patches.gboard.features.editingaccesspoints.gboardEditingAccessPointsFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.editingaccesspoints.gboardEditingAccessPointsLifecyclePatch
 import app.morphe.patcher.patch.ResourcePatchBuilder
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
-import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboardAccessibilityLayoutFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboardAccessibilityLayoutFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.calculator.gboardCalculatorFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.calculator.gboardCalculatorLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardCustomSymbolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardSelectAllPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardFeatureMarkerPatch
@@ -28,21 +20,9 @@ import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboard
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardPrunePatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gboardClipboardContentLimitFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gboardClipboardContentLimitFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.developeroptions.gboardDeveloperOptionsFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeAssetsPatch
-import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeManifestPatch
-import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeOfficialImportPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardAssetsPatch
-import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardCapturePatch
-import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishUppercaseToggleFeatureMarkerPatch
@@ -54,15 +34,8 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInline
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInlineSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.manualincognito.gboardManualIncognitoFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.manualincognito.gboardManualIncognitoLifecyclePatch
-import dev.jason.gboardpatches.patches.gboard.features.manualincognito.gboardManualIncognitoPolicyPatch
-import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.applyGboardApplicationDisplayName
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.isValidGboardPackageName
@@ -77,17 +50,8 @@ import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSe
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardAccessPointPatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardModePatch
-import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbolFooterOrderBytecodePatch
-import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbolFooterOrderFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDeleteBytecodePatch
-import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDeleteFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
@@ -111,19 +75,6 @@ val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
         gboardEmojiKitchenBrowseFeatureMarkerPatch,
         gboardEmojiKitchenBrowseFlagValuePatch,
     )
-}
-
-@Suppress("unused")
-val gboardKeypressHapticsPatch = gboardPublicResourcePatch(
-    featureId = "keypress_haptics",
-    name = "Keypress Vibration Intensity Control",
-    description = "Control keypress vibration intensity instead of duration.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(gboardPatchesSettingsPatch,
-        dev.jason.gboardpatches.patches.gboard.features.keypresshaptics.gboardKeypressHapticsFeatureMarkerPatch,
-        dev.jason.gboardpatches.patches.gboard.features.keypresshaptics.gboardKeypressHapticsFlagValuePatch)
 }
 
 private fun gboardPublicResourcePatch(
@@ -161,88 +112,6 @@ val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardHideLongPressAccentsPatch = gboardPublicResourcePatch(
-    featureId = "hide_long_press_accents",
-    name = "Hide Long-Press Accents",
-    description = "Hide accented Latin letter variants in long-press popups while keeping symbols and editing shortcuts.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardHideLongPressAccentsFeatureMarkerPatch,
-        gboardHideLongPressAccentsSoftKeyPatch,
-    )
-}
-
-@Suppress("unused")
-val gboardLongPressQuickActionsPatch = gboardPublicResourcePatch(
-    featureId = "long_press_editing_shortcuts",
-    name = "Long-Press Editing Shortcuts",
-    description = "Add Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts " +
-        "to English QWERTY and Zhuyin.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardLongPressQuickActionsFeatureMarkerPatch,
-    )
-}
-
-@Suppress("unused")
-val gboardSpacebarLogoPatch = gboardPublicResourcePatch(
-    featureId = "g_logo_on_spacebar",
-    name = "G Logo on Spacebar",
-    description = "Choose a built-in or imported spacebar image, its colors and size, and hide the language label.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardSpacebarLogoFeatureMarkerPatch,
-    )
-}
-
-@Suppress("unused")
-val gboardManualIncognitoModePatch = gboardPublicResourcePatch(
-    featureId = "incognito_mode_toggle",
-    name = "Incognito Mode Toggle",
-    description = "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardManualIncognitoFeatureMarkerPatch,
-        gboardManualIncognitoLifecyclePatch,
-        gboardManualIncognitoPolicyPatch,
-        gboardAccessPointContributionsPatch,
-    )
-}
-
-@Suppress("unused")
-val gboardEditingAccessPointsPatch = gboardPublicResourcePatch(
-    featureId = "editing_access_points",
-    name = "Toolbar Editing Buttons",
-    description = "Add editing and cursor buttons such as Select All, Copy, Cut, Paste, Forward Delete, " +
-        "Home/End, Tab, and arrows to the menu.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardEditingAccessPointsFeatureMarkerPatch,
-        gboardEditingAccessPointsLifecyclePatch,
-        gboardAccessPointContributionsPatch,
-    )
-}
-
-@Suppress("unused")
 val gboardFloatingWebSearchPatch = gboardPublicResourcePatch(
     featureId = "floating_web_search",
     name = "Floating Web Search",
@@ -260,22 +129,6 @@ val gboardFloatingWebSearchPatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardSimpleCalculatorPatch = gboardPublicResourcePatch(
-    featureId = "simple_calculator",
-    name = "Simple Calculator",
-    description = "Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardCalculatorFeatureMarkerPatch,
-        gboardCalculatorLifecyclePatch,
-    )
-}
-
-@Suppress("unused")
 val gboardSwipeDismissPatch = gboardPublicResourcePatch(
     featureId = "swipe_down_to_dismiss_keyboard",
     name = "Swipe Down to Dismiss Keyboard",
@@ -288,22 +141,6 @@ val gboardSwipeDismissPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardSwipeDismissFeatureMarkerPatch,
         gboardSwipeDismissBytecodePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardShiftDeletePatch = gboardPublicResourcePatch(
-    featureId = "shift_backspace_forward_delete",
-    name = "Shift + Backspace Forward Delete",
-    description = "Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardShiftDeleteFeatureMarkerPatch,
-        gboardShiftDeleteBytecodePatch,
     )
 }
 
@@ -339,22 +176,6 @@ val gboardBluetoothMicrophonePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardCursorTrackpadPatch = gboardPublicResourcePatch(
-    featureId = "enable_cursor_trackpad_mode",
-    name = "Enable cursor trackpad mode",
-    description = "Long-press the space bar to use cursor trackpad and lock modes.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardCursorTrackpadFeatureMarkerPatch,
-        gboardCursorTrackpadFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
 val gboardSplitKeyboardPatch = gboardPublicResourcePatch(
     featureId = "enable_split_keyboard",
     name = "Enable split keyboard",
@@ -368,22 +189,6 @@ val gboardSplitKeyboardPatch = gboardPublicResourcePatch(
         gboardSplitKeyboardFeatureMarkerPatch,
         gboardSplitKeyboardAccessPointPatch,
         gboardSplitKeyboardModePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardAccessibilityLayoutPatch = gboardPublicResourcePatch(
-    featureId = "enable_accessibility_layout",
-    name = "Enable accessibility layout",
-    description = "Enable accessibility layout.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardAccessibilityLayoutFeatureMarkerPatch,
-        gboardAccessibilityLayoutFlagValuePatch,
     )
 }
 
@@ -425,7 +230,7 @@ val gboardExpressiveLookPatch = gboardPublicResourcePatch(
 val gboardFrostedGlassPatch = gboardPublicResourcePatch(
     featureId = "frosted_glass",
     name = "Frosted Glass",
-    description = "Add live background blur and custom-theme opacity to the keyboard.",
+    description = "Add live background blur to the keyboard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -434,55 +239,6 @@ val gboardFrostedGlassPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardFrostedGlassFeatureMarkerPatch,
         gboardFrostedGlassLifecyclePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardAccessPointCountPatch = gboardPublicResourcePatch(
-    featureId = "access_point_count",
-    name = "Top Toolbar Item Count",
-    description = "Customize the Gboard top toolbar item count.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardAccessPointCountFeatureMarkerPatch,
-        gboardAccessPointCountFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardCloseProactiveSuggestionsPatch = gboardPublicResourcePatch(
-    featureId = "close_proactive_suggestions",
-    name = "Close Proactive Suggestions",
-    description = "Show a dismiss button in the proactive suggestions bar.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardCloseProactiveSuggestionsFeatureMarkerPatch,
-        gboardCloseProactiveSuggestionsFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardCustomThemePatch = gboardPublicResourcePatch(
-    featureId = "custom_theme",
-    name = "Custom Theme",
-    description = "Import custom ZIP themes and beautiful themes from the official Rboard repository.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardCustomThemeFeatureMarkerPatch,
-        gboardCustomThemeAssetsPatch,
-        gboardCustomThemeManifestPatch,
-        gboardCustomThemeOfficialImportPatch,
     )
 }
 
@@ -501,40 +257,6 @@ val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
-    featureId = "swipeable_custom_top_row",
-    name = "Snippets & Scripts",
-    description = "Insert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardTopRowSwipeFeatureMarkerPatch,
-        gboardTopRowPanelLifecyclePatch,
-        gboardAccessPointContributionsPatch,
-    )
-}
-
-@Suppress("unused")
-val gboardSecondToolbarRowPatch = gboardPublicResourcePatch(
-    featureId = "second_toolbar_row",
-    name = "Second Toolbar Row",
-    description = "Keep a persistent second row of Gboard toolbar buttons visible even while typing.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardSecondToolbarFeatureMarkerPatch,
-        gboardSecondToolbarLifecyclePatch,
-        gboardAccessPointContributionsPatch,
-    )
-}
-
-@Suppress("unused")
 val gboardDeveloperOptionsPatch = gboardPublicResourcePatch(
     featureId = "developer_options",
     name = "Developer options",
@@ -546,22 +268,6 @@ val gboardDeveloperOptionsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardDeveloperOptionsFeatureMarkerPatch
-    )
-}
-
-@Suppress("unused")
-val gboardSymbolsFooterOrderPatch = gboardPublicResourcePatch(
-    featureId = "emojis_stickers_gifs_tab_order",
-    name = "Emojis, stickers & GIFs Tab Order",
-    description = "Customize the bottom tab order in Gboard's Emojis, stickers & GIFs panel with drag-and-drop reordering.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardSymbolFooterOrderFeatureMarkerPatch,
-        gboardSymbolFooterOrderBytecodePatch
     )
 }
 
@@ -599,24 +305,6 @@ val gboardClipboardContentLimitPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardClipboardContentLimitFeatureMarkerPatch,
         gboardClipboardContentLimitFlagValuePatch
-    )
-}
-
-@Suppress("unused")
-val gboardWebClipboardPatch = gboardPublicResourcePatch(
-    featureId = "web_clipboard",
-    name = "Web Clipboard",
-    description = "Add the phone-hosted Web Clipboard with browser sync, pairing, and a Quick Settings Tile.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardWebClipboardFeatureMarkerPatch,
-        gboardWebClipboardManifestPatch,
-        gboardWebClipboardAssetsPatch,
-        gboardWebClipboardCapturePatch
     )
 }
 
@@ -697,21 +385,6 @@ val gboardAiWritingToolsPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardAiWritingToolsFeatureMarkerPatch,
         gboardAiWritingToolsFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardOcrScanTextPatch = gboardPublicResourcePatch(
-    featureId = "enable_ocr_scan_text",
-    name = "Enable OCR / Scan Text",
-    description = "Enable the OCR / Scan Text feature with Latin, Chinese, Japanese, Korean, and Devanagari recognition backends.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardOcrFeatureMarkerPatch,
     )
 }
 
@@ -813,42 +486,24 @@ val gboardSignatureBypassPatch = gboardPublicResourcePatch(
 object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardEnglishQwertySlideUppercaseTogglePatch,
-        gboardHideLongPressAccentsPatch,
-        gboardLongPressQuickActionsPatch,
-        gboardSpacebarLogoPatch,
-        gboardManualIncognitoModePatch,
         gboardFloatingWebSearchPatch,
-        gboardEditingAccessPointsPatch,
-        gboardSimpleCalculatorPatch,
         gboardSwipeDismissPatch,
-        gboardShiftDeletePatch,
         gboardAdvancedVoiceTypingPatch,
         gboardBluetoothMicrophonePatch,
-        gboardCursorTrackpadPatch,
         gboardSplitKeyboardPatch,
-        gboardAccessibilityLayoutPatch,
         gboardRoundedKeyboardPanelPatch,
         gboardExpressiveLookPatch,
         gboardFrostedGlassPatch,
-        gboardAccessPointCountPatch,
-        gboardCloseProactiveSuggestionsPatch,
-        gboardCustomThemePatch,
         gboardCustomSymbolsPatch,
-        gboardCustomTopRowSwipePatch,
-        gboardSecondToolbarRowPatch,
         gboardDeveloperOptionsPatch,
-        gboardSymbolsFooterOrderPatch,
         gboardClipboardEnhancementsPatch,
         gboardClipboardContentLimitPatch,
-        gboardWebClipboardPatch,
         gboardDeviceIntelligencePatch,
         gboardGrammarCheckerFlagPatch,
         gboardInlineSuggestionsFlagPatch,
         gboardKeyShapeSelectionFlagPatch,
         gboardEmojiKitchenBrowsePatch,
         gboardAiWritingToolsPatch,
-        gboardKeypressHapticsPatch,
-        gboardOcrScanTextPatch,
         gboardSettingsHomepagePatch,
         gboardLatinGlobeKeyIgnoreIntervalPatch,
         gboardPackageRenamePatch,

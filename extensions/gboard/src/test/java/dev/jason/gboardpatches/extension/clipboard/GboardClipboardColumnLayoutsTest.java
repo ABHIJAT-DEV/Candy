@@ -52,20 +52,17 @@ public final class GboardClipboardColumnLayoutsTest {
         GboardClipboardColumnLayouts.settingsPublished(settings(false,2));flush();
         Assert.assertEquals(2,grid.manager.count);
     }
-    @Test public void realLocalPreferenceListenerUpdatesTheSameGridAndRestoresStock() throws Exception {
+    @Test public void realLocalPreferenceListenerKeepsBakedTwoColumnsAndRestoresStock() throws Exception {
         android.content.Context context=RuntimeEnvironment.getApplication();
         android.content.SharedPreferences prefs=GboardClipboardSettings.preferences(context);
-        prefs.edit().clear().putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED,true)
-                .putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_COLUMN_COUNT,"2").commit();
+        prefs.edit().clear().putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED,true).commit();
         java.lang.reflect.Method observe=GboardClipboardGridRuntime.class.getDeclaredMethod("observe",android.content.Context.class);
         observe.setAccessible(true);observe.invoke(null,context);
         Grid grid=new Grid();Object keyboard=new Object();
         GboardClipboardColumnLayouts.watch(keyboard,grid,grid.manager,2,grid,settings(true,2));flush();
-        for(int count:new int[]{1,2,3,4,10}) {
-            prefs.edit().putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_COLUMN_COUNT,Integer.toString(count)).commit();
-            flush();Assert.assertEquals(count,grid.manager.count);
-        }
-        prefs.edit().putString(GboardClipboardSettings.PREF_KEY_CLIPBOARD_COLUMN_COUNT,"11").commit();
+        Assert.assertEquals(2,grid.manager.count);
+        // A legacy stored column count no longer changes the baked layout.
+        prefs.edit().putString("pref_clipboard_column_count","4").commit();
         flush();Assert.assertEquals(2,grid.manager.count);
         prefs.edit().putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED,false).commit();
         flush();Assert.assertEquals(2,grid.manager.count);

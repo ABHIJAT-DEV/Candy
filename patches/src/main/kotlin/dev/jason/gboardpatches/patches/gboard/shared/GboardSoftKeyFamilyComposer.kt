@@ -26,30 +26,6 @@ internal enum class GboardSoftKeyFamilyFeature(
     val beforeRuntimeCalls: List<RuntimeCallId> = emptyList(),
     val afterRuntimeCalls: List<RuntimeCallId> = emptyList(),
 ) {
-    HIDE_LONG_PRESS_ACCENTS(
-        beforeOrder = 250,
-        afterOrder = null,
-        beforeRuntimeCalls = listOf(
-            RuntimeCallId.HIDE_LONG_PRESS_ACCENTS_RUNTIME_MAYBE_PATCH_METADATA,
-        ),
-    ),
-    LONG_PRESS_QUICK_ACTIONS(
-        beforeOrder = 300,
-        afterOrder = null,
-        beforeRuntimeCalls = listOf(
-            RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_PATCH_METADATA,
-        ),
-    ),
-    SPACEBAR_LOGO(
-        beforeOrder = 400,
-        afterOrder = 100,
-        beforeRuntimeCalls = listOf(
-            RuntimeCallId.SPACEBAR_LOGO_RUNTIME_BEFORE_SOFT_KEY_BOUND,
-        ),
-        afterRuntimeCalls = listOf(
-            RuntimeCallId.SPACEBAR_LOGO_RUNTIME_AFTER_SOFT_KEY_BOUND,
-        ),
-    ),
     ENGLISH_QWERTY(
         beforeOrder = 500,
         afterOrder = null,
@@ -310,13 +286,8 @@ internal fun MutableMethod.applySelectedSoftKeyFamily(
 }
 
 internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
-    GboardSoftKeyFamilyFeature.HIDE_LONG_PRESS_ACCENTS,
     GboardSoftKeyFamilyFeature.CUSTOM_SYMBOLS,
     -> metadataTransformDelegate(beforeRuntimeCalls.single(), "p0, p1")
-    GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS ->
-        metadataTransformDelegate(beforeRuntimeCalls.single(), "p1, p0")
-    GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
-        emitSoftKeyRuntimeCall(beforeRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.ENGLISH_QWERTY -> """
         invoke-direct {p0, p1}, ${GboardVersionBindings.softKeyBind.ownerDescriptor}->
             jasondevPatchIncomingMetadata(${GboardVersionBindings.softKeyMetadataType.descriptor})${GboardVersionBindings.softKeyMetadataType.descriptor}
@@ -325,11 +296,8 @@ internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
     """.trimIndent().replace("->\n            ", "->")
 }
 
-internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
-    GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
-        emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0, p1")
-    else -> error("$this has no after-stock contribution")
-}
+internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String =
+    error("$this has no after-stock contribution")
 
 private fun metadataTransformDelegate(call: RuntimeCallId, registers: String): String = """
     ${emitSoftKeyRuntimeCall(call, registers)}
@@ -414,7 +382,6 @@ private fun MutableMethod.stripExpectedSoftKeyFamilySlots(
 private fun GboardSoftKeyFamilyFeature.beforeInstructionCount(): Int = when {
     beforeOrder == null -> 0
     this == GboardSoftKeyFamilyFeature.ENGLISH_QWERTY -> 2
-    this == GboardSoftKeyFamilyFeature.SPACEBAR_LOGO -> 1
     else -> 3
 }
 

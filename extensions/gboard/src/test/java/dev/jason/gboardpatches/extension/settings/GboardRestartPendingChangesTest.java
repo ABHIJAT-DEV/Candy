@@ -126,12 +126,6 @@ public final class GboardRestartPendingChangesTest {
 
     @Test
     public void documentedRestartRequiredSettingsDeclareTheirPreferenceKeys() throws Exception {
-        assertDeclares("accesspointcount/GboardAccessPointCountSettingsFeature.java",
-                "GboardAccessPointCountSettings.PREF_KEY_ENABLED",
-                "GboardAccessPointCountSettings.PREF_KEY_COUNT");
-        assertDeclaresVia("closeproactivesuggestions/"
-                        + "GboardCloseProactiveSuggestionsSettingsFeature.java",
-                "GboardCloseProactiveSuggestionsSettings.PREF_KEY_ENABLED");
         assertDeclares("roundedkeyboard/GboardRoundedKeyboardSettingsFeature.java",
                 "GboardRoundedKeyboardSettings.PREF_KEY_ENABLED",
                 "GboardRoundedKeyboardSettings.PREF_KEY_MODE",
@@ -142,10 +136,6 @@ public final class GboardRestartPendingChangesTest {
                 "GboardAdvancedVoiceSettings.PREF_KEY_ZH_TW_PUNCTUATION_ENABLED");
         assertDeclares("websearch/GboardFloatingWebSearchSettingsFeature.java",
                 "GboardFloatingWebSearchSettings.PREF_KEY_ENABLED");
-        assertDeclares("editingaccesspoints/GboardEditingAccessPointsSettingsFeature.java",
-                "GboardEditingAccessPointsSettings.ENABLED", "key");
-        assertDeclares("manualincognito/GboardManualIncognitoSettingsFeature.java",
-                "GboardManualIncognitoSettings.PREF_FEATURE_ENABLED");
         assertDeclares("writingtools/GboardAiWritingToolsSettingsFeature.java",
                 "GboardAiWritingToolsSettings.PREF_KEY_ENABLED",
                 "GboardAiWritingToolsSettings.PREF_KEY_ALL_KEYBOARDS");

@@ -2,8 +2,6 @@ package dev.jason.gboardpatches.patches.gboard.registry
 
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.ResourcePatchBuilder
-import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadPreferencePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixAcceptancePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixRoutePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiInitPatch
@@ -22,18 +20,11 @@ import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvan
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardS3AirplaneModePatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertyPointerPatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertySoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsInputEventPatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsPointerOwnerPatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
 import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRambler1803OfficialSelectorPatch
 import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerEditsPromptPatch
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardEdgeToEdgeKeyboardFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
-import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
 
 
 internal class GboardContributionWiringUnit(
@@ -69,10 +60,6 @@ internal object GboardContributionWiring {
                 arrayOf(gboardEdgeToEdgeKeyboardFlagValuePatch)
             },
         ),
-        "enable_cursor_trackpad_mode" to listOf(
-            unit("enable_cursor_trackpad_mode.flag") { arrayOf(gboardCursorTrackpadFlagValuePatch) },
-            unit("enable_cursor_trackpad_mode.preferences") { arrayOf(gboardCursorTrackpadPreferencePatch) },
-        ),
         "advanced_voice_typing" to listOf(
             unit("advanced_voice_typing.flag") {
                 arrayOf(gboardAdvancedVoiceFlagValuePatch)
@@ -103,42 +90,12 @@ internal object GboardContributionWiring {
                 )
             },
         ),
-        "enable_ocr_scan_text" to listOf(
-            unit("enable_ocr_scan_text.flag") {
-                arrayOf(gboardOcrFlagValuePatch)
-            },
-            unit("enable_ocr_scan_text.bytecode") {
-                arrayOf(gboardOcrRuntimePatch)
-            },
-        ),
         "english_qwerty_up_flick_uppercase" to listOf(
             unit("english_qwerty_up_flick_uppercase.soft_key") {
                 arrayOf(gboardEnglishQwertySoftKeyPatch)
             },
             unit("english_qwerty_up_flick_uppercase.pointer") {
                 arrayOf(gboardEnglishQwertyPointerPatch)
-            },
-        ),
-        "g_logo_on_spacebar" to listOf(
-            unit(
-                "g_logo_on_spacebar.before_bind",
-                "g_logo_on_spacebar.after_bind",
-            ) {
-                arrayOf(gboardSpacebarLogoSoftKeyPatch)
-            },
-        ),
-        "long_press_editing_shortcuts" to listOf(
-            unit("long_press_editing_shortcuts.soft_key") {
-                arrayOf(gboardLongPressQuickActionsSoftKeyPatch)
-            },
-            unit("long_press_editing_shortcuts.input_event") {
-                arrayOf(gboardLongPressQuickActionsInputEventPatch)
-            },
-            unit("long_press_editing_shortcuts.pointer") {
-                arrayOf(gboardLongPressQuickActionsPointerOwnerPatch)
-            },
-            unit("long_press_editing_shortcuts.gesture") {
-                arrayOf(gboardLongPressQuickActionsGesturePatch)
             },
         ),
         "rounded_keyboard_panel" to listOf(
