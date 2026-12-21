@@ -17,7 +17,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardCustomThemeOfficialImportPatch = bytecodePatch(
-    description = "在 Gboard 官方 Theme 加號加入 ZIP 主題匯入選項。",
+    description = "Add a ZIP theme import option to the plus button in Gboard's official Theme picker.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

@@ -15,7 +15,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardAdvancedVoiceZhTwPatch = bytecodePatch(
-    description = "精確的繁中標點、MDD與真實native payload檢查。",
+    description = "Exact Traditional Chinese punctuation, MDD, and real native payload checks.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

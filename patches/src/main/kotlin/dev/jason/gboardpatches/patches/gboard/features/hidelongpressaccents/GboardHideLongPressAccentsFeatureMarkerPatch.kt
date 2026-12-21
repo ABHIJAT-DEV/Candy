@@ -5,7 +5,7 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeature
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardHideLongPressAccentsFeatureMarkerPatch = resourcePatch(
-    description = "標記 Hide Long-Press Accents feature 已被打入 target APK，供共用設定頁過濾。",
+    description = "Mark the Hide Long-Press Accents feature as patched into the target APK, for shared settings page filtering.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

@@ -232,12 +232,12 @@ public final class GboardTopRowSwipeSettingsTest {
                 GboardTopRowSwipeSettings.resolveEditedSlot(
                         "😀",
                         "😀",
-                        "哈",
+                        "Ha",
                         "😀",
                         false);
 
-        assertEquals("哈", edited.displayText);
-        assertEquals("哈", edited.commitText);
+        assertEquals("Ha", edited.displayText);
+        assertEquals("Ha", edited.commitText);
     }
 
     @Test
@@ -246,11 +246,11 @@ public final class GboardTopRowSwipeSettingsTest {
                 GboardTopRowSwipeSettings.resolveEditedSlot(
                         "😀",
                         "😀",
-                        "哈",
+                        "Ha",
                         "😀",
                         true);
 
-        assertEquals("哈", edited.displayText);
+        assertEquals("Ha", edited.displayText);
         assertEquals("😀", edited.commitText);
     }
 
@@ -260,11 +260,11 @@ public final class GboardTopRowSwipeSettingsTest {
                 GboardTopRowSwipeSettings.resolveEditedSlot(
                         "😀",
                         "custom sentence",
-                        "哈",
+                        "Ha",
                         "custom sentence",
                         true);
 
-        assertEquals("哈", edited.displayText);
+        assertEquals("Ha", edited.displayText);
         assertEquals("custom sentence", edited.commitText);
     }
 
@@ -274,12 +274,12 @@ public final class GboardTopRowSwipeSettingsTest {
                 GboardTopRowSwipeSettings.resolveEditedSlot(
                         "😀",
                         "custom sentence",
-                        "哈",
+                        "Ha",
                         "",
                         false);
 
-        assertEquals("哈", edited.displayText);
-        assertEquals("哈", edited.commitText);
+        assertEquals("Ha", edited.displayText);
+        assertEquals("Ha", edited.commitText);
     }
 
     @Test
@@ -384,9 +384,9 @@ public final class GboardTopRowSwipeSettingsTest {
     @Test
     public void slotSummarySeparatesPlainAndJavaScriptSlots() {
         assertEquals(
-                "Display: 哈\nInput: 輸入",
+                "Display: Ha\nInput: Input",
                 GboardTopRowSwipeSettingsFeature.slotSummary(
-                        new GboardTopRowSwipeSettings.SlotText("哈", "輸入")));
+                        new GboardTopRowSwipeSettings.SlotText("Ha", "Input")));
 
         String summary = GboardTopRowSwipeSettingsFeature.slotSummary(
                 new GboardTopRowSwipeSettings.SlotText(
@@ -736,7 +736,7 @@ public final class GboardTopRowSwipeSettingsTest {
     public void exportedSlotsRoundTripExplicitSlotConfigs() {
         List<GboardTopRowSwipeSettings.SlotText> slots =
                 Arrays.asList(
-                        new GboardTopRowSwipeSettings.SlotText("哈", "輸入一句話"),
+                        new GboardTopRowSwipeSettings.SlotText("Ha", "Type a sentence"),
                         new GboardTopRowSwipeSettings.SlotText(
                                 "JS",
                                 "commit ignored",
@@ -768,8 +768,8 @@ public final class GboardTopRowSwipeSettingsTest {
         assertTrue(exported.contains("\"actions\""));
         assertFalse(exported.contains("\"slots\""));
         assertEquals(10, parsed.size());
-        assertEquals("哈", parsed.get(0).displayText);
-        assertEquals("輸入一句話", parsed.get(0).commitText);
+        assertEquals("Ha", parsed.get(0).displayText);
+        assertEquals("Type a sentence", parsed.get(0).commitText);
         assertFalse(parsed.get(0).isJavaScript);
         assertEquals("", parsed.get(0).scriptText);
         assertEquals(1000, parsed.get(0).timeoutMs);
@@ -902,16 +902,16 @@ public final class GboardTopRowSwipeSettingsTest {
                 + "  \"format\": \"gboardpatches.top-row-swipe.slots\",\n"
                 + "  \"version\": 3,\n"
                 + "  \"slots\": [\n"
-                + "    {\"displayText\": \"一\", \"commitText\": \"一\"},\n"
-                + "    {\"displayText\": \"二\"},\n"
-                + "    {\"displayText\": \"三\"},\n"
-                + "    {\"displayText\": \"四\"},\n"
-                + "    {\"displayText\": \"五\"},\n"
-                + "    {\"displayText\": \"六\"},\n"
-                + "    {\"displayText\": \"七\"},\n"
-                + "    {\"displayText\": \"八\"},\n"
-                + "    {\"displayText\": \"九\"},\n"
-                + "    {\"displayText\": \"十\"}\n"
+                + "    {\"displayText\": \"One\", \"commitText\": \"One\"},\n"
+                + "    {\"displayText\": \"Two\"},\n"
+                + "    {\"displayText\": \"Three\"},\n"
+                + "    {\"displayText\": \"Four\"},\n"
+                + "    {\"displayText\": \"Five\"},\n"
+                + "    {\"displayText\": \"Six\"},\n"
+                + "    {\"displayText\": \"Seven\"},\n"
+                + "    {\"displayText\": \"Eight\"},\n"
+                + "    {\"displayText\": \"Nine\"},\n"
+                + "    {\"displayText\": \"Ten\"}\n"
                 + "  ]\n"
                 + "}";
 
@@ -924,7 +924,7 @@ public final class GboardTopRowSwipeSettingsTest {
         assertEquals(GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS,
                 parsed.javaScriptRuntimeLimits.timeoutMaxMs);
         assertEquals(10, parsed.slots.size());
-        assertEquals("一", parsed.slots.get(0).commitText);
+        assertEquals("One", parsed.slots.get(0).commitText);
     }
 
     @Test
@@ -955,26 +955,26 @@ public final class GboardTopRowSwipeSettingsTest {
                 + "  \"format\": \"gboardpatches.top-row-swipe.slots\",\n"
                 + "  \"version\": 3,\n"
                 + "  \"slots\": [\n"
-                + "    {\"displayText\": \"一\", \"commitText\": \"\","
+                + "    {\"displayText\": \"One\", \"commitText\": \"\","
                 + " \"isJavaScript\": false},\n"
-                + "    {\"displayText\": \"二\"},\n"
-                + "    {\"displayText\": \"三\"},\n"
-                + "    {\"displayText\": \"四\"},\n"
-                + "    {\"displayText\": \"五\"},\n"
-                + "    {\"displayText\": \"六\"},\n"
-                + "    {\"displayText\": \"七\"},\n"
-                + "    {\"displayText\": \"八\"},\n"
-                + "    {\"displayText\": \"九\"},\n"
-                + "    {\"displayText\": \"十\"}\n"
+                + "    {\"displayText\": \"Two\"},\n"
+                + "    {\"displayText\": \"Three\"},\n"
+                + "    {\"displayText\": \"Four\"},\n"
+                + "    {\"displayText\": \"Five\"},\n"
+                + "    {\"displayText\": \"Six\"},\n"
+                + "    {\"displayText\": \"Seven\"},\n"
+                + "    {\"displayText\": \"Eight\"},\n"
+                + "    {\"displayText\": \"Nine\"},\n"
+                + "    {\"displayText\": \"Ten\"}\n"
                 + "  ]\n"
                 + "}";
 
         List<GboardTopRowSwipeSettings.SlotText> parsed =
                 GboardTopRowSwipeSettings.parseExportedSlots(exported);
 
-        assertEquals("一", parsed.get(0).displayText);
-        assertEquals("一", parsed.get(0).commitText);
-        assertEquals("十", parsed.get(9).commitText);
+        assertEquals("One", parsed.get(0).displayText);
+        assertEquals("One", parsed.get(0).commitText);
+        assertEquals("Ten", parsed.get(9).commitText);
     }
 
     @Test
@@ -1010,16 +1010,16 @@ public final class GboardTopRowSwipeSettingsTest {
                 + "  \"format\": \"gboardpatches.top-row-swipe.slots\",\n"
                 + "  \"version\": 1,\n"
                 + "  \"slots\": [\n"
-                + "    {\"display\": \"一\", \"commit\": \"一\"},\n"
-                + "    {\"display\": \"二\"},\n"
-                + "    {\"display\": \"三\"},\n"
-                + "    {\"display\": \"四\"},\n"
-                + "    {\"display\": \"五\"},\n"
-                + "    {\"display\": \"六\"},\n"
-                + "    {\"display\": \"七\"},\n"
-                + "    {\"display\": \"八\"},\n"
-                + "    {\"display\": \"九\"},\n"
-                + "    {\"display\": \"十\"}\n"
+                + "    {\"display\": \"One\", \"commit\": \"One\"},\n"
+                + "    {\"display\": \"Two\"},\n"
+                + "    {\"display\": \"Three\"},\n"
+                + "    {\"display\": \"Four\"},\n"
+                + "    {\"display\": \"Five\"},\n"
+                + "    {\"display\": \"Six\"},\n"
+                + "    {\"display\": \"Seven\"},\n"
+                + "    {\"display\": \"Eight\"},\n"
+                + "    {\"display\": \"Nine\"},\n"
+                + "    {\"display\": \"Ten\"}\n"
                 + "  ]\n"
                 + "}";
 
@@ -1032,16 +1032,16 @@ public final class GboardTopRowSwipeSettingsTest {
                 + "  \"format\": \"legacy.gboard.top-row-swipe.slots\",\n"
                 + "  \"version\": 2,\n"
                 + "  \"slots\": [\n"
-                + "    {\"displayText\": \"一\"},\n"
-                + "    {\"displayText\": \"二\"},\n"
-                + "    {\"displayText\": \"三\"},\n"
-                + "    {\"displayText\": \"四\"},\n"
-                + "    {\"displayText\": \"五\"},\n"
-                + "    {\"displayText\": \"六\"},\n"
-                + "    {\"displayText\": \"七\"},\n"
-                + "    {\"displayText\": \"八\"},\n"
-                + "    {\"displayText\": \"九\"},\n"
-                + "    {\"displayText\": \"十\"}\n"
+                + "    {\"displayText\": \"One\"},\n"
+                + "    {\"displayText\": \"Two\"},\n"
+                + "    {\"displayText\": \"Three\"},\n"
+                + "    {\"displayText\": \"Four\"},\n"
+                + "    {\"displayText\": \"Five\"},\n"
+                + "    {\"displayText\": \"Six\"},\n"
+                + "    {\"displayText\": \"Seven\"},\n"
+                + "    {\"displayText\": \"Eight\"},\n"
+                + "    {\"displayText\": \"Nine\"},\n"
+                + "    {\"displayText\": \"Ten\"}\n"
                 + "  ]\n"
                 + "}";
 
@@ -1054,16 +1054,16 @@ public final class GboardTopRowSwipeSettingsTest {
                 + "  \"format\": \"gboardpatches.top-row-swipe.slots\",\n"
                 + "  \"version\": 1.5,\n"
                 + "  \"slots\": [\n"
-                + "    {\"displayText\": \"一\"},\n"
-                + "    {\"displayText\": \"二\"},\n"
-                + "    {\"displayText\": \"三\"},\n"
-                + "    {\"displayText\": \"四\"},\n"
-                + "    {\"displayText\": \"五\"},\n"
-                + "    {\"displayText\": \"六\"},\n"
-                + "    {\"displayText\": \"七\"},\n"
-                + "    {\"displayText\": \"八\"},\n"
-                + "    {\"displayText\": \"九\"},\n"
-                + "    {\"displayText\": \"十\"}\n"
+                + "    {\"displayText\": \"One\"},\n"
+                + "    {\"displayText\": \"Two\"},\n"
+                + "    {\"displayText\": \"Three\"},\n"
+                + "    {\"displayText\": \"Four\"},\n"
+                + "    {\"displayText\": \"Five\"},\n"
+                + "    {\"displayText\": \"Six\"},\n"
+                + "    {\"displayText\": \"Seven\"},\n"
+                + "    {\"displayText\": \"Eight\"},\n"
+                + "    {\"displayText\": \"Nine\"},\n"
+                + "    {\"displayText\": \"Ten\"}\n"
                 + "  ]\n"
                 + "}";
 
@@ -1681,12 +1681,12 @@ public final class GboardTopRowSwipeSettingsTest {
         assertFalse(actionsFeatureSource.contains("groupsOverviewSummary("));
         assertTrue(actionsFeatureSource.contains("strings.manageGroupsSummary"));
 
-        String zhHant = new String(Files.readAllBytes(
-                GboardSourcePaths.settingsStringsPath("values-b+zh+Hant")),
+        String english = new String(Files.readAllBytes(
+                GboardSourcePaths.settingsStringsPath("values")),
                 StandardCharsets.UTF_8);
-        assertFalse(zhHant.contains("適合手機與平板"));
-        assertFalse(zhHant.contains("突破 10 格限制"));
-        assertTrue(zhHant.contains("gboard_patches_top_row_editor_auto_use_all_input"));
+        assertFalse(english.contains("Suitable for phones and tablets"));
+        assertFalse(english.contains("Break the 10-slot limit"));
+        assertTrue(english.contains("gboard_patches_top_row_editor_auto_use_all_input"));
     }
 
     @Test

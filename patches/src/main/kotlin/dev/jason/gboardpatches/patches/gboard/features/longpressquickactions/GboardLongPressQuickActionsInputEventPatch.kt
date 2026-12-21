@@ -53,7 +53,7 @@ private val LONG_PRESS_QUICK_ACTIONS_INPUT_EVENT_BRANCH = """
 """.trimIndent()
 
 internal val gboardLongPressQuickActionsInputEventPatch = bytecodePatch(
-    description = "在 Gboard input event dispatcher 前處理 exact editing shortcuts。",
+    description = "Handle exact editing shortcuts before Gboard's input event dispatcher.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

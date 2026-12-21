@@ -23,7 +23,7 @@ private const val EMOTICON_HISTORY_FIELD = "b"
 private const val HISTORY_SCRATCH_REGISTER = 7
 
 internal val gboardZhuyinCustomSymbolsHistoryPatch = bytecodePatch(
-    description = "調整 add-symbols 的 recent/history namespace 隔離。",
+    description = "Adjust add-symbols recent/history namespace isolation.",
 ) {
     dependsOn(gboardZhuyinCustomSymbolsExtensionPatch)
 

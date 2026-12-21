@@ -61,7 +61,7 @@ private val gboardEnglishQwertyPointerSpec = GboardPointerOwnerFeatureSpec(
 )
 
 internal val gboardEnglishQwertyPointerPatch = gboardPointerOwnerFeaturePatch(
-    description = "在 qmf reset 前固定 English 上滑起始 key 並抑制 retarget。",
+    description = "Pin the English flick-up starting key and suppress retargeting before the qmf reset.",
     spec = gboardEnglishQwertyPointerSpec,
 )
 

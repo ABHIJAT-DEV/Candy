@@ -19,7 +19,7 @@ private val softKeyMetadataType: String
     get() = GboardVersionBindings.softKeyMetadataType.descriptor
 
 internal val gboardEnglishQwertySoftKeyPatch = gboardSoftKeyFamilyFeaturePatch(
-    description = "在 English QWERTY bind time 注入缺少的上滑大小寫 action。",
+    description = "Inject the missing flick-up uppercase/lowercase action at English QWERTY bind time.",
     feature = GboardSoftKeyFamilyFeature.ENGLISH_QWERTY,
 )
 

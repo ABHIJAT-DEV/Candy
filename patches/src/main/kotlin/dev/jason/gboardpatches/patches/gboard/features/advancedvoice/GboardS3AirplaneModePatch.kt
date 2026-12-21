@@ -34,7 +34,7 @@ internal const val S3_NETWORK_CHECK_FINGERPRINT =
  * "yes".
  */
 internal val gboardS3AirplaneModePatch = bytecodePatch(
-    description = "飛航模式但有 Wi-Fi 時讓 S3 語音辨識照常使用網路。",
+    description = "Let S3 speech recognition use the network as usual in airplane mode when Wi-Fi is available.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

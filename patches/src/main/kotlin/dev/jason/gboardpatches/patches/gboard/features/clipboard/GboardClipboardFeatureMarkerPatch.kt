@@ -8,7 +8,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Element
 
 internal val gboardClipboardFeatureMarkerPatch = resourcePatch(
-    description = "標記 clipboard feature 已被打入 target APK，共用 settings UI 過濾"
+    description = "Mark the clipboard feature as patched into the target APK, for shared settings UI filtering."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
