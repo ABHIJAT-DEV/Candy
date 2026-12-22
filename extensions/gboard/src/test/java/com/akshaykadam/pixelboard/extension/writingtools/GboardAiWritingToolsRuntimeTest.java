@@ -640,6 +640,71 @@ public final class GboardAiWritingToolsRuntimeTest {
                         Boolean.TRUE));
     }
 
+    @Test
+    public void textStylizationModelConfigAppliesToBuiltInPillsAndPreservesOpenPromptScope() {
+        GboardAiWritingToolsSettings.Snapshot v2Settings =
+                new GboardAiWritingToolsSettings.Snapshot(
+                        true, true, GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER, true);
+
+        Assert.assertEquals(
+                "202504090000_writing_tools_config",
+                GboardAiWritingToolsRuntime.computeOverrideValue(
+                        GboardAiWritingToolsRuntime
+                                .FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION,
+                        "composer_stylization_base",
+                        v2Settings,
+                        official(true, true),
+                        "dev.jason.com.google.android.inputmethod.latin"));
+
+        GboardAiWritingToolsRuntime.enterOpenPromptRequestScope();
+        try {
+            Assert.assertEquals(
+                    "composer_stylization_base",
+                    GboardAiWritingToolsRuntime.computeOverrideValue(
+                            GboardAiWritingToolsRuntime
+                                    .FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION,
+                            "composer_stylization_base",
+                            v2Settings,
+                            official(true, true),
+                            "dev.jason.com.google.android.inputmethod.latin"));
+        } finally {
+            GboardAiWritingToolsRuntime.exitOpenPromptRequestScope();
+        }
+
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isOpenPromptRequestScopeActive());
+    }
+
+    @Test
+    public void normalizeOpenPromptDraftsStabilizesZeroSingleAndMultiDraftResponses() {
+        Assert.assertArrayEquals(
+                new String[]{"Clean rewrite"},
+                GboardAiWritingToolsRuntime.normalizeOpenPromptDrafts(
+                        "ignored", new String[]{"  Clean rewrite  "}));
+
+        Assert.assertArrayEquals(
+                new String[]{"First draft"},
+                GboardAiWritingToolsRuntime.normalizeOpenPromptDrafts(
+                        "ignored", new String[]{"First draft", "Second draft"}));
+
+        Assert.assertArrayEquals(
+                new String[]{"Formatting is also on vacation."},
+                GboardAiWritingToolsRuntime.normalizeOpenPromptDrafts(
+                        "Formatting is also on vacation.", new String[0]));
+
+        Assert.assertArrayEquals(
+                new String[]{"Formatting is also on vacation."},
+                GboardAiWritingToolsRuntime.normalizeOpenPromptDrafts(
+                        "<safety_status>SAFE</safety_status>\n"
+                                + "<draft>Formatting is also on vacation.</draft>",
+                        null));
+
+        Assert.assertArrayEquals(
+                new String[0],
+                GboardAiWritingToolsRuntime.normalizeOpenPromptDrafts(
+                        "<safety_status>UNSAFE</safety_status>",
+                        new String[0]));
+    }
+
     private static GboardAiWritingToolsSettings.Snapshot serverSettings(
             boolean allKeyboardsEnabled) {
         return settings(

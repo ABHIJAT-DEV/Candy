@@ -8,11 +8,14 @@ import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSetting
 import com.akshaykadam.pixelboard.extension.settings.GboardGoogleSansSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardUndoSettings;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * PixelBoard runtime engine for Gboard 18.0.3 AI Writing Tools and Proofread capabilities.
@@ -664,7 +667,6 @@ public final class GboardAiWritingToolsRuntime {
         return FLAG_ENABLE_WRITING_TOOLS_V2.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_V2_ON_TOOLBAR.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_PANEL.equals(flagName)
-                || FLAG_WRITING_TOOLS_V2_ENABLE_SCREENSHOT_CONTEXT.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ENABLE_P13N.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ENABLE_MCC_COUNTRY.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_FOR_SELF_REPLY.equals(flagName)
@@ -987,7 +989,8 @@ public final class GboardAiWritingToolsRuntime {
                 return PROOFREAD_MODEL_CONFIG;
             }
             if (FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION.equals(flagName)
-                    && !settings.personalizedSuggestionsEnabled) {
+                    && (!settings.personalizedSuggestionsEnabled
+                            || !isOpenPromptRequestScopeActive())) {
                 return TEXT_STYLIZATION_MODEL_CONFIG;
             }
         }
@@ -1158,6 +1161,149 @@ public final class GboardAiWritingToolsRuntime {
             logLimited(SETTINGS_REMOVAL_LOG_COUNT,
                     "failed to evaluate settings removal", throwable);
             return false;
+        }
+    }
+
+    private static final String CONVERSATIONAL_PROMPTER_CLASS =
+            "com.google.android.libraries.inputmethod.genai.conversational"
+                    + ".ConversationalRewritePrompterImpl";
+    private static final String NATIVE_PARSE_RESPONSE_DRAFTS_METHOD =
+            "nativeParseResponseDrafts";
+    private static final ThreadLocal<Integer> OPEN_PROMPT_REQUEST_SCOPE_DEPTH =
+            new ThreadLocal<Integer>();
+    private static volatile Method cachedNativeParseResponseDraftsMethod;
+    private static final AtomicInteger OPEN_PROMPT_PARSE_LOG_COUNT = new AtomicInteger();
+
+    private static final Pattern DRAFT_TAG_PATTERN = Pattern.compile(
+            "(?is)<draft\\b[^>]*>(.*?)(?:</draft>|$)");
+    private static final Pattern METADATA_TAG_BLOCK_PATTERN = Pattern.compile(
+            "(?is)<(?:safety_status|instruction_class|instruction_classes|"
+                    + "suggested_instructions|suggested_instruction|reasoning|thought)\\b[^>]*>"
+                    + ".*?(?:</(?:safety_status|instruction_class|instruction_classes|"
+                    + "suggested_instructions|suggested_instruction|reasoning|thought)>|$)");
+    private static final Pattern MARKDOWN_FENCE_PATTERN = Pattern.compile(
+            "(?is)^```[a-zA-Z0-9_-]*\\s*\\n?(.*?)\\n?```$");
+    private static final Pattern LEADING_OR_TRAILING_XML_TAG_PATTERN = Pattern.compile(
+            "(?is)^(?:</?[a-z_][a-z0-9_:-]*\\b[^>]*>\\s*)+|"
+                    + "(?:\\s*</?[a-z_][a-z0-9_:-]*\\b[^>]*>)+$");
+
+    public static void enterOpenPromptRequestScope() {
+        OPEN_PROMPT_REQUEST_SCOPE_DEPTH.set(Integer.valueOf(
+                currentOpenPromptRequestScopeDepth() + 1));
+    }
+
+    public static void exitOpenPromptRequestScope() {
+        int nextDepth = currentOpenPromptRequestScopeDepth() - 1;
+        if (nextDepth <= 0) {
+            OPEN_PROMPT_REQUEST_SCOPE_DEPTH.remove();
+        } else {
+            OPEN_PROMPT_REQUEST_SCOPE_DEPTH.set(Integer.valueOf(nextDepth));
+        }
+    }
+
+    static int currentOpenPromptRequestScopeDepth() {
+        Integer depth = OPEN_PROMPT_REQUEST_SCOPE_DEPTH.get();
+        return depth == null ? 0 : depth.intValue();
+    }
+
+    static boolean isOpenPromptRequestScopeActive() {
+        return currentOpenPromptRequestScopeDepth() > 0;
+    }
+
+    public static String[] parseOpenPromptDrafts(String rawResponse) {
+        String[] nativeParsed = null;
+        try {
+            Method method = resolveNativeParseResponseDraftsMethod();
+            if (method != null) {
+                Object result = method.invoke(null, rawResponse);
+                if (result instanceof String[]) {
+                    nativeParsed = (String[]) result;
+                }
+            }
+        } catch (Throwable throwable) {
+            logLimited(OPEN_PROMPT_PARSE_LOG_COUNT,
+                    "nativeParseResponseDrafts invocation failed; falling back to raw response",
+                    throwable);
+        }
+        return normalizeOpenPromptDrafts(rawResponse, nativeParsed);
+    }
+
+    static String[] normalizeOpenPromptDrafts(String rawResponse, String[] parsedDrafts) {
+        if (parsedDrafts != null && parsedDrafts.length > 0) {
+            for (String draft : parsedDrafts) {
+                if (draft != null) {
+                    String trimmed = draft.trim();
+                    if (!trimmed.isEmpty()) {
+                        return new String[]{trimmed};
+                    }
+                }
+            }
+        }
+        String fallback = extractFallbackOpenPromptDraft(rawResponse);
+        if (fallback != null && !fallback.isEmpty()) {
+            logLimited(OPEN_PROMPT_PARSE_LOG_COUNT,
+                    "recovered open prompt draft from raw AI response (len="
+                            + fallback.length() + ")");
+            return new String[]{fallback};
+        }
+        return parsedDrafts != null ? parsedDrafts : new String[0];
+    }
+
+    private static String extractFallbackOpenPromptDraft(String rawResponse) {
+        if (rawResponse == null) {
+            return null;
+        }
+        String candidate = rawResponse.trim();
+        if (candidate.isEmpty()) {
+            return null;
+        }
+        Matcher draftMatcher = DRAFT_TAG_PATTERN.matcher(candidate);
+        if (draftMatcher.find()) {
+            String inner = draftMatcher.group(1);
+            if (inner != null) {
+                String trimmedInner = stripMarkdownCodeFence(inner.trim());
+                if (!trimmedInner.isEmpty()) {
+                    return trimmedInner;
+                }
+            }
+        }
+        String withoutMetadata = METADATA_TAG_BLOCK_PATTERN.matcher(candidate).replaceAll("");
+        String cleaned = LEADING_OR_TRAILING_XML_TAG_PATTERN
+                .matcher(withoutMetadata.trim())
+                .replaceAll("")
+                .trim();
+        cleaned = stripMarkdownCodeFence(cleaned);
+        return cleaned.isEmpty() ? null : cleaned;
+    }
+
+    private static String stripMarkdownCodeFence(String text) {
+        if (text == null) {
+            return "";
+        }
+        Matcher fenceMatcher = MARKDOWN_FENCE_PATTERN.matcher(text.trim());
+        if (fenceMatcher.matches()) {
+            String inner = fenceMatcher.group(1);
+            return inner == null ? "" : inner.trim();
+        }
+        return text.trim();
+    }
+
+    private static Method resolveNativeParseResponseDraftsMethod() {
+        Method method = cachedNativeParseResponseDraftsMethod;
+        if (method != null) {
+            return method;
+        }
+        try {
+            Class<?> prompterClass = Class.forName(CONVERSATIONAL_PROMPTER_CLASS);
+            Method resolved = prompterClass.getDeclaredMethod(
+                    NATIVE_PARSE_RESPONSE_DRAFTS_METHOD, String.class);
+            resolved.setAccessible(true);
+            cachedNativeParseResponseDraftsMethod = resolved;
+            return resolved;
+        } catch (Throwable throwable) {
+            logLimited(OPEN_PROMPT_PARSE_LOG_COUNT,
+                    "unable to resolve nativeParseResponseDrafts method", throwable);
+            return null;
         }
     }
 
