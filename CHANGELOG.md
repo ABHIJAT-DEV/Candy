@@ -1,3 +1,9 @@
+## [1.34.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.0...v1.34.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** narrow SmartReplySuggestionFetcher match to class with static Optional getter and clinit ([b0b8620](https://github.com/ABHIJAT-DEV/Candy/commit/b0b8620e7c73f1106d4924a46c5ade634c3251f8))
+
 ## [1.34.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.33.0...v1.34.0) (2026-12-22)
 
 ### ✨ New Features
