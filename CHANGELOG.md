@@ -1,3 +1,9 @@
+## [1.34.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.2...v1.34.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** use clean Partner/User speaker labels instead of repeating chat header title ([b7478d9](https://github.com/ABHIJAT-DEV/Candy/commit/b7478d951e85b34afcdde5de0df7b185bd52b67f))
+
 ## [1.34.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.1...v1.34.2) (2026-12-22)
 
 ### 🐛 Bug Fixes
