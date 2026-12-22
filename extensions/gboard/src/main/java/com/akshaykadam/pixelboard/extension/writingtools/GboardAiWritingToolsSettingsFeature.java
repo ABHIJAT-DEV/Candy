@@ -127,6 +127,28 @@ public final class GboardAiWritingToolsSettingsFeature
                                 .writePersonalizedSuggestionsEnabled(preferences, value);
                         Log.w(TAG, "[gboard-writing-tools] personalizedSuggestions toggle="
                                 + value);
+                        if (value && !GboardScreenContextAccessibilityService
+                                .isServiceEnabledInSettings(host.getContext())) {
+                            GboardScreenContextPermissionPrompt.showNow(host.getContext());
+                        }
+                    }));
+
+            final boolean screenContextGranted = GboardScreenContextAccessibilityService
+                    .isServiceEnabledInSettings(host.getContext());
+            behaviorRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    "Screen Context (Accessibility)",
+                    screenContextGranted
+                            ? "Active · Neural edge-glow visual ready (tap to preview)"
+                            : "Not enabled · Tap to grant Accessibility permission for chat-aware replies",
+                    enabled,
+                    true,
+                    () -> {
+                        if (GboardScreenContextAccessibilityService
+                                .isServiceEnabledInSettings(host.getContext())) {
+                            GboardScreenContextAccessibilityService.triggerEdgeGlowAnimation();
+                        } else {
+                            GboardScreenContextPermissionPrompt.showNow(host.getContext());
+                        }
                     }));
 
             return new GboardPatchesSettingsContract.Screen(
