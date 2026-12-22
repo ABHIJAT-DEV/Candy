@@ -316,42 +316,94 @@ public final class GboardAiWritingToolsRuntimeTest {
     }
 
     @Test
-    public void writingToolsV2DisabledAcrossAllDevicesAndSnapshots() {
-        GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(true);
-        try {
-            GboardAiWritingToolsSettings.Snapshot settings = new GboardAiWritingToolsSettings.Snapshot(
-                    true, true, GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER, true);
+    private static String[] v2Flags() {
+        return new String[]{
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_V2,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_V2_ON_TOOLBAR,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_SUGGEST_STYLE,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_PANEL,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_SCREENSHOT_CONTEXT,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_P13N,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_MCC_COUNTRY,
+                GboardAiWritingToolsRuntime
+                        .FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_FOR_SELF_REPLY,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_USER_PROFILE,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_P13N_ALWAYS_ON_NO_TOGGLE,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_P13N_TOGGLE_DEFAULT_VALUE,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_FORCE_P13N_OPT_IN_FOR_DEBUG,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS,
+                GboardAiWritingToolsRuntime
+                        .FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS_IN_DRAFT,
+                GboardAiWritingToolsRuntime
+                        .FLAG_WRITING_TOOLS_V2_DISPLAY_INSTRUCTION_SUGGESTIONS_ZERO_STATE,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ALLOW_EMPTY_USER_INSTRUCTION,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_SHOW_PREDEFINED_PROMPTS,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_MY_STYLE,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_V2_TUTORIAL_PROMPTS,
+                GboardAiWritingToolsRuntime
+                        .FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS_WITHOUT_SCREEN_CONTEXT,
+                GboardAiWritingToolsRuntime.FLAG_AGENTIC_DICTATION_ENABLE_CUSTOM_INSTRUCTION
+        };
+    }
 
-            String[] v2Flags = new String[]{
-                    GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_V2,
-                    GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_V2_ON_TOOLBAR,
-                    GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_SUGGEST_STYLE,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS_IN_DRAFT,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_DISPLAY_INSTRUCTION_SUGGESTIONS_ZERO_STATE,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ALLOW_EMPTY_USER_INSTRUCTION,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_SHOW_PREDEFINED_PROMPTS,
-                    GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_MY_STYLE,
-                    GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS,
-                    GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_V2_TUTORIAL_PROMPTS,
-                    GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS_WITHOUT_SCREEN_CONTEXT,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_SUGGEST_STYLE,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_MY_STYLE,
-                    GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_MY_STYLE_PLUS,
-                    GboardAiWritingToolsRuntime.FLAG_AGENTIC_DICTATION_ENABLE_CUSTOM_INSTRUCTION
-            };
-
-            for (String flag : v2Flags) {
-                Assert.assertTrue("isWritingToolsV2Flag should match " + flag,
-                        GboardAiWritingToolsRuntime.isWritingToolsV2Flag(flag));
-                Assert.assertSame(flag, Boolean.FALSE,
-                        GboardAiWritingToolsRuntime.computeOverrideValue(
-                                flag, Boolean.TRUE, settings, official(true, true)));
-            }
-        } finally {
-            GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(null);
+    @Test
+    public void personalizedOffRestoresV1OnlyBehaviour() {
+        GboardAiWritingToolsSettings.Snapshot settings =
+                new GboardAiWritingToolsSettings.Snapshot(
+                        true, true, GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER, false);
+        for (String flag : v2Flags()) {
+            Assert.assertTrue("isWritingToolsV2Flag should match " + flag,
+                    GboardAiWritingToolsRuntime.isWritingToolsV2Flag(flag));
+            Assert.assertSame(flag, Boolean.FALSE,
+                    GboardAiWritingToolsRuntime.computeOverrideValue(
+                            flag, Boolean.TRUE, settings, official(true, true)));
         }
+        // Allowlists untouched while OFF.
+        Assert.assertEquals("en-US", GboardAiWritingToolsRuntime.computeOverrideValue(
+                GboardAiWritingToolsRuntime
+                        .FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS,
+                "en-US", settings, official(true, true)));
+    }
+
+    @Test
+    public void personalizedOnForcesV2SmartReplyFlagsAndServerBackend() {
+        // Even with an on-device backend selected, personalized forces server (1).
+        GboardAiWritingToolsSettings.Snapshot settings =
+                new GboardAiWritingToolsSettings.Snapshot(
+                        true, true,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE, true);
+        Assert.assertTrue(settings.personalizedSuggestionsEnabled);
+        Assert.assertTrue(settings.v2Enabled);
+        Assert.assertEquals(Long.valueOf(1L),
+                GboardAiWritingToolsRuntime.computeOverrideValue(
+                        GboardAiWritingToolsRuntime.FLAG_BACKEND_TYPE,
+                        Long.valueOf(2L), settings, official(true, true)));
+        for (String flag : v2Flags()) {
+            boolean expected = GboardAiWritingToolsRuntime
+                    .isPersonalizedSuggestionsFlag(flag);
+            Assert.assertSame(flag, Boolean.valueOf(expected),
+                    GboardAiWritingToolsRuntime.computeOverrideValue(
+                            flag, Boolean.valueOf(!expected), settings,
+                            official(true, true)));
+        }
+        String[] allowlists = new String[]{
+                GboardAiWritingToolsRuntime
+                        .FLAG_WRITING_TOOLS_V2_SMART_REPLY_ZERO_STATE_LANGUAGE_TAGS,
+                GboardAiWritingToolsRuntime
+                        .FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST
+        };
+        for (String flag : allowlists) {
+            Assert.assertEquals(flag, "*",
+                    GboardAiWritingToolsRuntime.computeOverrideValue(
+                            flag, "en-US", settings, official(true, true)));
+        }
+        // Wrong types pass through untouched.
+        Object wrongType = Integer.valueOf(7);
+        Assert.assertSame(wrongType, GboardAiWritingToolsRuntime.computeOverrideValue(
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_ENABLE_P13N,
+                wrongType, settings, official(true, true)));
     }
 
     static class TestFlagReceiver {

@@ -601,6 +601,12 @@
         <translation locale="th">เปิดใช้เครื่องมือเขียนด้วย AI ในทุกรูปแบบแป้นพิมพ์ภาษาและช่องป้อนข้อมูลโดยไม่มีข้อจำกัด</translation>
         <translation locale="uk">Увімкнути інструменти письма зі ШІ для всіх мовних розкладок і полів вводу без обмежень.</translation>
     </string>
+    <string name="gboard_patches_personalized_suggestions_title">
+        <translation locale="en">Personalized suggestions</translation>
+    </string>
+    <string name="gboard_patches_personalized_suggestions_summary">
+        <translation locale="en">Smart reply and My Style suggestions based on screen context, processed on Google servers. Turn off to use classic Writing Tools only. Restart Gboard after changing.</translation>
+    </string>
     <string name="gboard_patches_ai_writing_tools_backend_type_title">
         <translation locale="en">AI Processing Backend</translation>
         <translation locale="ar">محرك معالجة الذكاء الاصطناعي</translation>

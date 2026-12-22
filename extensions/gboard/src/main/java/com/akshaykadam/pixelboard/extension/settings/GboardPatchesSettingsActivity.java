@@ -3240,6 +3240,9 @@ public final class GboardPatchesSettingsActivity extends Activity
                 || GboardAiWritingToolsSettings.readEnabled(writingPrefs);
         boolean allKeyboardsEnabled = writingPrefs == null
                 || GboardAiWritingToolsSettings.readAllKeyboardsEnabled(writingPrefs);
+        boolean personalizedSuggestionsEnabled = writingPrefs == null
+                || GboardAiWritingToolsSettings
+                        .readPersonalizedSuggestionsEnabled(writingPrefs);
         boolean advancedVoiceEnabled = voicePrefs == null
                 || GboardAdvancedVoiceSettings.readEnabled(voicePrefs);
         boolean ramblerEnabled = GboardRamblerSettings.isRamblerEnabled(context);
@@ -3273,6 +3276,24 @@ public final class GboardPatchesSettingsActivity extends Activity
                 value -> {
                     if (writingPrefs != null) {
                         GboardAiWritingToolsSettings.writeAllKeyboardsEnabled(writingPrefs, value);
+                    }
+                }));
+
+        writingToolsRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_personalized_suggestions_title),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_personalized_suggestions_summary),
+                aiWritingToolsEnabled,
+                personalizedSuggestionsEnabled,
+                value -> {
+                    if (writingPrefs != null) {
+                        GboardAiWritingToolsSettings
+                                .writePersonalizedSuggestionsEnabled(writingPrefs, value);
+                        android.util.Log.w("GboardPatches",
+                                "[gboard-writing-tools] personalizedSuggestions toggle="
+                                        + value);
+                        renderCurrentScreenSafely();
                     }
                 }));
 

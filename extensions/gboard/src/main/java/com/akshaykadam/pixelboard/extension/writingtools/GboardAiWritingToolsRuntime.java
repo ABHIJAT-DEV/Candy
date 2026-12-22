@@ -63,8 +63,6 @@ public final class GboardAiWritingToolsRuntime {
             "enable_writing_tools_v2_on_toolbar";
     static final String FLAG_ENABLE_WRITING_TOOLS_SUGGEST_STYLE =
             "enable_writing_tools_suggest_style";
-    static final String FLAG_WRITING_TOOLS_V2 =
-            "writing_tools_v2";
     static final String FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS =
             "writing_tools_v2_enable_suggested_instructions";
     static final String FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS_IN_DRAFT =
@@ -83,12 +81,32 @@ public final class GboardAiWritingToolsRuntime {
             "enable_writing_tools_v2_tutorial_prompts";
     static final String FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS_WITHOUT_SCREEN_CONTEXT =
             "enable_writing_tools_my_style_plus_without_screen_context";
-    static final String FLAG_WRITING_TOOLS_SUGGEST_STYLE =
-            "writing_tools_suggest_style";
-    static final String FLAG_WRITING_TOOLS_MY_STYLE =
-            "writing_tools_my_style";
-    static final String FLAG_WRITING_TOOLS_MY_STYLE_PLUS =
-            "writing_tools_my_style_plus";
+    // Personalized suggestions (V2 smart reply / p13n). Every name below was
+    // verified present in the Gboard 18.8.4-beta dex string table.
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_PANEL =
+            "writing_tools_v2_enable_smart_reply_panel";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_SCREENSHOT_CONTEXT =
+            "writing_tools_v2_enable_screenshot_context";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_P13N =
+            "writing_tools_v2_enable_p13n";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_MCC_COUNTRY =
+            "writing_tools_v2_enable_mcc_country";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_FOR_SELF_REPLY =
+            "writing_tools_v2_enable_smart_reply_for_self_reply";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_USER_PROFILE =
+            "writing_tools_v2_enable_user_profile";
+    static final String FLAG_WRITING_TOOLS_V2_P13N_ALWAYS_ON_NO_TOGGLE =
+            "writing_tools_v2_p13n_always_on_no_toggle";
+    static final String FLAG_WRITING_TOOLS_V2_P13N_TOGGLE_DEFAULT_VALUE =
+            "writing_tools_v2_p13n_toggle_default_value";
+    static final String FLAG_WRITING_TOOLS_FORCE_P13N_OPT_IN_FOR_DEBUG =
+            "writing_tools_force_p13n_opt_in_for_debug";
+    static final String FLAG_WRITING_TOOLS_V2_SMART_REPLY_ZERO_STATE_LANGUAGE_TAGS =
+            "writing_tools_v2_enabled_smart_reply_zero_state_suggestion_language_tags";
+    static final String FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS =
+            "writing_tools_v2_smart_reply_enabled_p13n_language_tags";
+    static final String FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST =
+            "writing_tools_p13n_app_allowlist";
     static final String FLAG_WRITING_TOOLS_USE_V2_LANDSCAPE_LAYOUT =
             "writing_tools_use_v2_landscape_layout";
     static final String FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT =
@@ -552,16 +570,58 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS_WITHOUT_SCREEN_CONTEXT.equals(flagName)
-                || FLAG_WRITING_TOOLS_SUGGEST_STYLE.equals(flagName)
-                || FLAG_WRITING_TOOLS_MY_STYLE.equals(flagName)
-                || FLAG_WRITING_TOOLS_MY_STYLE_PLUS.equals(flagName)
                 || FLAG_AGENTIC_DICTATION_ENABLE_CUSTOM_INSTRUCTION.equals(flagName)
-                || FLAG_WRITING_TOOLS_V2.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_PANEL.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SCREENSHOT_CONTEXT.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_P13N.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_MCC_COUNTRY.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_FOR_SELF_REPLY.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_USER_PROFILE.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_P13N_ALWAYS_ON_NO_TOGGLE.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_P13N_TOGGLE_DEFAULT_VALUE.equals(flagName)
+                || FLAG_WRITING_TOOLS_FORCE_P13N_OPT_IN_FOR_DEBUG.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS_IN_DRAFT.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_DISPLAY_INSTRUCTION_SUGGESTIONS_ZERO_STATE.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ALLOW_EMPTY_USER_INSTRUCTION.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_SHOW_PREDEFINED_PROMPTS.equals(flagName);
+    }
+
+    // Flags forced TRUE when the Personalized suggestions toggle is ON.
+    // Deliberately NOT forced (kept suppressed even when ON): tutorial prompts
+    // (promo), agentic dictation custom instruction (Rambler surface), and
+    // My Style+ without screen context (contradicts screenshot context).
+    static boolean isPersonalizedSuggestionsFlag(String flagName) {
+        if (flagName == null) {
+            return false;
+        }
+        return FLAG_ENABLE_WRITING_TOOLS_V2.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_V2_ON_TOOLBAR.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_PANEL.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SCREENSHOT_CONTEXT.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_P13N.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_MCC_COUNTRY.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SMART_REPLY_FOR_SELF_REPLY.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_USER_PROFILE.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_P13N_ALWAYS_ON_NO_TOGGLE.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_P13N_TOGGLE_DEFAULT_VALUE.equals(flagName)
+                || FLAG_WRITING_TOOLS_FORCE_P13N_OPT_IN_FOR_DEBUG.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_SUGGEST_STYLE.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS_IN_DRAFT.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_DISPLAY_INSTRUCTION_SUGGESTIONS_ZERO_STATE
+                        .equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ALLOW_EMPTY_USER_INSTRUCTION.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_SHOW_PREDEFINED_PROMPTS.equals(flagName)
+                || FLAG_WRITING_TOOLS_CONTEXT_OPT_IN.equals(flagName);
+    }
+
+    static boolean isPersonalizedSuggestionsAllowlistFlag(String flagName) {
+        return FLAG_WRITING_TOOLS_V2_SMART_REPLY_ZERO_STATE_LANGUAGE_TAGS.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS.equals(flagName)
+                || FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST.equals(flagName);
     }
 
     public static Object applyOverriddenFlagValue(Object receiver, Object originalResult) {
@@ -750,7 +810,9 @@ public final class GboardAiWritingToolsRuntime {
                                 + ", featureEnabled=" + settings.featureEnabled
                                 + ", allKeyboards=" + settings.allKeyboardsEnabled
                                 + ", backendType=" + settings.backendType
-                                + ", v2Enabled=" + settings.v2Enabled);
+                                + ", v2Enabled=" + settings.v2Enabled
+                                + ", personalizedSuggestions="
+                                + settings.personalizedSuggestionsEnabled);
             }
             return enforced;
         } catch (Throwable throwable) {
@@ -800,7 +862,22 @@ public final class GboardAiWritingToolsRuntime {
 
         BackendDecision backend = backendDecision(settings.backendType);
         if (FLAG_BACKEND_TYPE.equals(flagName)) {
-            return originalResult instanceof Long ? backend.backendType : originalResult;
+            if (!(originalResult instanceof Long)) {
+                return originalResult;
+            }
+            // Personalized suggestions run on Google's server (Private AI
+            // Compute), never AICore/Astrea: force GBOARD_SERVER (1).
+            return settings.personalizedSuggestionsEnabled
+                    ? Long.valueOf(1L) : backend.backendType;
+        }
+        if (settings.personalizedSuggestionsEnabled
+                && isPersonalizedSuggestionsAllowlistFlag(flagName)) {
+            return originalResult instanceof String
+                    ? ALL_LANGUAGES_ALLOWLIST_VALUE : originalResult;
+        }
+        if (settings.personalizedSuggestionsEnabled
+                && isPersonalizedSuggestionsFlag(flagName)) {
+            return originalResult instanceof Boolean ? Boolean.TRUE : originalResult;
         }
         if (FLAG_HYBRID.equals(flagName)) {
             return originalResult instanceof Boolean ? backend.hybridEnabled : originalResult;
@@ -1122,18 +1199,25 @@ public final class GboardAiWritingToolsRuntime {
                 if (editor == null) editor = prefs.edit();
                 editor.putString(PREF_KEY_JARVIS_CONSENT_HISTORY, "Granted (Form)");
             }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_OPT_IN)) {
+            boolean personalized = GboardAiWritingToolsSettings
+                    .snapshot(context).personalizedSuggestionsEnabled;
+            if (personalized || !prefs.contains(PREF_KEY_WRITING_TOOLS_OPT_IN)) {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_WRITING_TOOLS_OPT_IN, true);
             }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN)) {
+            if (personalized
+                    || !prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN)) {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN, true);
             }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1)) {
+            if (personalized
+                    || !prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1)) {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, true);
             }
+            Log.w(TAG, LOG_PREFIX + "personalizedSuggestions=" + personalized
+                    + " (consent/screen-context "
+                    + (personalized ? "force-granted" : "grant-if-absent") + ")");
             if (!prefs.contains(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE)
                     || !prefs.getBoolean(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE, true)) {
                 if (editor == null) editor = prefs.edit();

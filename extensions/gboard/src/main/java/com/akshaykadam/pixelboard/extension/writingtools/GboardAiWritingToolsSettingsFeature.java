@@ -33,6 +33,8 @@ public final class GboardAiWritingToolsSettingsFeature
     private final String enabledSummary;
     private final String allKeyboardsTitle;
     private final String allKeyboardsSummary;
+    private final String personalizedTitle;
+    private final String personalizedSummary;
     private final String sectionBehavior;
 
     public GboardAiWritingToolsSettingsFeature(Context context) {
@@ -55,6 +57,10 @@ public final class GboardAiWritingToolsSettingsFeature
                 R.string.gboard_patches_ai_writing_tools_all_keyboards_title);
         allKeyboardsSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_ai_writing_tools_all_keyboards_summary);
+        personalizedTitle = GboardSettingsText.get(context,
+                R.string.gboard_patches_personalized_suggestions_title);
+        personalizedSummary = GboardSettingsText.get(context,
+                R.string.gboard_patches_personalized_suggestions_summary);
         sectionBehavior = GboardSettingsText.get(context,
                 R.string.gboard_patches_ai_writing_tools_section_behavior);
     }
@@ -91,6 +97,8 @@ public final class GboardAiWritingToolsSettingsFeature
             boolean enabled = GboardAiWritingToolsSettings.readEnabled(preferences);
             boolean allKeyboardsEnabled =
                     GboardAiWritingToolsSettings.readAllKeyboardsEnabled(preferences);
+            boolean personalizedEnabled = GboardAiWritingToolsSettings
+                    .readPersonalizedSuggestionsEnabled(preferences);
 
             List<GboardPatchesSettingsContract.Row> behaviorRows =
                     new ArrayList<GboardPatchesSettingsContract.Row>();
@@ -108,6 +116,18 @@ public final class GboardAiWritingToolsSettingsFeature
                     value -> GboardAiWritingToolsSettings.writeAllKeyboardsEnabled(
                             preferences,
                             value)));
+
+            behaviorRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                    personalizedTitle,
+                    personalizedSummary,
+                    enabled,
+                    personalizedEnabled,
+                    value -> {
+                        GboardAiWritingToolsSettings
+                                .writePersonalizedSuggestionsEnabled(preferences, value);
+                        Log.w(TAG, "[gboard-writing-tools] personalizedSuggestions toggle="
+                                + value);
+                    }));
 
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,

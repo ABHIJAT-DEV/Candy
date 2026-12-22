@@ -32,6 +32,10 @@ public final class GboardAiWritingToolsSettingsTest {
         Assert.assertEquals(
                 Boolean.FALSE,
                 preferences.values.get(GboardAiWritingToolsSettings.PREF_KEY_V2_ENABLED));
+        Assert.assertEquals(
+                Boolean.TRUE,
+                preferences.values.get(
+                        GboardAiWritingToolsSettings.PREF_KEY_PERSONALIZED_SUGGESTIONS));
     }
 
     @Test
@@ -70,6 +74,8 @@ public final class GboardAiWritingToolsSettingsTest {
         Assert.assertTrue(GboardAiWritingToolsSettings.writeV2Enabled(
                 preferences,
                 true));
+        Assert.assertTrue(GboardAiWritingToolsSettings
+                .writePersonalizedSuggestionsEnabled(preferences, false));
 
         Assert.assertTrue(GboardAiWritingToolsSettings.readEnabled(preferences));
         Assert.assertTrue(GboardAiWritingToolsSettings.readAllKeyboardsEnabled(preferences));
@@ -77,6 +83,10 @@ public final class GboardAiWritingToolsSettingsTest {
                 GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA,
                 GboardAiWritingToolsSettings.readBackendType(preferences));
         Assert.assertTrue(GboardAiWritingToolsSettings.readV2Enabled(preferences));
+        Assert.assertFalse(GboardAiWritingToolsSettings
+                .readPersonalizedSuggestionsEnabled(preferences));
+        Assert.assertTrue(GboardAiWritingToolsSettings
+                .readPersonalizedSuggestionsEnabled(null));
     }
 
     @Test
@@ -118,6 +128,8 @@ public final class GboardAiWritingToolsSettingsTest {
 
         Assert.assertFalse(snapshot.featureEnabled);
         Assert.assertFalse(snapshot.allKeyboardsEnabled);
+        // Master switch masks personalized suggestions / V2.
+        Assert.assertFalse(snapshot.personalizedSuggestionsEnabled);
         Assert.assertFalse(snapshot.v2Enabled);
         Assert.assertEquals(
                 GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,

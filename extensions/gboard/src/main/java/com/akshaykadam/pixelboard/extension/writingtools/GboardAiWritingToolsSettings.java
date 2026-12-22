@@ -14,6 +14,8 @@ public final class GboardAiWritingToolsSettings {
             "pref_backend_force_server_v2";
     public static final String PREF_KEY_V2_ENABLED =
             "pref_ai_writing_tools_v2_enabled";
+    public static final String PREF_KEY_PERSONALIZED_SUGGESTIONS =
+            "pref_personalized_suggestions_enabled";
     public static final String BACKEND_GBOARD_SERVER = "GBOARD_SERVER";
     public static final String BACKEND_PRIVATE_INFERENCE_AICORE =
             "PRIVATE_INFERENCE_AICORE";
@@ -22,6 +24,9 @@ public final class GboardAiWritingToolsSettings {
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_ALL_KEYBOARDS = true;
     public static final boolean DEFAULT_V2_ENABLED = false;
+    // Personalized suggestions (Writing Tools V2 smart reply / p13n) default ON;
+    // turning it off restores the exact V1-only behaviour.
+    public static final boolean DEFAULT_PERSONALIZED_SUGGESTIONS = true;
     public static final String DEFAULT_BACKEND_TYPE = BACKEND_GBOARD_SERVER;
 
     private GboardAiWritingToolsSettings() {
@@ -88,6 +93,13 @@ public final class GboardAiWritingToolsSettings {
             editor.putBoolean(PREF_KEY_V2_ENABLED, false);
             editor.putBoolean("pref_v2_force_disabled_v1", true);
         }
+        if (!preferences.contains(PREF_KEY_PERSONALIZED_SUGGESTIONS)) {
+            if (editor == null) {
+                editor = preferences.edit();
+            }
+            editor.putBoolean(PREF_KEY_PERSONALIZED_SUGGESTIONS,
+                    DEFAULT_PERSONALIZED_SUGGESTIONS);
+        }
         if (editor != null) {
             editor.commit();
         }
@@ -135,6 +147,33 @@ public final class GboardAiWritingToolsSettings {
             return preferences.getBoolean(PREF_KEY_V2_ENABLED, DEFAULT_V2_ENABLED);
         } catch (ClassCastException ignored) {
             return DEFAULT_V2_ENABLED;
+        }
+    }
+
+    public static boolean readPersonalizedSuggestionsEnabled(
+            SharedPreferences preferences) {
+        if (preferences == null) {
+            return DEFAULT_PERSONALIZED_SUGGESTIONS;
+        }
+        try {
+            return preferences.getBoolean(PREF_KEY_PERSONALIZED_SUGGESTIONS,
+                    DEFAULT_PERSONALIZED_SUGGESTIONS);
+        } catch (ClassCastException ignored) {
+            return DEFAULT_PERSONALIZED_SUGGESTIONS;
+        }
+    }
+
+    public static boolean writePersonalizedSuggestionsEnabled(
+            SharedPreferences preferences, boolean enabled) {
+        if (preferences == null) {
+            return false;
+        }
+        try {
+            return preferences.edit()
+                    .putBoolean(PREF_KEY_PERSONALIZED_SUGGESTIONS, enabled)
+                    .commit();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -206,7 +245,7 @@ public final class GboardAiWritingToolsSettings {
                 readEnabled(preferences),
                 readAllKeyboardsEnabled(preferences),
                 readBackendType(preferences),
-                readV2Enabled(preferences));
+                readPersonalizedSuggestionsEnabled(preferences));
     }
 
     public static final class Snapshot {
@@ -214,6 +253,7 @@ public final class GboardAiWritingToolsSettings {
         public final boolean allKeyboardsEnabled;
         public final String backendType;
         public final boolean v2Enabled;
+        public final boolean personalizedSuggestionsEnabled;
 
         public Snapshot(boolean featureEnabled, boolean allKeyboardsEnabled) {
             this(featureEnabled, allKeyboardsEnabled, DEFAULT_BACKEND_TYPE, DEFAULT_V2_ENABLED);
@@ -224,12 +264,16 @@ public final class GboardAiWritingToolsSettings {
             this(featureEnabled, allKeyboardsEnabled, backendType, DEFAULT_V2_ENABLED);
         }
 
+        // The 4th argument is the Personalized suggestions toggle; v2Enabled
+        // mirrors it (masked by the master switch) for existing log readers.
         public Snapshot(boolean featureEnabled, boolean allKeyboardsEnabled,
-                String backendType, boolean v2Enabled) {
+                String backendType, boolean personalizedSuggestionsEnabled) {
             this.featureEnabled = featureEnabled;
             this.allKeyboardsEnabled = featureEnabled && allKeyboardsEnabled;
             this.backendType = sanitizeBackendType(backendType);
-            this.v2Enabled = false;
+            this.personalizedSuggestionsEnabled =
+                    featureEnabled && personalizedSuggestionsEnabled;
+            this.v2Enabled = this.personalizedSuggestionsEnabled;
         }
     }
 }
