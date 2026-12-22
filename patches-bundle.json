@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T07:46:46",
-  "description": "## [1.29.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.6...v1.29.0) (2026-12-22)\n\n### ✨ New Features\n\n* **gboard:** add non-root AccessibilityService screen-context bridge for Writing Tools V2 ([29eabdf](https://github.com/ABHIJAT-DEV/Candy/commit/29eabdf64b51db7cf7a36e58105dfd8e73e12c01))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.29.0/patches-1.29.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.29.0/patches-1.29.0.mpp.asc",
-  "version": "1.29.0"
+  "created_at": "2026-12-22T08:53:06",
+  "description": "## [1.30.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.29.0...v1.30.0) (2026-12-22)\n\n### ✨ New Features\n\n* **gboard:** inject Accessibility chat context into ModularPromptTemplates adzb.d ([4fef580](https://github.com/ABHIJAT-DEV/Candy/commit/4fef580e9410688e2108450fd857cb3fb7dc2e69))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.30.0/patches-1.30.0.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.30.0/patches-1.30.0.mpp.asc",
+  "version": "1.30.0"
 }

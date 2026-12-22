@@ -1,3 +1,9 @@
+## [1.30.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.29.0...v1.30.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** inject Accessibility chat context into ModularPromptTemplates adzb.d ([4fef580](https://github.com/ABHIJAT-DEV/Candy/commit/4fef580e9410688e2108450fd857cb3fb7dc2e69))
+
 ## [1.29.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.6...v1.29.0) (2026-12-22)
 
 ### ✨ New Features
