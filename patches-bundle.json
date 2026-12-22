@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T08:53:06",
-  "description": "## [1.30.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.29.0...v1.30.0) (2026-12-22)\n\n### ✨ New Features\n\n* **gboard:** inject Accessibility chat context into ModularPromptTemplates adzb.d ([4fef580](https://github.com/ABHIJAT-DEV/Candy/commit/4fef580e9410688e2108450fd857cb3fb7dc2e69))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.30.0/patches-1.30.0.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.30.0/patches-1.30.0.mpp.asc",
-  "version": "1.30.0"
+  "created_at": "2026-12-22T09:17:03",
+  "description": "## [1.31.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.30.0...v1.31.0) (2026-12-22)\n\n### ✨ New Features\n\n* **gboard:** hook ModularPromptTemplates.b, add neural edge glow & screen-context permission prompt ([a1cf10b](https://github.com/ABHIJAT-DEV/Candy/commit/a1cf10bfb7b3860828a843fc629a251f787d9d1d))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.31.0/patches-1.31.0.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.31.0/patches-1.31.0.mpp.asc",
+  "version": "1.31.0"
 }

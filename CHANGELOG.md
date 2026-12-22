@@ -1,3 +1,9 @@
+## [1.31.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.30.0...v1.31.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** hook ModularPromptTemplates.b, add neural edge glow & screen-context permission prompt ([a1cf10b](https://github.com/ABHIJAT-DEV/Candy/commit/a1cf10bfb7b3860828a843fc629a251f787d9d1d))
+
 ## [1.30.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.29.0...v1.30.0) (2026-12-22)
 
 ### ✨ New Features
