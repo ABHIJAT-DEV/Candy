@@ -1,3 +1,9 @@
+## [1.33.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.32.0...v1.33.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** inject chat context into adzb.g instruction & add Screen Context card in Advanced settings ([2c2c151](https://github.com/ABHIJAT-DEV/Candy/commit/2c2c15174c067f9075e18dd0f553be58df7dc992))
+
 ## [1.32.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.31.0...v1.32.0) (2026-12-22)
 
 ### ✨ New Features
