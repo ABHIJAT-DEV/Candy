@@ -64,8 +64,8 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     private static final long GLOW_DEBOUNCE_MS = 2500L;
     private static final int MAX_DEPTH = 32;
     private static final int MAX_NODES = 350;
-    private static final int MAX_LINES = 8;
-    private static final int MAX_CONTEXT_CHARS = 700;
+    private static final int MAX_LINES = 6;
+    private static final int MAX_CONTEXT_CHARS = 480;
 
     private static final Pattern TIME_PATTERN = Pattern.compile(
             "^\\d{1,2}:\\d{2}(\\s*[apAP][mM])?$");
@@ -346,14 +346,11 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         if (entries == null || entries.isEmpty()) {
             return "";
         }
-        String safeContact = contactName == null ? "" : contactName.trim();
         StringBuilder sb = new StringBuilder("On-screen message thread:\n");
         for (int i = 0; i < entries.size(); i++) {
             MessageEntry entry = entries.get(i);
             if (entry.isSent) {
                 sb.append("User: ");
-            } else if (!safeContact.isEmpty()) {
-                sb.append(safeContact).append(": ");
             } else {
                 sb.append("Partner: ");
             }
@@ -699,14 +696,13 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 cachedMessageCtor = msgCtor;
             }
 
-            String safeContact = latestContactName == null ? "" : latestContactName.trim();
+            String safeTitle = latestContactName == null ? "" : latestContactName.trim();
             List<Object> builtMessages = new ArrayList<Object>(messages.size());
             boolean lastIsSent = false;
             for (int i = 0; i < messages.size(); i++) {
                 MessageEntry entry = messages.get(i);
                 lastIsSent = entry.isSent;
-                String contact = entry.isSent ? "" : safeContact;
-                builtMessages.add(msgCtor.newInstance(entry.isSent, "", contact, entry.text));
+                builtMessages.add(msgCtor.newInstance(entry.isSent, safeTitle, "", entry.text));
             }
 
             String pkg = latestPackage == null ? "" : latestPackage;
