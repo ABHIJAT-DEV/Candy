@@ -1,3 +1,9 @@
+## [1.34.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.33.0...v1.34.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** inject native aibf thread format into adzb.d and hook SmartReplySuggestionFetcher ([d671918](https://github.com/ABHIJAT-DEV/Candy/commit/d67191866b829f675af1378dfe9e13fabfef028d))
+
 ## [1.33.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.32.0...v1.33.0) (2026-12-22)
 
 ### ✨ New Features
