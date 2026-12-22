@@ -737,7 +737,7 @@ public final class GboardAiWritingToolsRuntime {
             return Long.valueOf(30000L);
         }
         if (FLAG_WRITING_TOOLS_V2_SCREENSHOT_WAIT_TIMEOUT_MILLIS.equals(flagName)) {
-            return Long.valueOf(1000L);
+            return Long.valueOf(0L);
         }
         if (FLAG_WRITING_TOOLS_V2_MAX_USER_COMMAND_LENGTH.equals(flagName)) {
             return Long.valueOf(2000L);

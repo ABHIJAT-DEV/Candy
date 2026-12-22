@@ -129,41 +129,12 @@ public final class GboardAiWritingToolsSettingsFeature
                                 + value);
                     }));
 
-            final boolean screenContextGranted = GboardScreenContextAccessibilityService
-                    .isServiceEnabledInSettings(host.getContext());
-
-            List<GboardPatchesSettingsContract.StatusBlock> statusBlocks =
-                    new ArrayList<GboardPatchesSettingsContract.StatusBlock>();
-            if (enabled && personalizedEnabled) {
-                if (screenContextGranted) {
-                    statusBlocks.add(new GboardPatchesSettingsContract.StatusBlock(
-                            "Screen Context Enabled",
-                            "Gboard can read visible chat messages on-device for context-aware Writing Tools V2 replies.",
-                            GboardPatchesSettingsContract.StatusTone.INFO));
-                } else {
-                    statusBlocks.add(new GboardPatchesSettingsContract.StatusBlock(
-                            "Enable Screen Context Permission",
-                            "Turn on Gboard Screen Context in Accessibility settings (Downloaded apps → Gboard Screen Context) so Writing Tools V2 can read your active chat.",
-                            GboardPatchesSettingsContract.StatusTone.WARNING));
-                }
-            }
-
-            behaviorRows.add(new GboardPatchesSettingsContract.ActionRow(
-                    "Screen Context Permission",
-                    screenContextGranted
-                            ? "Enabled in Accessibility settings · Tap to manage"
-                            : "Not enabled · Tap to open Accessibility settings",
-                    enabled,
-                    true,
-                    () -> GboardScreenContextAccessibilityService
-                            .openAccessibilitySettings(host.getContext())));
-
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
                     headerBadge,
                     entryTitle,
                     headerSummary,
-                    statusBlocks,
+                    Collections.emptyList(),
                     Collections.singletonList(new GboardPatchesSettingsContract.Section(
                             sectionBehavior,
                             behaviorRows)),

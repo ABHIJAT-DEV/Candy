@@ -3297,19 +3297,6 @@ public final class GboardPatchesSettingsActivity extends Activity
                     }
                 }));
 
-        boolean screenContextGranted = com.akshaykadam.pixelboard.extension.writingtools
-                .GboardScreenContextAccessibilityService.isServiceEnabledInSettings(context);
-        writingToolsRows.add(new GboardPatchesSettingsContract.ActionRow(
-                "Screen Context Permission",
-                screenContextGranted
-                        ? "Enabled · Gboard can read visible chat messages on-device. Tap to manage in Accessibility."
-                        : "Required for chat-aware Writing Tools V2 replies. Tap to enable Gboard Screen Context in Accessibility.",
-                aiWritingToolsEnabled && personalizedSuggestionsEnabled,
-                true,
-                () -> com.akshaykadam.pixelboard.extension.writingtools
-                        .GboardScreenContextAccessibilityService
-                        .openAccessibilitySettings(context)));
-
         List<GboardPatchesSettingsContract.Row> ramblerRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
 
