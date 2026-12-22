@@ -25,6 +25,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.animation.LinearInterpolator;
 
 import java.lang.ref.WeakReference;
@@ -56,8 +57,8 @@ import java.util.regex.Pattern;
 public final class GboardScreenContextAccessibilityService extends AccessibilityService {
     private static final String TAG = "GboardPatches";
     private static final String LOG_PREFIX = "[gboard-screen-context] ";
-    private static final long MIN_SCAN_INTERVAL_MS = 400L;
-    private static final long LIVE_REFRESH_STALE_MS = 800L;
+    private static final long MIN_SCAN_INTERVAL_MS = 350L;
+    private static final long LIVE_REFRESH_STALE_MS = 350L;
     private static final long CONTEXT_TTL_MS = 120_000L;
     private static final long GLOW_DURATION_MS = 3400L;
     private static final long GLOW_DEBOUNCE_MS = 2500L;
@@ -155,21 +156,107 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     }
 
     private boolean isIgnoredPackage(String pkg) {
-        return pkg == null
-                || pkg.isEmpty()
-                || pkg.equals(getPackageName())
+        if (pkg == null || pkg.isEmpty()) {
+            return true;
+        }
+        if (pkg.equals(getPackageName())
                 || "com.android.systemui".equals(pkg)
-                || "com.google.android.inputmethod.latin".equals(pkg);
+                || "com.google.android.inputmethod.latin".equals(pkg)
+                || "com.android.settings".equals(pkg)
+                || "com.android.permissioncontroller".equals(pkg)) {
+            return true;
+        }
+        String lower = pkg.toLowerCase(Locale.US);
+        return lower.contains("launcher")
+                || lower.contains("inputmethod")
+                || lower.contains("logfox")
+                || lower.contains("logcat")
+                || lower.contains("matlog");
     }
 
     private static boolean isWhatsAppPackage(String pkg) {
         return "com.whatsapp".equals(pkg) || "com.whatsapp.w4b".equals(pkg);
     }
 
+    /**
+     * Finds the largest visible foreground {@code TYPE_APPLICATION} window whose
+     * package is not ignored (skipping launchers, IME, SystemUI, and floating overlays
+     * such as LogFox). Falls back to {@link #getRootInActiveWindow()}.
+     */
+    private AccessibilityNodeInfo findForegroundAppRoot() {
+        AccessibilityNodeInfo bestRoot = null;
+        long bestArea = -1L;
+        try {
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows != null) {
+                Rect bounds = new Rect();
+                for (int i = 0; i < windows.size(); i++) {
+                    AccessibilityWindowInfo win = windows.get(i);
+                    if (win == null || win.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) {
+                        continue;
+                    }
+                    AccessibilityNodeInfo candidate = null;
+                    try {
+                        candidate = win.getRoot();
+                        if (candidate == null) {
+                            continue;
+                        }
+                        CharSequence pkgSeq = candidate.getPackageName();
+                        String pkg = pkgSeq == null ? "" : pkgSeq.toString();
+                        if (isIgnoredPackage(pkg)) {
+                            candidate.recycle();
+                            candidate = null;
+                            continue;
+                        }
+                        win.getBoundsInScreen(bounds);
+                        long area = (long) Math.max(0, bounds.width())
+                                * (long) Math.max(0, bounds.height());
+                        if (area > bestArea) {
+                            if (bestRoot != null) {
+                                try {
+                                    bestRoot.recycle();
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                            bestRoot = candidate;
+                            bestArea = area;
+                            candidate = null;
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (candidate != null) {
+                            try {
+                                candidate.recycle();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (bestRoot != null) {
+            return bestRoot;
+        }
+        try {
+            AccessibilityNodeInfo active = getRootInActiveWindow();
+            if (active != null) {
+                CharSequence pkgSeq = active.getPackageName();
+                String pkg = pkgSeq == null ? "" : pkgSeq.toString();
+                if (!isIgnoredPackage(pkg)) {
+                    return active;
+                }
+                active.recycle();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private void captureActiveWindowInternal(String fallbackPkg, long now) {
         AccessibilityNodeInfo root = null;
         try {
-            root = getRootInActiveWindow();
+            root = findForegroundAppRoot();
             if (root == null) {
                 return;
             }
@@ -705,6 +792,37 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         } catch (Throwable t) {
             Log.w(TAG, LOG_PREFIX + "failed to enrich prompt proto", t);
         }
+    }
+
+    /**
+     * Post-return check on {@code ModularPromptTemplates.a/.b}: verifies whether the
+     * rendered prompt template actually included the {@code adzb.d} thread context.
+     * If the built-in template omitted {@code adzb.d}, prepends the thread context
+     * cleanly to the rendered prompt so the LLM still receives the conversation.
+     */
+    public static String inspectAndEnrichRenderedPrompt(String renderedPrompt) {
+        if (renderedPrompt == null || renderedPrompt.isEmpty()) {
+            return renderedPrompt;
+        }
+        String screenContext = getRecentContext();
+        if (screenContext == null || screenContext.isEmpty()) {
+            return renderedPrompt;
+        }
+        boolean hasThread = renderedPrompt.contains("On-screen message thread:");
+        if (hasThread) {
+            Log.w(TAG, LOG_PREFIX
+                    + "rendered prompt includes thread context"
+                    + " (renderedLen=" + renderedPrompt.length()
+                    + ", pkg=" + latestPackage + ")");
+            return renderedPrompt;
+        }
+        String enriched = screenContext.trim() + "\n\n" + renderedPrompt;
+        Log.w(TAG, LOG_PREFIX
+                + "built-in template omitted adzb.d; prepended thread context to rendered prompt"
+                + " (origLen=" + renderedPrompt.length()
+                + ", newLen=" + enriched.length()
+                + ", pkg=" + latestPackage + ")");
+        return enriched;
     }
 
     /**

@@ -52,6 +52,9 @@ internal val gboardAiWritingToolsScreenContextPatch = bytecodePatch(
             val enrichRef = RuntimeAbiCatalog.abi(
                 RuntimeCallId.AI_WRITING_TOOLS_SCREEN_CONTEXT_ENRICH_PROMPT_PROTO,
             ).reference
+            val inspectRenderedRef = RuntimeAbiCatalog.abi(
+                RuntimeCallId.AI_WRITING_TOOLS_SCREEN_CONTEXT_INSPECT_RENDERED_PROMPT,
+            ).reference
 
             var hookedCount = 0
             for (method in targetClass.methods) {
@@ -72,6 +75,25 @@ internal val gboardAiWritingToolsScreenContextPatch = bytecodePatch(
                     p1 == STRING_TYPE && p2.startsWith("L") && p2 != STRING_TYPE -> "p2"
                     else -> null
                 } ?: continue
+
+                // Hook return sites first (reverse order) so index 0 insertion doesn't shift indices
+                val instructions = method.implementation?.instructions
+                if (instructions != null) {
+                    val returnIndices = instructions.mapIndexedNotNull { index, insn ->
+                        if (insn.opcode == Opcode.RETURN_OBJECT) index else null
+                    }.reversed()
+                    for (retIdx in returnIndices) {
+                        val reg = (instructions.elementAt(retIdx) as OneRegisterInstruction).registerA
+                        if (reg > 255) continue
+                        method.addInstructions(
+                            retIdx,
+                            """
+                                invoke-static/range { v$reg .. v$reg }, $inspectRenderedRef
+                                move-result-object v$reg
+                            """.trimIndent(),
+                        )
+                    }
+                }
 
                 method.addInstructions(
                     0,
