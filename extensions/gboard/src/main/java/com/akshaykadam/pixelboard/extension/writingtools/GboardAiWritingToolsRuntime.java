@@ -1300,6 +1300,8 @@ public final class GboardAiWritingToolsRuntime {
                     .putString(PREF_KEY_JARVIS_CONSENT_HISTORY, "Granted (Form)")
                     .putBoolean("pref_key_jarvis_opt_in", true)
                     .putBoolean("pref_key_jarvis_opt_in_shown", true)
+                    .putBoolean("pref_key_jarvis_eligible", true)
+                    .putBoolean("pref_key_use_personalized_dicts", true)
                     .putBoolean("writing_tools_enable_screen_content", true)
                     .putBoolean("writing_tools_v2_enable_screenshot_context", true)
                     .putBoolean("writing_tools_v2_p13n_always_on_no_toggle", true);
@@ -1398,6 +1400,8 @@ public final class GboardAiWritingToolsRuntime {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean("pref_key_jarvis_opt_in", true);
                 editor.putBoolean("pref_key_jarvis_opt_in_shown", true);
+                editor.putBoolean("pref_key_jarvis_eligible", true);
+                editor.putBoolean("pref_key_use_personalized_dicts", true);
                 editor.putBoolean("writing_tools_enable_screen_content", true);
                 editor.putBoolean("writing_tools_v2_enable_screenshot_context", true);
                 editor.putBoolean("writing_tools_v2_p13n_always_on_no_toggle", true);
@@ -1422,6 +1426,10 @@ public final class GboardAiWritingToolsRuntime {
                             PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN, false)
                     + " screenContextV1=" + prefs.getBoolean(
                             PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, false)
+                    + " jarvisEligible=" + prefs.getBoolean(
+                            "pref_key_jarvis_eligible", false)
+                    + " personalizedDicts=" + prefs.getBoolean(
+                            "pref_key_use_personalized_dicts", false)
                     + " consentHistory=" + prefs.getString(
                             PREF_KEY_JARVIS_CONSENT_HISTORY, "absent"));
             Log.w(TAG, LOG_PREFIX + "personalizedSuggestions=" + personalized
