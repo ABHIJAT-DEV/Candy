@@ -107,12 +107,12 @@ public final class GboardAiWritingToolsRuntimeTest {
     @Test
     public void allKeyboardsChangesOnlyTwoStringAllowlists() {
         GboardAiWritingToolsSettings.Snapshot enabled = serverSettings(true);
-        Assert.assertEquals("*", GboardAiWritingToolsRuntime.computeOverrideValue(
+        Assert.assertEquals("en-US,en-IN,en-GB,en", GboardAiWritingToolsRuntime.computeOverrideValue(
                 GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_SUPPORTED_LANGUAGE_TAGS,
                 "en-US",
                 enabled,
                 official(true, true)));
-        Assert.assertEquals("*", GboardAiWritingToolsRuntime.computeOverrideValue(
+        Assert.assertEquals("en-US,en-IN,en-GB,en", GboardAiWritingToolsRuntime.computeOverrideValue(
                 GboardAiWritingToolsRuntime.FLAG_LLM_PC_SUPPORTED_LANGUAGE_TAGS,
                 "en-US",
                 enabled,
@@ -387,18 +387,23 @@ public final class GboardAiWritingToolsRuntimeTest {
                             flag, Boolean.valueOf(!expected), settings,
                             official(true, true)));
         }
-        String[] allowlists = new String[]{
+        String[] languageTagAllowlists = new String[]{
                 GboardAiWritingToolsRuntime
                         .FLAG_WRITING_TOOLS_V2_SMART_REPLY_ZERO_STATE_LANGUAGE_TAGS,
                 GboardAiWritingToolsRuntime
-                        .FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS,
-                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST
+                        .FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS
         };
-        for (String flag : allowlists) {
-            Assert.assertEquals(flag, "*",
+        for (String flag : languageTagAllowlists) {
+            Assert.assertEquals(flag, "en-US,en-IN,en-GB,en",
                     GboardAiWritingToolsRuntime.computeOverrideValue(
                             flag, "en-US", settings, official(true, true)));
         }
+        Assert.assertEquals(
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST,
+                "*",
+                GboardAiWritingToolsRuntime.computeOverrideValue(
+                        GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST,
+                        "en-US", settings, official(true, true)));
         // Wrong types pass through untouched.
         Object wrongType = Integer.valueOf(7);
         Assert.assertSame(wrongType, GboardAiWritingToolsRuntime.computeOverrideValue(

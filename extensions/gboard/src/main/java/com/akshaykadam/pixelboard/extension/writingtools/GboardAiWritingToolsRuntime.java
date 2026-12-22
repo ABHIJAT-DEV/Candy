@@ -499,6 +499,7 @@ public final class GboardAiWritingToolsRuntime {
             "pref_key_writing_tools_screen_context_opt_in_timestamp_v1";
 
     static final String ALL_LANGUAGES_ALLOWLIST_VALUE = "*";
+    static final String VALID_LANGUAGE_TAGS_ALLOWLIST_VALUE = "en-US,en-IN,en-GB,en";
     static final String MODELESS_SMART_EDIT_REGEX_VERSION = "v3";
     static final String RENAMED_GBOARD_PACKAGE =
             "dev.jason.com.google.android.inputmethod.latin";
@@ -519,8 +520,6 @@ public final class GboardAiWritingToolsRuntime {
     private static final ConcurrentHashMap<ClassLoader, Set<Object>> FORCED_SIGNALS =
             new ConcurrentHashMap<ClassLoader, Set<Object>>();
     private static final AtomicInteger FLAG_LOG_COUNT = new AtomicInteger(0);
-    private static final Set<String> WT_FLAG_LOGGED =
-            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final AtomicInteger FLAG_FAILURE_LOG_COUNT = new AtomicInteger(0);
     private static final AtomicInteger SIGNAL_LOG_COUNT = new AtomicInteger(0);
     private static final AtomicInteger SIGNAL_FAILURE_LOG_COUNT = new AtomicInteger(0);
@@ -746,9 +745,13 @@ public final class GboardAiWritingToolsRuntime {
         return null;
     }
 
-    static boolean isPersonalizedSuggestionsAllowlistFlag(String flagName) {
+    static boolean isPersonalizedSuggestionsLanguageTagFlag(String flagName) {
         return FLAG_WRITING_TOOLS_V2_SMART_REPLY_ZERO_STATE_LANGUAGE_TAGS.equals(flagName)
-                || FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS.equals(flagName);
+    }
+
+    static boolean isPersonalizedSuggestionsAllowlistFlag(String flagName) {
+        return isPersonalizedSuggestionsLanguageTagFlag(flagName)
                 || FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST.equals(flagName);
     }
 
@@ -942,7 +945,6 @@ public final class GboardAiWritingToolsRuntime {
                                 + ", personalizedSuggestions="
                                 + settings.personalizedSuggestionsEnabled);
             }
-            logWritingToolsFlagOnce(flagName, originalResult, enforced);
             return enforced;
         } catch (Throwable throwable) {
             logLimited(FLAG_FAILURE_LOG_COUNT,
@@ -1005,7 +1007,12 @@ public final class GboardAiWritingToolsRuntime {
             return originalResult instanceof String ? "" : originalResult;
         }
         if (settings.personalizedSuggestionsEnabled
-                && isPersonalizedSuggestionsAllowlistFlag(flagName)) {
+                && isPersonalizedSuggestionsLanguageTagFlag(flagName)) {
+            return originalResult instanceof String
+                    ? VALID_LANGUAGE_TAGS_ALLOWLIST_VALUE : originalResult;
+        }
+        if (settings.personalizedSuggestionsEnabled
+                && FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST.equals(flagName)) {
             return originalResult instanceof String
                     ? ALL_LANGUAGES_ALLOWLIST_VALUE : originalResult;
         }
@@ -1043,7 +1050,7 @@ public final class GboardAiWritingToolsRuntime {
         if (FLAG_WRITING_HELPER_SUPPORTED_LANGUAGE_TAGS.equals(flagName)
                 || FLAG_LLM_PC_SUPPORTED_LANGUAGE_TAGS.equals(flagName)) {
             return settings.allKeyboardsEnabled && originalResult instanceof String
-                ? ALL_LANGUAGES_ALLOWLIST_VALUE
+                ? VALID_LANGUAGE_TAGS_ALLOWLIST_VALUE
                 : originalResult;
         }
         if (FLAG_PROOFREAD_SUPPORTED_APPS.equals(flagName)
@@ -1471,24 +1478,6 @@ public final class GboardAiWritingToolsRuntime {
             return value.getClass().getSimpleName() + "(" + value + ")";
         }
         return value.getClass().getName();
-    }
-
-    private static void logWritingToolsFlagOnce(
-            String flagName, Object originalResult, Object enforced) {
-        if (flagName == null) {
-            return;
-        }
-        String lower = flagName.toLowerCase(java.util.Locale.US);
-        if ((lower.contains("writing_tools")
-                || lower.contains("writing_helper")
-                || lower.contains("jarvis")
-                || lower.contains("genai")
-                || lower.contains("p13n"))
-                && WT_FLAG_LOGGED.add(flagName)) {
-            safeLog("wt-flag=" + flagName
-                    + ", original=" + describe(originalResult)
-                    + ", enforced=" + describe(enforced), null);
-        }
     }
 
     private static void logLimited(AtomicInteger counter, String message) {
