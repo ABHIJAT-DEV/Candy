@@ -1,3 +1,9 @@
+## [1.28.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.27.1...v1.28.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** Personalized suggestions toggle unlocks Writing Tools V2 smart reply ([2e19b2a](https://github.com/ABHIJAT-DEV/Candy/commit/2e19b2a9b1222d2c8e11f6b8350ad066112b10f7))
+
 ## [1.27.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.27.0...v1.27.1) (2026-12-21)
 
 ### 🐛 Bug Fixes
