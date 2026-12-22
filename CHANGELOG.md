@@ -1,3 +1,9 @@
+## [1.28.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.5...v1.28.6) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** use valid BCP-47 language tags instead of '*' and remove wt-flag debug log ([db90ab8](https://github.com/ABHIJAT-DEV/Candy/commit/db90ab84c92147a3ccc0a7f8189e57a8806028ca))
+
 ## [1.28.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.4...v1.28.5) (2026-12-22)
 
 ### 🐛 Bug Fixes

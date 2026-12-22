@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T07:12:57",
-  "description": "## [1.28.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.4...v1.28.5) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* **gboard:** preserve stock composer_stylization_base model version for Writing Tools V2 ([dffdd1d](https://github.com/ABHIJAT-DEV/Candy/commit/dffdd1deb1e6ddb13df4c2364d7738db967d32d1))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.28.5/patches-1.28.5.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.28.5/patches-1.28.5.mpp.asc",
-  "version": "1.28.5"
+  "created_at": "2026-12-22T07:35:21",
+  "description": "## [1.28.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.5...v1.28.6) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* **gboard:** use valid BCP-47 language tags instead of '*' and remove wt-flag debug log ([db90ab8](https://github.com/ABHIJAT-DEV/Candy/commit/db90ab84c92147a3ccc0a7f8189e57a8806028ca))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.28.6/patches-1.28.6.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.28.6/patches-1.28.6.mpp.asc",
+  "version": "1.28.6"
 }
