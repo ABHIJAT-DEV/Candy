@@ -1,3 +1,9 @@
+## [1.32.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.31.0...v1.32.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** clean chat-only screen context capture, fluid Material You edge glow & native settings card ([96dc0be](https://github.com/ABHIJAT-DEV/Candy/commit/96dc0be1a1c66f417dd875a6a93d927a3c2046ca))
+
 ## [1.31.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.30.0...v1.31.0) (2026-12-22)
 
 ### ✨ New Features
