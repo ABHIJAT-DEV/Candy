@@ -519,6 +519,8 @@ public final class GboardAiWritingToolsRuntime {
     private static final ConcurrentHashMap<ClassLoader, Set<Object>> FORCED_SIGNALS =
             new ConcurrentHashMap<ClassLoader, Set<Object>>();
     private static final AtomicInteger FLAG_LOG_COUNT = new AtomicInteger(0);
+    private static final Set<String> WT_FLAG_LOGGED =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final AtomicInteger FLAG_FAILURE_LOG_COUNT = new AtomicInteger(0);
     private static final AtomicInteger SIGNAL_LOG_COUNT = new AtomicInteger(0);
     private static final AtomicInteger SIGNAL_FAILURE_LOG_COUNT = new AtomicInteger(0);
@@ -685,14 +687,10 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_ENABLE_MUSE_SCREEN_CONTEXT.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_SHOW_P13N_TAG.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ENABLE_TIME.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_PROMPT_DOWNLOAD.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ZERO_STATE_LOADING_STATUS.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ZERO_STATE_ANIMATED_LOADING.equals(flagName)
-                || FLAG_WRITING_TOOLS_V2_ZERO_STATE_MULTI_STATUS.equals(flagName)
-                || FLAG_ENABLE_SUPER_ICON.equals(flagName)
-                || FLAG_ENABLE_SUPER_ICON_IN_DYNAMIC_WRITING_TOOLS.equals(flagName)
-                || FLAG_SUPER_ICON_IN_PANEL.equals(flagName)
-                || FLAG_SUPER_ICON_ON_SPELL_CHECKER_CHIP.equals(flagName)
-                || FLAG_ENABLE_SUPER_ICON_IN_BAR_WITH_ANIMATION.equals(flagName);
+                || FLAG_WRITING_TOOLS_V2_ZERO_STATE_MULTI_STATUS.equals(flagName);
     }
 
     // Flags forced FALSE when Personalized suggestions is ON: each one can
@@ -705,7 +703,6 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_WRITING_TOOLS_ENABLE_OPT_IN_TIMESTAMP_FILTERING.equals(flagName)
                 || FLAG_SKIP_AUTOFILL_SMART_REPLY_WITH_SCREEN_CONTEXT_CONSENT
                         .equals(flagName)
-                || FLAG_WRITING_TOOLS_V2_ENABLE_PROMPT_DOWNLOAD.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_CANCEL_ZERO_STATE_ON_TYPING.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_EXCLUDE_VIOLATING_INSTRUCTIONS.equals(flagName)
                 || FLAG_WRITING_TOOLS_CONTEXT_ENABLE_ZIP.equals(flagName);
@@ -752,8 +749,7 @@ public final class GboardAiWritingToolsRuntime {
     static boolean isPersonalizedSuggestionsAllowlistFlag(String flagName) {
         return FLAG_WRITING_TOOLS_V2_SMART_REPLY_ZERO_STATE_LANGUAGE_TAGS.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS.equals(flagName)
-                || FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST.equals(flagName)
-                || FLAG_SUPER_ICON_APP_ALLOWLIST.equals(flagName);
+                || FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST.equals(flagName);
     }
 
     public static Object applyOverriddenFlagValue(Object receiver, Object originalResult) {
@@ -946,6 +942,7 @@ public final class GboardAiWritingToolsRuntime {
                                 + ", personalizedSuggestions="
                                 + settings.personalizedSuggestionsEnabled);
             }
+            logWritingToolsFlagOnce(flagName, originalResult, enforced);
             return enforced;
         } catch (Throwable throwable) {
             logLimited(FLAG_FAILURE_LOG_COUNT,
@@ -1473,6 +1470,24 @@ public final class GboardAiWritingToolsRuntime {
             return value.getClass().getSimpleName() + "(" + value + ")";
         }
         return value.getClass().getName();
+    }
+
+    private static void logWritingToolsFlagOnce(
+            String flagName, Object originalResult, Object enforced) {
+        if (flagName == null) {
+            return;
+        }
+        String lower = flagName.toLowerCase(java.util.Locale.US);
+        if ((lower.contains("writing_tools")
+                || lower.contains("writing_helper")
+                || lower.contains("jarvis")
+                || lower.contains("genai")
+                || lower.contains("p13n"))
+                && WT_FLAG_LOGGED.add(flagName)) {
+            safeLog("wt-flag=" + flagName
+                    + ", original=" + describe(originalResult)
+                    + ", enforced=" + describe(enforced), null);
+        }
     }
 
     private static void logLimited(AtomicInteger counter, String message) {
