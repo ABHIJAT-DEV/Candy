@@ -91,7 +91,14 @@ internal val gboardAiWritingToolsScreenContextPatch = bytecodePatch(
 
         // Hook SmartReplySuggestionFetcher.b(aicp) to supply SuperIconConversationData when empty
         val smartReplyFetcherClass = mutableClassDefByOrNull { classDef ->
-            classDef.containsStringLiteral(SMART_REPLY_FETCHER_MARKER)
+            classDef.containsStringLiteral(SMART_REPLY_FETCHER_MARKER) &&
+                classDef.methods.any { it.name == "<clinit>" } &&
+                classDef.methods.any { m ->
+                    AccessFlags.STATIC.isSet(m.accessFlags) &&
+                        m.parameterTypes.size == 1 &&
+                        (m.returnType == DESUGARED_OPTIONAL_TYPE ||
+                            m.returnType == JAVA_OPTIONAL_TYPE)
+                }
         }
         val conversationDataClass = mutableClassDefByOrNull { classDef ->
             classDef.containsStringLiteral(CONVERSATION_DATA_MARKER) &&
