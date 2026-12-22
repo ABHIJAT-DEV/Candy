@@ -1,3 +1,9 @@
+## [1.35.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.35.0...v1.35.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** stabilize Writing Tools pills and Describe your edit response parsing ([6e4dd3a](https://github.com/ABHIJAT-DEV/Candy/commit/6e4dd3a83139aac66c614ab89f85739bd5ccbfee))
+
 ## [1.35.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.3...v1.35.0) (2026-12-22)
 
 ### ✨ New Features
