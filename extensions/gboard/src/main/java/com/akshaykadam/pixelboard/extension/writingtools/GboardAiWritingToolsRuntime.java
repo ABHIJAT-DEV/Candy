@@ -132,6 +132,42 @@ public final class GboardAiWritingToolsRuntime {
             "writing_tools_enable_opt_in_timestamp_filtering";
     static final String FLAG_SKIP_AUTOFILL_SMART_REPLY_WITH_SCREEN_CONTEXT_CONSENT =
             "skip_autofill_smart_reply_with_screen_context_consent";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_TIME =
+            "writing_tools_v2_enable_time";
+    static final String FLAG_WRITING_TOOLS_V2_ZERO_STATE_LOADING_STATUS =
+            "writing_tools_v2_enable_zero_state_instruction_suggestion_loading_status";
+    static final String FLAG_WRITING_TOOLS_V2_ZERO_STATE_ANIMATED_LOADING =
+            "writing_tools_v2_enable_zero_state_instruction_suggestion_animated_loading_status";
+    static final String FLAG_WRITING_TOOLS_V2_ZERO_STATE_MULTI_STATUS =
+            "writing_tools_v2_enable_zero_state_instruction_suggestion_multi_status_item";
+    static final String FLAG_WRITING_TOOLS_V2_CANCEL_ZERO_STATE_ON_TYPING =
+            "writing_tools_v2_cancel_zero_state_instruction_suggestion_on_typing";
+    static final String FLAG_WRITING_TOOLS_V2_EXCLUDE_VIOLATING_INSTRUCTIONS =
+            "writing_tools_v2_exclude_violating_instructions";
+    static final String FLAG_WRITING_TOOLS_CONTEXT_ENABLE_ZIP =
+            "writing_tools_context_enable_zip";
+    static final String FLAG_WRITING_TOOLS_CONTEXT_DUMMY =
+            "writing_tools_context_dummy";
+    static final String FLAG_ENABLE_SUPER_ICON = "enable_super_icon";
+    static final String FLAG_SUPER_ICON_APP_ALLOWLIST = "super_icon_app_allowlist";
+    static final String FLAG_ENABLE_SUPER_ICON_IN_DYNAMIC_WRITING_TOOLS =
+            "enable_super_icon_in_dynamic_writing_tools";
+    static final String FLAG_SUPER_ICON_IN_PANEL = "super_icon_in_panel";
+    static final String FLAG_SUPER_ICON_ON_SPELL_CHECKER_CHIP =
+            "super_icon_on_spell_checker_chip";
+    static final String FLAG_ENABLE_SUPER_ICON_IN_BAR_WITH_ANIMATION =
+            "enable_super_icon_in_bar_with_animation";
+    static final String FLAG_JARVIS_CONSENT_UI_VERSION = "jarvis_consent_ui_version";
+    static final String FLAG_WRITING_TOOLS_REQUEST_TIMEOUT_SECONDS =
+            "writing_tools_request_timeout_seconds";
+    static final String FLAG_WRITING_TOOLS_PROMPT_REQUEST_TIMEOUT_SECONDS =
+            "writing_tools_prompt_request_timeout_seconds";
+    static final String FLAG_WRITING_TOOLS_V2_ZERO_STATE_TIMEOUT_MILLIS =
+            "writing_tools_v2_zero_state_instruction_suggestions_timeout_millis";
+    static final String FLAG_WRITING_TOOLS_V2_SCREENSHOT_WAIT_TIMEOUT_MILLIS =
+            "writing_tools_v2_screenshot_wait_timeout_millis";
+    static final String FLAG_WRITING_TOOLS_V2_MAX_USER_COMMAND_LENGTH =
+            "writing_tools_v2_max_user_command_length";
     static final String FLAG_WRITING_TOOLS_USE_V2_LANDSCAPE_LAYOUT =
             "writing_tools_use_v2_landscape_layout";
     static final String FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT =
@@ -647,8 +683,16 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_WRITING_TOOLS_CONTEXT_OPT_IN.equals(flagName)
                 || FLAG_WRITING_TOOLS_CONTEXT_ENABLE_INLINE.equals(flagName)
                 || FLAG_ENABLE_MUSE_SCREEN_CONTEXT.equals(flagName)
-                || FLAG_WRITING_TOOLS_V2_ENABLE_PROMPT_DOWNLOAD.equals(flagName)
-                || FLAG_WRITING_TOOLS_V2_SHOW_P13N_TAG.equals(flagName);
+                || FLAG_WRITING_TOOLS_V2_SHOW_P13N_TAG.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_TIME.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ZERO_STATE_LOADING_STATUS.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ZERO_STATE_ANIMATED_LOADING.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ZERO_STATE_MULTI_STATUS.equals(flagName)
+                || FLAG_ENABLE_SUPER_ICON.equals(flagName)
+                || FLAG_ENABLE_SUPER_ICON_IN_DYNAMIC_WRITING_TOOLS.equals(flagName)
+                || FLAG_SUPER_ICON_IN_PANEL.equals(flagName)
+                || FLAG_SUPER_ICON_ON_SPELL_CHECKER_CHIP.equals(flagName)
+                || FLAG_ENABLE_SUPER_ICON_IN_BAR_WITH_ANIMATION.equals(flagName);
     }
 
     // Flags forced FALSE when Personalized suggestions is ON: each one can
@@ -660,7 +704,11 @@ public final class GboardAiWritingToolsRuntime {
         return FLAG_WRITING_TOOLS_P13N_HIDE_ON_EMPTY_CONVERSATION_ID.equals(flagName)
                 || FLAG_WRITING_TOOLS_ENABLE_OPT_IN_TIMESTAMP_FILTERING.equals(flagName)
                 || FLAG_SKIP_AUTOFILL_SMART_REPLY_WITH_SCREEN_CONTEXT_CONSENT
-                        .equals(flagName);
+                        .equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_PROMPT_DOWNLOAD.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_CANCEL_ZERO_STATE_ON_TYPING.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_EXCLUDE_VIOLATING_INSTRUCTIONS.equals(flagName)
+                || FLAG_WRITING_TOOLS_CONTEXT_ENABLE_ZIP.equals(flagName);
     }
 
     // Long-valued V2 config enforced when Personalized suggestions is ON.
@@ -671,7 +719,7 @@ public final class GboardAiWritingToolsRuntime {
             return Long.valueOf(0L);
         }
         if (FLAG_WRITING_TOOLS_CONTEXT_MAX_MESSAGES.equals(flagName)) {
-            return Long.valueOf(50L);
+            return Long.valueOf(200L);
         }
         if (FLAG_WRITING_TOOLS_V2_INPUT_WORDS_LIMIT.equals(flagName)) {
             return ENFORCED_WRITING_HELPER_INPUT_WORDS_LIMIT;
@@ -682,13 +730,30 @@ public final class GboardAiWritingToolsRuntime {
         if (FLAG_WRITING_TOOLS_V2_REQUEST_TIMEOUT_MILLIS.equals(flagName)) {
             return Long.valueOf(30000L);
         }
+        if (FLAG_JARVIS_CONSENT_UI_VERSION.equals(flagName)) {
+            return Long.valueOf(1L);
+        }
+        if (FLAG_WRITING_TOOLS_REQUEST_TIMEOUT_SECONDS.equals(flagName)
+                || FLAG_WRITING_TOOLS_PROMPT_REQUEST_TIMEOUT_SECONDS.equals(flagName)) {
+            return Long.valueOf(30L);
+        }
+        if (FLAG_WRITING_TOOLS_V2_ZERO_STATE_TIMEOUT_MILLIS.equals(flagName)) {
+            return Long.valueOf(30000L);
+        }
+        if (FLAG_WRITING_TOOLS_V2_SCREENSHOT_WAIT_TIMEOUT_MILLIS.equals(flagName)) {
+            return Long.valueOf(1000L);
+        }
+        if (FLAG_WRITING_TOOLS_V2_MAX_USER_COMMAND_LENGTH.equals(flagName)) {
+            return Long.valueOf(2000L);
+        }
         return null;
     }
 
     static boolean isPersonalizedSuggestionsAllowlistFlag(String flagName) {
         return FLAG_WRITING_TOOLS_V2_SMART_REPLY_ZERO_STATE_LANGUAGE_TAGS.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_SMART_REPLY_P13N_LANGUAGE_TAGS.equals(flagName)
-                || FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST.equals(flagName);
+                || FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST.equals(flagName)
+                || FLAG_SUPER_ICON_APP_ALLOWLIST.equals(flagName);
     }
 
     public static Object applyOverriddenFlagValue(Object receiver, Object originalResult) {
@@ -936,6 +1001,10 @@ public final class GboardAiWritingToolsRuntime {
             // Compute), never AICore/Astrea: force GBOARD_SERVER (1).
             return settings.personalizedSuggestionsEnabled
                     ? Long.valueOf(1L) : backend.backendType;
+        }
+        if (settings.personalizedSuggestionsEnabled
+                && FLAG_WRITING_TOOLS_CONTEXT_DUMMY.equals(flagName)) {
+            return originalResult instanceof String ? "" : originalResult;
         }
         if (settings.personalizedSuggestionsEnabled
                 && isPersonalizedSuggestionsAllowlistFlag(flagName)) {
@@ -1228,7 +1297,12 @@ public final class GboardAiWritingToolsRuntime {
                     .putBoolean(PREF_KEY_WRITING_TOOLS_OPT_IN, true)
                     .putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN, true)
                     .putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, true)
-                    .putString(PREF_KEY_JARVIS_CONSENT_HISTORY, "Granted (Form)");
+                    .putString(PREF_KEY_JARVIS_CONSENT_HISTORY, "Granted (Form)")
+                    .putBoolean("pref_key_jarvis_opt_in", true)
+                    .putBoolean("pref_key_jarvis_opt_in_shown", true)
+                    .putBoolean("writing_tools_enable_screen_content", true)
+                    .putBoolean("writing_tools_v2_enable_screenshot_context", true)
+                    .putBoolean("writing_tools_v2_p13n_always_on_no_toggle", true);
             if (!prefs.contains(
                     PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP)) {
                 editor.putLong(
@@ -1321,6 +1395,12 @@ public final class GboardAiWritingToolsRuntime {
                 editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, true);
             }
             if (personalized) {
+                if (editor == null) editor = prefs.edit();
+                editor.putBoolean("pref_key_jarvis_opt_in", true);
+                editor.putBoolean("pref_key_jarvis_opt_in_shown", true);
+                editor.putBoolean("writing_tools_enable_screen_content", true);
+                editor.putBoolean("writing_tools_v2_enable_screenshot_context", true);
+                editor.putBoolean("writing_tools_v2_p13n_always_on_no_toggle", true);
                 // Stock consent flow stamps opt-in timestamps; a granted
                 // boolean with no timestamp can be treated as not opted in.
                 if (editor == null) editor = prefs.edit();
