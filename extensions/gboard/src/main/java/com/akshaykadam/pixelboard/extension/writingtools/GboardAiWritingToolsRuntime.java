@@ -984,7 +984,8 @@ public final class GboardAiWritingToolsRuntime {
                     || FLAG_WRITING_HELPER_VOICE_INPUT_MODEL_VERSION.equals(flagName)) {
                 return PROOFREAD_MODEL_CONFIG;
             }
-            if (FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION.equals(flagName)) {
+            if (FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION.equals(flagName)
+                    && !settings.personalizedSuggestionsEnabled) {
                 return TEXT_STYLIZATION_MODEL_CONFIG;
             }
         }
