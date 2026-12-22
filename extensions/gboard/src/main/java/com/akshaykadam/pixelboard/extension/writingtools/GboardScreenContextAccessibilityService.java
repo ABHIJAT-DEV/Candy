@@ -6,6 +6,7 @@ import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +30,9 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     private static volatile String latestPackage = "";
     private static volatile long latestTimestampMs = 0L;
     private static volatile long lastScanMs = 0L;
+    private static volatile Class<?> cachedProtoClass = null;
+    private static volatile Field cachedBitmaskField = null;
+    private static volatile Field cachedRelatedTextField = null;
 
     @Override
     protected void onServiceConnected() {
@@ -189,6 +193,51 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             return "";
         }
         return ctx;
+    }
+
+    /**
+     * Populates the conversation-context field ({@code adzb.d}, bitmask bit {@code 2})
+     * on the ModularPromptTemplates input proto when no native ASI conversation text
+     * is present and recent Accessibility screen text is available.
+     */
+    public static void enrichPromptProto(Object promptProto) {
+        if (promptProto == null) {
+            return;
+        }
+        String screenContext = getRecentContext();
+        if (screenContext == null || screenContext.isEmpty()) {
+            return;
+        }
+        try {
+            Class<?> cls = promptProto.getClass();
+            Field bitmaskField = cachedBitmaskField;
+            Field relatedTextField = cachedRelatedTextField;
+            if (cachedProtoClass != cls || bitmaskField == null || relatedTextField == null) {
+                bitmaskField = cls.getDeclaredField("b");
+                bitmaskField.setAccessible(true);
+                relatedTextField = cls.getDeclaredField("d");
+                relatedTextField.setAccessible(true);
+                if (bitmaskField.getType() != int.class
+                        || relatedTextField.getType() != String.class) {
+                    return;
+                }
+                cachedBitmaskField = bitmaskField;
+                cachedRelatedTextField = relatedTextField;
+                cachedProtoClass = cls;
+            }
+            Object existing = relatedTextField.get(promptProto);
+            if (existing instanceof String && !((String) existing).trim().isEmpty()) {
+                return;
+            }
+            relatedTextField.set(promptProto, screenContext);
+            int bitmask = bitmaskField.getInt(promptProto);
+            bitmaskField.setInt(promptProto, bitmask | 2);
+            Log.w(TAG, LOG_PREFIX
+                    + "injected screen context into ModularPromptTemplates proto"
+                    + " (pkg=" + latestPackage + ", len=" + screenContext.length() + ")");
+        } catch (Throwable t) {
+            Log.w(TAG, LOG_PREFIX + "failed to enrich prompt proto", t);
+        }
     }
 
     static void setContextForTesting(String context, long timestampMs) {

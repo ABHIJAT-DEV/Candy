@@ -1004,17 +1004,7 @@ public final class GboardAiWritingToolsRuntime {
         }
         if (settings.personalizedSuggestionsEnabled
                 && FLAG_WRITING_TOOLS_CONTEXT_DUMMY.equals(flagName)) {
-            if (!(originalResult instanceof String)) {
-                return originalResult;
-            }
-            String screenContext = GboardScreenContextAccessibilityService.getRecentContext();
-            if (screenContext != null && !screenContext.isEmpty()) {
-                safeLog("screen-context injected into writing_tools_context_dummy"
-                        + " (pkg=" + GboardScreenContextAccessibilityService.getLatestPackage()
-                        + ", len=" + screenContext.length() + ")", null);
-                return screenContext;
-            }
-            return "";
+            return originalResult instanceof String ? "" : originalResult;
         }
         if (settings.personalizedSuggestionsEnabled
                 && isPersonalizedSuggestionsLanguageTagFlag(flagName)) {
