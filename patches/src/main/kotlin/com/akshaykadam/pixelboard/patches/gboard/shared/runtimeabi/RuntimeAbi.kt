@@ -20,6 +20,8 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_RESOLVE_CURRENT_HANDLER_TYPE("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardAiWritingToolsHandlerTagRuntime;->resolveCurrentHandlerType(I)I"),
     AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_SHOULD_PRESERVE_EVER_PROVISIONED("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardAiWritingToolsHandlerTagRuntime;->shouldPreserveHandlerEverProvisioned()Z"),
     AI_WRITING_TOOLS_SCREEN_CONTEXT_ENRICH_PROMPT_PROTO("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardScreenContextAccessibilityService;->enrichPromptProto(Ljava/lang/Object;)V"),
+    AI_WRITING_TOOLS_SCREEN_CONTEXT_CONFIGURE_CONVERSATION_CLASSES("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardScreenContextAccessibilityService;->configureConversationClasses(Ljava/lang/String;Ljava/lang/String;)V"),
+    AI_WRITING_TOOLS_SCREEN_CONTEXT_PROVIDE_CONVERSATION_DATA("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardScreenContextAccessibilityService;->provideConversationDataIfEmpty(Ljava/lang/Object;)Ljava/lang/Object;"),
     AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_APPLY_GEN_AI_INIT_CLIENT_TYPE("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardAiWritingToolsVoiceCommandRuntime;->applyGenAiInitClientType(Ljava/lang/Object;Z)Z"),
     AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_APPLY_SMART_EDIT_INIT_CLIENT_TYPE("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardAiWritingToolsVoiceCommandRuntime;->applySmartEditInitClientType(Ljava/lang/Object;Z)Z"),
     AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_BEGIN_GEN_AI_REFRESH("Lcom/akshaykadam/pixelboard/extension/writingtools/GboardAiWritingToolsVoiceCommandRuntime;->beginGenAiRefresh(Ljava/lang/Object;)V"),

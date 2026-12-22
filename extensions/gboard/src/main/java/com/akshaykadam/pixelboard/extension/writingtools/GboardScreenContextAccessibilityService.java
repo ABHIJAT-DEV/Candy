@@ -28,16 +28,26 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.LinearInterpolator;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
  * Optional non-root AccessibilityService that captures clean recent chat messages
- * from the active foreground app and exposes them to Writing Tools V2 when Pixel's
- * privileged Android System Intelligence context provider is unavailable.
+ * (with left/right sender alignment and contact name) from the active foreground app
+ * and exposes them to Writing Tools V2 when Pixel's privileged Android System
+ * Intelligence context provider is unavailable.
+ *
+ * Supplies context to both:
+ * 1. ModularPromptTemplates ({@code adzb.d}, bitmask bit {@code 2}) in Gboard's exact
+ *    native {@code aibf.a(aita)} thread format for Open Prompt / Proofread / Tone.
+ * 2. SmartReplySuggestionFetcher ({@code qif.b(aicp)}) as a real
+ *    {@code SuperIconConversationData} ({@code aita}) instance for Zero-State Smart Replies.
  *
  * Plays a slow, fluid Material You Expressive edge-glow wash around the screen
  * perimeter via {@link WindowManager.LayoutParams#TYPE_ACCESSIBILITY_OVERLAY}
@@ -50,31 +60,53 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     private static final long LIVE_REFRESH_STALE_MS = 800L;
     private static final long CONTEXT_TTL_MS = 120_000L;
     private static final long GLOW_DURATION_MS = 3400L;
+    private static final long GLOW_DEBOUNCE_MS = 2500L;
     private static final int MAX_DEPTH = 32;
     private static final int MAX_NODES = 350;
-    private static final int MAX_LINES = 6;
-    private static final int MAX_CONTEXT_CHARS = 480;
+    private static final int MAX_LINES = 8;
+    private static final int MAX_CONTEXT_CHARS = 700;
 
     private static final Pattern TIME_PATTERN = Pattern.compile(
             "^\\d{1,2}:\\d{2}(\\s*[apAP][mM])?$");
     private static final Pattern PURE_NUMBER_OR_PHONE = Pattern.compile(
             "^[+\\d\\s()\\-]{6,}$");
 
+    private static final class MessageEntry {
+        final boolean isSent;
+        final String text;
+
+        MessageEntry(boolean isSent, String text) {
+            this.isSent = isSent;
+            this.text = text;
+        }
+    }
+
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static volatile WeakReference<GboardScreenContextAccessibilityService> activeServiceRef =
             new WeakReference<GboardScreenContextAccessibilityService>(null);
     private static volatile boolean connected = false;
     private static volatile String latestContext = "";
+    private static volatile List<MessageEntry> latestMessages = Collections.emptyList();
+    private static volatile String latestContactName = "";
     private static volatile String latestPackage = "";
     private static volatile String latestCaptureMode = "";
     private static volatile int latestLineCount = 0;
     private static volatile long latestTimestampMs = 0L;
     private static volatile long lastScanMs = 0L;
-    private static final String CONTEXT_HEADER = "Conversation context:\n";
+    private static volatile long lastGlowMs = 0L;
+
     private static volatile Class<?> cachedProtoClass = null;
     private static volatile Field cachedBitmaskField = null;
-    private static volatile Field cachedInstructionField = null;
+    private static volatile Field cachedRelatedTextField = null;
     private static volatile Field cachedMemoizedSizeField = null;
+
+    private static volatile String configuredConversationClassName = "";
+    private static volatile String configuredMessageClassName = "";
+    private static volatile Constructor<?> cachedConversationCtor = null;
+    private static volatile Constructor<?> cachedMessageCtor = null;
+    private static volatile Method cachedOptionalIsPresent = null;
+    private static volatile Method cachedOptionalOf = null;
+    private static volatile Class<?> cachedOptionalClass = null;
 
     private ExpressiveEdgeGlowView activeGlowView;
 
@@ -150,20 +182,24 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 return;
             }
 
+            int screenWidth = getResources().getDisplayMetrics().widthPixels;
             int screenHeight = getResources().getDisplayMetrics().heightPixels;
-            List<String> whatsappMessages = new ArrayList<String>();
-            List<String> genericLines = new ArrayList<String>();
+            List<MessageEntry> whatsappMessages = new ArrayList<MessageEntry>();
+            List<MessageEntry> genericLines = new ArrayList<MessageEntry>();
+            String[] contactNameOut = new String[]{""};
             int[] visited = new int[]{0};
             collectVisibleText(
                     root,
                     0,
                     visited,
                     isWhatsAppPackage(resolvedPkg),
+                    screenWidth,
                     screenHeight,
+                    contactNameOut,
                     whatsappMessages,
                     genericLines);
 
-            List<String> chosen;
+            List<MessageEntry> chosen;
             String mode;
             if (!whatsappMessages.isEmpty()) {
                 chosen = whatsappMessages;
@@ -176,30 +212,30 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 return;
             }
 
+            // Keep the most recent tail within MAX_LINES and MAX_CONTEXT_CHARS
             int start = Math.max(0, chosen.size() - MAX_LINES);
-            StringBuilder sb = new StringBuilder();
-            int usedLines = 0;
-            for (int i = start; i < chosen.size(); i++) {
-                String line = chosen.get(i);
-                if (sb.length() + line.length() + 1 > MAX_CONTEXT_CHARS) {
-                    if (sb.length() == 0) {
-                        sb.append(line, 0, Math.min(line.length(), MAX_CONTEXT_CHARS));
-                        usedLines = 1;
-                    }
+            List<MessageEntry> tail = new ArrayList<MessageEntry>();
+            int totalChars = 0;
+            for (int i = chosen.size() - 1; i >= start; i--) {
+                MessageEntry entry = chosen.get(i);
+                int addedLen = entry.text.length() + 18;
+                if (totalChars + addedLen > MAX_CONTEXT_CHARS && !tail.isEmpty()) {
                     break;
                 }
-                if (sb.length() > 0) {
-                    sb.append('\n');
-                }
-                sb.append(line);
-                usedLines++;
+                tail.add(entry);
+                totalChars += addedLen;
             }
-            String captured = sb.toString().trim();
-            if (!captured.isEmpty()) {
-                latestContext = captured;
+            Collections.reverse(tail);
+
+            String contactName = contactNameOut[0] == null ? "" : contactNameOut[0].trim();
+            String formatted = formatNativeMessageThread(tail, contactName);
+            if (!formatted.isEmpty()) {
+                latestMessages = Collections.unmodifiableList(tail);
+                latestContactName = contactName;
+                latestContext = formatted;
                 latestPackage = resolvedPkg;
                 latestCaptureMode = mode;
-                latestLineCount = usedLines;
+                latestLineCount = tail.size();
                 latestTimestampMs = now;
             }
         } catch (Throwable ignored) {
@@ -213,14 +249,42 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         }
     }
 
+    /**
+     * Formats captured chat messages in Gboard's exact native {@code aibf.a(aita)}
+     * conversation thread syntax so {@code {RELATED_TEXT}} templates parse speaker
+     * turns cleanly.
+     */
+    private static String formatNativeMessageThread(
+            List<MessageEntry> entries, String contactName) {
+        if (entries == null || entries.isEmpty()) {
+            return "";
+        }
+        String safeContact = contactName == null ? "" : contactName.trim();
+        StringBuilder sb = new StringBuilder("On-screen message thread:\n");
+        for (int i = 0; i < entries.size(); i++) {
+            MessageEntry entry = entries.get(i);
+            if (entry.isSent) {
+                sb.append("User: ");
+            } else if (!safeContact.isEmpty()) {
+                sb.append(safeContact).append(": ");
+            } else {
+                sb.append("Partner: ");
+            }
+            sb.append(entry.text).append('\n');
+        }
+        return sb.toString();
+    }
+
     private static void collectVisibleText(
             AccessibilityNodeInfo node,
             int depth,
             int[] visited,
             boolean isWhatsApp,
+            int screenWidth,
             int screenHeight,
-            List<String> whatsappOut,
-            List<String> genericOut) {
+            String[] contactNameOut,
+            List<MessageEntry> whatsappOut,
+            List<MessageEntry> genericOut) {
         if (node == null || depth > MAX_DEPTH || visited[0] >= MAX_NODES) {
             return;
         }
@@ -235,12 +299,23 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                         .replace('\r', ' ')
                         .replace('\n', ' ')
                         .trim();
-                if (isUsefulChatLine(normalized)) {
-                    String viewId = node.getViewIdResourceName();
+                String viewId = node.getViewIdResourceName();
+                if (isWhatsApp
+                        && contactNameOut[0].isEmpty()
+                        && isWhatsAppContactNameViewId(viewId)
+                        && !normalized.isEmpty()) {
+                    contactNameOut[0] = normalized;
+                } else if (isUsefulChatLine(normalized)) {
+                    Rect bounds = new Rect();
+                    try {
+                        node.getBoundsInScreen(bounds);
+                    } catch (Throwable ignored) {
+                    }
+                    boolean isSent = isRightAlignedBubble(bounds, screenWidth);
                     if (isWhatsApp && isWhatsAppMessageViewId(viewId)) {
-                        appendUnique(whatsappOut, normalized);
-                    } else if (!isInChromeRegion(node, screenHeight)) {
-                        appendUnique(genericOut, normalized);
+                        appendUniqueEntry(whatsappOut, isSent, normalized);
+                    } else if (!isInChromeRegion(bounds, screenHeight)) {
+                        appendUniqueEntry(genericOut, isSent, normalized);
                     }
                 }
             }
@@ -252,8 +327,8 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 child = node.getChild(i);
                 if (child != null) {
                     collectVisibleText(
-                            child, depth + 1, visited, isWhatsApp, screenHeight,
-                            whatsappOut, genericOut);
+                            child, depth + 1, visited, isWhatsApp, screenWidth, screenHeight,
+                            contactNameOut, whatsappOut, genericOut);
                 }
             } catch (Throwable ignored) {
             } finally {
@@ -267,6 +342,22 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         }
     }
 
+    private static boolean isRightAlignedBubble(Rect bounds, int screenWidth) {
+        if (bounds == null || screenWidth <= 0 || bounds.width() <= 0) {
+            return false;
+        }
+        int leftMargin = bounds.left;
+        int rightMargin = screenWidth - bounds.right;
+        return leftMargin > rightMargin + Math.round(screenWidth * 0.04f);
+    }
+
+    private static boolean isWhatsAppContactNameViewId(String viewId) {
+        if (viewId == null || viewId.isEmpty()) {
+            return false;
+        }
+        return viewId.endsWith(":id/conversation_contact_name");
+    }
+
     private static boolean isWhatsAppMessageViewId(String viewId) {
         if (viewId == null || viewId.isEmpty()) {
             return false;
@@ -276,20 +367,15 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 || viewId.endsWith(":id/quoted_text");
     }
 
-    private static boolean isInChromeRegion(AccessibilityNodeInfo node, int screenHeight) {
-        if (screenHeight <= 0) {
+    private static boolean isInChromeRegion(Rect bounds, int screenHeight) {
+        if (bounds == null || screenHeight <= 0) {
             return false;
         }
-        try {
-            Rect bounds = new Rect();
-            node.getBoundsInScreen(bounds);
-            if (bounds.bottom <= screenHeight * 0.11f) {
-                return true;
-            }
-            if (bounds.top >= screenHeight * 0.88f) {
-                return true;
-            }
-        } catch (Throwable ignored) {
+        if (bounds.bottom <= screenHeight * 0.11f) {
+            return true;
+        }
+        if (bounds.top >= screenHeight * 0.88f) {
+            return true;
         }
         return false;
     }
@@ -321,9 +407,9 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         return true;
     }
 
-    private static void appendUnique(List<String> out, String value) {
-        if (out.isEmpty() || !value.equals(out.get(out.size() - 1))) {
-            out.add(value);
+    private static void appendUniqueEntry(List<MessageEntry> out, boolean isSent, String value) {
+        if (out.isEmpty() || !value.equals(out.get(out.size() - 1).text)) {
+            out.add(new MessageEntry(isSent, value));
         }
     }
 
@@ -412,6 +498,18 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         return ctx;
     }
 
+    private static List<MessageEntry> getRecentMessages() {
+        List<MessageEntry> msgs = latestMessages;
+        if (msgs == null || msgs.isEmpty()) {
+            return Collections.emptyList();
+        }
+        long age = System.currentTimeMillis() - latestTimestampMs;
+        if (age < 0L || age > CONTEXT_TTL_MS) {
+            return Collections.emptyList();
+        }
+        return msgs;
+    }
+
     private static void refreshIfStale() {
         GboardScreenContextAccessibilityService service = activeServiceRef.get();
         if (service == null || !connected) {
@@ -442,9 +540,111 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     }
 
     /**
-     * Prepends recent visible chat messages directly into the active instruction field
-     * ({@code adzb.g}, bitmask bit {@code 8}) of the ModularPromptTemplates input proto
-     * so the built-in {@code v3} Open Prompt template always sees the conversation context.
+     * Registers the obfuscated binary class names of Gboard's
+     * {@code SuperIconConversationData} ({@code aita}) and
+     * {@code SuperIconConversationMessage} ({@code aitd}) classes from
+     * {@code SmartReplySuggestionFetcher.<clinit>}.
+     */
+    public static void configureConversationClasses(
+            String conversationClassName, String messageClassName) {
+        if (conversationClassName != null && !conversationClassName.isEmpty()) {
+            configuredConversationClassName = conversationClassName;
+        }
+        if (messageClassName != null && !messageClassName.isEmpty()) {
+            configuredMessageClassName = messageClassName;
+        }
+    }
+
+    /**
+     * Hooked into {@code SmartReplySuggestionFetcher.b(aicp)}: when Gboard's native
+     * {@code Optional<SuperIconConversationData>} is empty, synthesizes a real
+     * {@code SuperIconConversationData} from the captured chat bubbles so Zero-State
+     * Smart Reply chips trigger natively.
+     */
+    public static Object provideConversationDataIfEmpty(Object existingOptional) {
+        if (existingOptional == null) {
+            return null;
+        }
+        try {
+            Class<?> optClass = existingOptional.getClass();
+            Method isPresentMethod = cachedOptionalIsPresent;
+            Method ofMethod = cachedOptionalOf;
+            if (cachedOptionalClass != optClass || isPresentMethod == null || ofMethod == null) {
+                isPresentMethod = optClass.getMethod("isPresent");
+                ofMethod = optClass.getMethod("of", Object.class);
+                cachedOptionalIsPresent = isPresentMethod;
+                cachedOptionalOf = ofMethod;
+                cachedOptionalClass = optClass;
+            }
+            Object present = isPresentMethod.invoke(existingOptional);
+            if (Boolean.TRUE.equals(present)) {
+                return existingOptional;
+            }
+
+            refreshIfStale();
+            List<MessageEntry> messages = getRecentMessages();
+            if (messages.isEmpty()) {
+                return existingOptional;
+            }
+
+            String convClassName = configuredConversationClassName;
+            String msgClassName = configuredMessageClassName;
+            if (convClassName == null || convClassName.isEmpty()
+                    || msgClassName == null || msgClassName.isEmpty()) {
+                return existingOptional;
+            }
+
+            Constructor<?> convCtor = cachedConversationCtor;
+            Constructor<?> msgCtor = cachedMessageCtor;
+            if (convCtor == null || msgCtor == null) {
+                ClassLoader loader = optClass.getClassLoader();
+                if (loader == null) {
+                    loader = GboardScreenContextAccessibilityService.class.getClassLoader();
+                }
+                Class<?> convClass = Class.forName(convClassName, false, loader);
+                Class<?> msgClass = Class.forName(msgClassName, false, loader);
+                convCtor = convClass.getDeclaredConstructor(List.class, String.class);
+                convCtor.setAccessible(true);
+                msgCtor = msgClass.getDeclaredConstructor(
+                        boolean.class, String.class, String.class, String.class);
+                msgCtor.setAccessible(true);
+                cachedConversationCtor = convCtor;
+                cachedMessageCtor = msgCtor;
+            }
+
+            String safeContact = latestContactName == null ? "" : latestContactName.trim();
+            List<Object> builtMessages = new ArrayList<Object>(messages.size());
+            boolean lastIsSent = false;
+            for (int i = 0; i < messages.size(); i++) {
+                MessageEntry entry = messages.get(i);
+                lastIsSent = entry.isSent;
+                String contact = entry.isSent ? "" : safeContact;
+                builtMessages.add(msgCtor.newInstance(entry.isSent, "", contact, entry.text));
+            }
+
+            String pkg = latestPackage == null ? "" : latestPackage;
+            Object conversationData = convCtor.newInstance(builtMessages, pkg);
+            Object wrapped = ofMethod.invoke(null, conversationData);
+            if (wrapped != null) {
+                Log.w(TAG, LOG_PREFIX
+                        + "provided SuperIconConversationData for SmartReply"
+                        + " (pkg=" + pkg
+                        + ", mode=" + latestCaptureMode
+                        + ", msgs=" + builtMessages.size()
+                        + ", lastIsSent=" + lastIsSent + ")");
+                triggerEdgeGlowAnimation();
+                return wrapped;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, LOG_PREFIX + "failed to provide SmartReply conversation data", t);
+        }
+        return existingOptional;
+    }
+
+    /**
+     * Populates {@code adzb.d} ({@code {RELATED_TEXT}}, bitmask bit {@code 2}) of the
+     * ModularPromptTemplates input proto with the native {@code aibf.a(aita)}-formatted
+     * conversation thread when native ASI context is empty.
      */
     public static void enrichPromptProto(Object promptProto) {
         if (promptProto == null) {
@@ -461,37 +661,33 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         try {
             Class<?> cls = promptProto.getClass();
             Field bitmaskField = cachedBitmaskField;
-            Field instructionField = cachedInstructionField;
+            Field relatedTextField = cachedRelatedTextField;
             Field memoizedSizeField = cachedMemoizedSizeField;
-            if (cachedProtoClass != cls || bitmaskField == null || instructionField == null) {
+            if (cachedProtoClass != cls || bitmaskField == null || relatedTextField == null) {
                 bitmaskField = cls.getDeclaredField("b");
                 bitmaskField.setAccessible(true);
-                instructionField = cls.getDeclaredField("g");
-                instructionField.setAccessible(true);
+                relatedTextField = cls.getDeclaredField("d");
+                relatedTextField.setAccessible(true);
                 if (bitmaskField.getType() != int.class
-                        || instructionField.getType() != String.class) {
+                        || relatedTextField.getType() != String.class) {
                     Log.w(TAG, LOG_PREFIX + "unexpected prompt proto field types on "
                             + cls.getName());
                     return;
                 }
                 memoizedSizeField = findMemoizedSizeField(cls);
                 cachedBitmaskField = bitmaskField;
-                cachedInstructionField = instructionField;
+                cachedRelatedTextField = relatedTextField;
                 cachedMemoizedSizeField = memoizedSizeField;
                 cachedProtoClass = cls;
             }
-            Object existingObj = instructionField.get(promptProto);
-            String instruction = existingObj instanceof String ? ((String) existingObj).trim() : "";
-            if (instruction.isEmpty() || instruction.contains(CONTEXT_HEADER)) {
+            Object existingObj = relatedTextField.get(promptProto);
+            String existing = existingObj instanceof String ? ((String) existingObj).trim() : "";
+            if (!existing.isEmpty()) {
                 return;
             }
-            String enriched = CONTEXT_HEADER
-                    + screenContext
-                    + "\n\nReply to the conversation above based on this instruction: "
-                    + instruction;
-            instructionField.set(promptProto, enriched);
+            relatedTextField.set(promptProto, screenContext);
             int bitmask = bitmaskField.getInt(promptProto);
-            bitmaskField.setInt(promptProto, bitmask | 8);
+            bitmaskField.setInt(promptProto, bitmask | 2);
             if (memoizedSizeField != null) {
                 try {
                     memoizedSizeField.setInt(promptProto, -1);
@@ -499,12 +695,12 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 }
             }
             Log.w(TAG, LOG_PREFIX
-                    + "injected screen context into adzb.g instruction"
+                    + "injected native thread context into adzb.d"
                     + " (pkg=" + latestPackage
                     + ", mode=" + latestCaptureMode
                     + ", lines=" + latestLineCount
-                    + ", ctxLen=" + screenContext.length()
-                    + ", instrLen=" + instruction.length() + ")");
+                    + ", contact=" + (latestContactName.isEmpty() ? "<none>" : "set")
+                    + ", ctxLen=" + screenContext.length() + ")");
             triggerEdgeGlowAnimation();
         } catch (Throwable t) {
             Log.w(TAG, LOG_PREFIX + "failed to enrich prompt proto", t);
@@ -520,6 +716,11 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         if (service == null || !connected) {
             return;
         }
+        long now = System.currentTimeMillis();
+        if (now - lastGlowMs < GLOW_DEBOUNCE_MS) {
+            return;
+        }
+        lastGlowMs = now;
         MAIN_HANDLER.post(new Runnable() {
             @Override
             public void run() {
