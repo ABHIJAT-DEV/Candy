@@ -127,36 +127,43 @@ public final class GboardAiWritingToolsSettingsFeature
                                 .writePersonalizedSuggestionsEnabled(preferences, value);
                         Log.w(TAG, "[gboard-writing-tools] personalizedSuggestions toggle="
                                 + value);
-                        if (value && !GboardScreenContextAccessibilityService
-                                .isServiceEnabledInSettings(host.getContext())) {
-                            GboardScreenContextPermissionPrompt.showNow(host.getContext());
-                        }
                     }));
 
             final boolean screenContextGranted = GboardScreenContextAccessibilityService
                     .isServiceEnabledInSettings(host.getContext());
+
+            List<GboardPatchesSettingsContract.StatusBlock> statusBlocks =
+                    new ArrayList<GboardPatchesSettingsContract.StatusBlock>();
+            if (enabled && personalizedEnabled) {
+                if (screenContextGranted) {
+                    statusBlocks.add(new GboardPatchesSettingsContract.StatusBlock(
+                            "Screen Context Enabled",
+                            "Gboard can read visible chat messages on-device for context-aware Writing Tools V2 replies.",
+                            GboardPatchesSettingsContract.StatusTone.INFO));
+                } else {
+                    statusBlocks.add(new GboardPatchesSettingsContract.StatusBlock(
+                            "Enable Screen Context Permission",
+                            "Turn on Gboard Screen Context in Accessibility settings (Downloaded apps → Gboard Screen Context) so Writing Tools V2 can read your active chat.",
+                            GboardPatchesSettingsContract.StatusTone.WARNING));
+                }
+            }
+
             behaviorRows.add(new GboardPatchesSettingsContract.ActionRow(
-                    "Screen Context (Accessibility)",
+                    "Screen Context Permission",
                     screenContextGranted
-                            ? "Active · Neural edge-glow visual ready (tap to preview)"
-                            : "Not enabled · Tap to grant Accessibility permission for chat-aware replies",
+                            ? "Enabled in Accessibility settings · Tap to manage"
+                            : "Not enabled · Tap to open Accessibility settings",
                     enabled,
                     true,
-                    () -> {
-                        if (GboardScreenContextAccessibilityService
-                                .isServiceEnabledInSettings(host.getContext())) {
-                            GboardScreenContextAccessibilityService.triggerEdgeGlowAnimation();
-                        } else {
-                            GboardScreenContextPermissionPrompt.showNow(host.getContext());
-                        }
-                    }));
+                    () -> GboardScreenContextAccessibilityService
+                            .openAccessibilitySettings(host.getContext())));
 
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
                     headerBadge,
                     entryTitle,
                     headerSummary,
-                    Collections.emptyList(),
+                    statusBlocks,
                     Collections.singletonList(new GboardPatchesSettingsContract.Section(
                             sectionBehavior,
                             behaviorRows)),

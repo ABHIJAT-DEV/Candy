@@ -9,20 +9,19 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
-import android.graphics.Matrix;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.RectF;
-import android.graphics.SweepGradient;
+import android.graphics.Rect;
+import android.graphics.Shader;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
-import android.view.RoundedCorner;
 import android.view.View;
-import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -32,15 +31,17 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
- * Optional non-root AccessibilityService that captures recent visible chat/screen text
- * from the active foreground app and exposes it to Writing Tools V2 when Pixel's
+ * Optional non-root AccessibilityService that captures clean recent chat messages
+ * from the active foreground app and exposes them to Writing Tools V2 when Pixel's
  * privileged Android System Intelligence context provider is unavailable.
  *
- * Also renders a hardware-accelerated Material 3 Expressive neural edge-glow animation
- * around the screen perimeter via {@link WindowManager.LayoutParams#TYPE_ACCESSIBILITY_OVERLAY}
- * whenever screen context is fed into Writing Tools V2.
+ * Plays a slow, fluid Material You Expressive edge-glow wash around the screen
+ * perimeter via {@link WindowManager.LayoutParams#TYPE_ACCESSIBILITY_OVERLAY}
+ * strictly when Writing Tools V2 actually uses the captured context.
  */
 public final class GboardScreenContextAccessibilityService extends AccessibilityService {
     private static final String TAG = "GboardPatches";
@@ -48,11 +49,16 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     private static final long MIN_SCAN_INTERVAL_MS = 400L;
     private static final long LIVE_REFRESH_STALE_MS = 800L;
     private static final long CONTEXT_TTL_MS = 120_000L;
-    private static final long GLOW_DURATION_MS = 1850L;
+    private static final long GLOW_DURATION_MS = 3400L;
     private static final int MAX_DEPTH = 32;
     private static final int MAX_NODES = 350;
-    private static final int MAX_LINES = 20;
-    private static final int MAX_CONTEXT_CHARS = 1500;
+    private static final int MAX_LINES = 6;
+    private static final int MAX_CONTEXT_CHARS = 480;
+
+    private static final Pattern TIME_PATTERN = Pattern.compile(
+            "^\\d{1,2}:\\d{2}(\\s*[apAP][mM])?$");
+    private static final Pattern PURE_NUMBER_OR_PHONE = Pattern.compile(
+            "^[+\\d\\s()\\-]{6,}$");
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static volatile WeakReference<GboardScreenContextAccessibilityService> activeServiceRef =
@@ -60,13 +66,16 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     private static volatile boolean connected = false;
     private static volatile String latestContext = "";
     private static volatile String latestPackage = "";
+    private static volatile String latestCaptureMode = "";
+    private static volatile int latestLineCount = 0;
     private static volatile long latestTimestampMs = 0L;
     private static volatile long lastScanMs = 0L;
     private static volatile Class<?> cachedProtoClass = null;
     private static volatile Field cachedBitmaskField = null;
     private static volatile Field cachedRelatedTextField = null;
+    private static volatile Field cachedMemoizedSizeField = null;
 
-    private NeuralEdgeGlowView activeGlowView;
+    private ExpressiveEdgeGlowView activeGlowView;
 
     @Override
     protected void onServiceConnected() {
@@ -89,14 +98,6 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         } catch (Throwable ignored) {
         }
         Log.i(TAG, LOG_PREFIX + "AccessibilityService connected");
-        MAIN_HANDLER.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (connected) {
-                    showGlowOverlayOnMainThread();
-                }
-            }
-        }, 300L);
     }
 
     @Override
@@ -128,6 +129,10 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 || "com.google.android.inputmethod.latin".equals(pkg);
     }
 
+    private static boolean isWhatsAppPackage(String pkg) {
+        return "com.whatsapp".equals(pkg) || "com.whatsapp.w4b".equals(pkg);
+    }
+
     private void captureActiveWindowInternal(String fallbackPkg, long now) {
         AccessibilityNodeInfo root = null;
         try {
@@ -143,19 +148,42 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             if (isIgnoredPackage(resolvedPkg)) {
                 return;
             }
-            List<String> lines = new ArrayList<String>();
+
+            int screenHeight = getResources().getDisplayMetrics().heightPixels;
+            List<String> whatsappMessages = new ArrayList<String>();
+            List<String> genericLines = new ArrayList<String>();
             int[] visited = new int[]{0};
-            collectVisibleText(root, 0, visited, lines);
-            if (lines.isEmpty()) {
+            collectVisibleText(
+                    root,
+                    0,
+                    visited,
+                    isWhatsAppPackage(resolvedPkg),
+                    screenHeight,
+                    whatsappMessages,
+                    genericLines);
+
+            List<String> chosen;
+            String mode;
+            if (!whatsappMessages.isEmpty()) {
+                chosen = whatsappMessages;
+                mode = "whatsapp_ids";
+            } else {
+                chosen = genericLines;
+                mode = "generic";
+            }
+            if (chosen.isEmpty()) {
                 return;
             }
-            int start = Math.max(0, lines.size() - MAX_LINES);
+
+            int start = Math.max(0, chosen.size() - MAX_LINES);
             StringBuilder sb = new StringBuilder();
-            for (int i = start; i < lines.size(); i++) {
-                String line = lines.get(i);
+            int usedLines = 0;
+            for (int i = start; i < chosen.size(); i++) {
+                String line = chosen.get(i);
                 if (sb.length() + line.length() + 1 > MAX_CONTEXT_CHARS) {
                     if (sb.length() == 0) {
                         sb.append(line, 0, Math.min(line.length(), MAX_CONTEXT_CHARS));
+                        usedLines = 1;
                     }
                     break;
                 }
@@ -163,11 +191,14 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                     sb.append('\n');
                 }
                 sb.append(line);
+                usedLines++;
             }
             String captured = sb.toString().trim();
             if (!captured.isEmpty()) {
                 latestContext = captured;
                 latestPackage = resolvedPkg;
+                latestCaptureMode = mode;
+                latestLineCount = usedLines;
                 latestTimestampMs = now;
             }
         } catch (Throwable ignored) {
@@ -185,7 +216,10 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             AccessibilityNodeInfo node,
             int depth,
             int[] visited,
-            List<String> out) {
+            boolean isWhatsApp,
+            int screenHeight,
+            List<String> whatsappOut,
+            List<String> genericOut) {
         if (node == null || depth > MAX_DEPTH || visited[0] >= MAX_NODES) {
             return;
         }
@@ -196,10 +230,16 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         if (!node.isEditable()) {
             CharSequence text = node.getText();
             if (text != null) {
-                String normalized = text.toString().replace('\r', ' ').trim();
-                if (normalized.length() >= 2) {
-                    if (out.isEmpty() || !normalized.equals(out.get(out.size() - 1))) {
-                        out.add(normalized);
+                String normalized = text.toString()
+                        .replace('\r', ' ')
+                        .replace('\n', ' ')
+                        .trim();
+                if (isUsefulChatLine(normalized)) {
+                    String viewId = node.getViewIdResourceName();
+                    if (isWhatsApp && isWhatsAppMessageViewId(viewId)) {
+                        appendUnique(whatsappOut, normalized);
+                    } else if (!isInChromeRegion(node, screenHeight)) {
+                        appendUnique(genericOut, normalized);
                     }
                 }
             }
@@ -210,7 +250,9 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             try {
                 child = node.getChild(i);
                 if (child != null) {
-                    collectVisibleText(child, depth + 1, visited, out);
+                    collectVisibleText(
+                            child, depth + 1, visited, isWhatsApp, screenHeight,
+                            whatsappOut, genericOut);
                 }
             } catch (Throwable ignored) {
             } finally {
@@ -221,6 +263,66 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                     }
                 }
             }
+        }
+    }
+
+    private static boolean isWhatsAppMessageViewId(String viewId) {
+        if (viewId == null || viewId.isEmpty()) {
+            return false;
+        }
+        return viewId.endsWith(":id/message_text")
+                || viewId.endsWith(":id/caption")
+                || viewId.endsWith(":id/quoted_text");
+    }
+
+    private static boolean isInChromeRegion(AccessibilityNodeInfo node, int screenHeight) {
+        if (screenHeight <= 0) {
+            return false;
+        }
+        try {
+            Rect bounds = new Rect();
+            node.getBoundsInScreen(bounds);
+            if (bounds.bottom <= screenHeight * 0.11f) {
+                return true;
+            }
+            if (bounds.top >= screenHeight * 0.88f) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isUsefulChatLine(String line) {
+        if (line == null || line.length() < 2) {
+            return false;
+        }
+        if (TIME_PATTERN.matcher(line).matches()) {
+            return false;
+        }
+        if (PURE_NUMBER_OR_PHONE.matcher(line).matches()) {
+            return false;
+        }
+        String lower = line.toLowerCase(Locale.US);
+        if ("today".equals(lower)
+                || "yesterday".equals(lower)
+                || "online".equals(lower)
+                || "typing...".equals(lower)
+                || "message".equals(lower)
+                || "type a message".equals(lower)
+                || "unread messages".equals(lower)
+                || lower.startsWith("last seen ")
+                || lower.contains("end-to-end encrypted")
+                || lower.contains("security code changed")
+                || lower.contains("tap to learn more")) {
+            return false;
+        }
+        return true;
+    }
+
+    private static void appendUnique(List<String> out, String value) {
+        if (out.isEmpty() || !value.equals(out.get(out.size() - 1))) {
+            out.add(value);
         }
     }
 
@@ -322,6 +424,22 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         }
     }
 
+    private static Field findMemoizedSizeField(Class<?> cls) {
+        Class<?> cur = cls;
+        while (cur != null && cur != Object.class) {
+            try {
+                Field f = cur.getDeclaredField("memoizedSerializedSize");
+                if (f.getType() == int.class) {
+                    f.setAccessible(true);
+                    return f;
+                }
+            } catch (Throwable ignored) {
+            }
+            cur = cur.getSuperclass();
+        }
+        return null;
+    }
+
     /**
      * Populates the conversation-context field ({@code adzb.d}, bitmask bit {@code 2})
      * on the ModularPromptTemplates input proto when no native ASI conversation text
@@ -343,6 +461,7 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             Class<?> cls = promptProto.getClass();
             Field bitmaskField = cachedBitmaskField;
             Field relatedTextField = cachedRelatedTextField;
+            Field memoizedSizeField = cachedMemoizedSizeField;
             if (cachedProtoClass != cls || bitmaskField == null || relatedTextField == null) {
                 bitmaskField = cls.getDeclaredField("b");
                 bitmaskField.setAccessible(true);
@@ -354,8 +473,10 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                             + cls.getName());
                     return;
                 }
+                memoizedSizeField = findMemoizedSizeField(cls);
                 cachedBitmaskField = bitmaskField;
                 cachedRelatedTextField = relatedTextField;
+                cachedMemoizedSizeField = memoizedSizeField;
                 cachedProtoClass = cls;
             }
             Object existing = relatedTextField.get(promptProto);
@@ -368,9 +489,18 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             relatedTextField.set(promptProto, screenContext);
             int bitmask = bitmaskField.getInt(promptProto);
             bitmaskField.setInt(promptProto, bitmask | 2);
+            if (memoizedSizeField != null) {
+                try {
+                    memoizedSizeField.setInt(promptProto, -1);
+                } catch (Throwable ignored) {
+                }
+            }
             Log.w(TAG, LOG_PREFIX
                     + "injected screen context into ModularPromptTemplates proto"
-                    + " (pkg=" + latestPackage + ", len=" + screenContext.length() + ")");
+                    + " (pkg=" + latestPackage
+                    + ", mode=" + latestCaptureMode
+                    + ", lines=" + latestLineCount
+                    + ", len=" + screenContext.length() + ")");
             triggerEdgeGlowAnimation();
         } catch (Throwable t) {
             Log.w(TAG, LOG_PREFIX + "failed to enrich prompt proto", t);
@@ -378,10 +508,10 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     }
 
     /**
-     * Plays a smooth Material 3 Expressive neural edge-glow sweep around the screen
+     * Plays a slow, fluid Material You Expressive edge-glow wash around the screen
      * perimeter using {@link WindowManager.LayoutParams#TYPE_ACCESSIBILITY_OVERLAY}.
      */
-    public static void triggerEdgeGlowAnimation() {
+    private static void triggerEdgeGlowAnimation() {
         final GboardScreenContextAccessibilityService service = activeServiceRef.get();
         if (service == null || !connected) {
             return;
@@ -402,7 +532,7 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             }
             removeGlowOverlayOnMainThread();
 
-            final NeuralEdgeGlowView view = new NeuralEdgeGlowView(this);
+            final ExpressiveEdgeGlowView view = new ExpressiveEdgeGlowView(this);
             WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.MATCH_PARENT,
@@ -420,11 +550,11 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 params.layoutInDisplayCutoutMode =
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             }
-            params.setTitle("GboardNeuralScreenContextGlow");
+            params.setTitle("GboardExpressiveScreenEdgeGlow");
 
             wm.addView(view, params);
             activeGlowView = view;
-            view.startPulseAnimation(GLOW_DURATION_MS, new Runnable() {
+            view.startFluidAnimation(GLOW_DURATION_MS, new Runnable() {
                 @Override
                 public void run() {
                     if (activeGlowView == view) {
@@ -438,7 +568,7 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     }
 
     private void removeGlowOverlayOnMainThread() {
-        NeuralEdgeGlowView view = activeGlowView;
+        ExpressiveEdgeGlowView view = activeGlowView;
         activeGlowView = null;
         if (view == null) {
             return;
@@ -462,80 +592,43 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     }
 
     /**
-     * Hardware-accelerated Material 3 Expressive neural edge-glow view.
-     * Draws concentric iridescent sweep-gradient ribbons hugging the screen edges
-     * and rounded display corners.
+     * Fluid, slow Material You Expressive edge-glow view.
+     * Pulls live Monet dynamic accent colors from the system wallpaper on Android 12+
+     * and draws soft, atmospheric inward-bleeding gradients along all four screen edges
+     * that gently drift and breathe without hard borders.
      */
-    private static final class NeuralEdgeGlowView extends View {
-        private static final int[] NEURAL_COLORS = new int[]{
-                0xFF4285F4, // Google Blue
-                0xFF24C1E0, // Luminous Cyan
-                0xFF9B72CB, // Gemini Violet
-                0xFFD96570, // Expressive Coral/Magenta
-                0xFFF9AB00, // Warm Amber Glow
-                0xFF4285F4  // Seamless loop back to Blue
-        };
-        private static final float[] NEURAL_POSITIONS = new float[]{
-                0.00f, 0.20f, 0.44f, 0.66f, 0.84f, 1.00f
-        };
-
-        private final Paint[] glowPaints = new Paint[5];
-        private final float[] strokeWidthsDp = new float[]{24f, 15f, 9f, 4.2f, 1.8f};
-        private final float[] baseAlphas = new float[]{0.14f, 0.25f, 0.44f, 0.92f, 0.65f};
-        private final Matrix gradientMatrix = new Matrix();
-        private final RectF borderRect = new RectF();
-        private SweepGradient sweepGradient;
+    private static final class ExpressiveEdgeGlowView extends View {
+        private final int[] palette;
+        private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private ValueAnimator animator;
         private float progress = 0f;
-        private float cornerRadiusPx = -1f;
 
-        NeuralEdgeGlowView(Context context) {
+        ExpressiveEdgeGlowView(Context context) {
             super(context);
-            float density = context.getResources().getDisplayMetrics().density;
-            for (int i = 0; i < glowPaints.length; i++) {
-                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeCap(Paint.Cap.ROUND);
-                p.setStrokeJoin(Paint.Join.ROUND);
-                p.setStrokeWidth(strokeWidthsDp[i] * density);
-                if (i == glowPaints.length - 1) {
-                    p.setColor(0xFFFFFFFF);
-                }
-                glowPaints[i] = p;
-            }
+            this.palette = resolveMaterialYouPalette(context);
         }
 
-        @Override
-        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            super.onSizeChanged(w, h, oldw, oldh);
-            if (w > 0 && h > 0) {
-                sweepGradient = new SweepGradient(
-                        w * 0.5f, h * 0.5f, NEURAL_COLORS, NEURAL_POSITIONS);
-                for (int i = 0; i < glowPaints.length - 1; i++) {
-                    glowPaints[i].setShader(sweepGradient);
-                }
-                cornerRadiusPx = resolveDisplayCornerRadiusPx();
-            }
-        }
-
-        private float resolveDisplayCornerRadiusPx() {
+        private static int[] resolveMaterialYouPalette(Context context) {
             if (Build.VERSION.SDK_INT >= 31) {
                 try {
-                    WindowInsets insets = getRootWindowInsets();
-                    if (insets != null) {
-                        RoundedCorner topLeft =
-                                insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
-                        if (topLeft != null && topLeft.getRadius() > 0) {
-                            return topLeft.getRadius();
-                        }
-                    }
+                    int c1 = context.getColor(android.R.color.system_accent1_400);
+                    int c2 = context.getColor(android.R.color.system_accent1_200);
+                    int c3 = context.getColor(android.R.color.system_accent2_300);
+                    int c4 = context.getColor(android.R.color.system_accent3_300);
+                    return new int[]{c1, c2, c3, c4};
                 } catch (Throwable ignored) {
                 }
             }
-            return 36f * getResources().getDisplayMetrics().density;
+            // Soft Material 3 Expressive tonal fallback
+            return new int[]{
+                    0xFF7B9EFF,
+                    0xFFB4A0FF,
+                    0xFFF29BC3,
+                    0xFF8CD5F8
+            };
         }
 
-        void startPulseAnimation(long durationMs, final Runnable onComplete) {
+        void startFluidAnimation(long durationMs, final Runnable onComplete) {
             cancelAnimation();
             animator = ValueAnimator.ofFloat(0f, 1f);
             animator.setDuration(durationMs);
@@ -565,48 +658,98 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
             }
         }
 
+        private static int blendColors(int c1, int c2, float ratio) {
+            float inv = 1f - ratio;
+            int r = Math.round(Color.red(c1) * inv + Color.red(c2) * ratio);
+            int g = Math.round(Color.green(c1) * inv + Color.green(c2) * ratio);
+            int b = Math.round(Color.blue(c1) * inv + Color.blue(c2) * ratio);
+            return Color.rgb(r, g, b);
+        }
+
+        private int samplePalette(float phase) {
+            float wrapped = phase - (float) Math.floor(phase);
+            float scaled = wrapped * palette.length;
+            int idx0 = ((int) Math.floor(scaled)) % palette.length;
+            int idx1 = (idx0 + 1) % palette.length;
+            return blendColors(palette[idx0], palette[idx1], scaled - (float) Math.floor(scaled));
+        }
+
+        private static int withAlpha(int rgb, float alpha01) {
+            int a = Math.max(0, Math.min(255, Math.round(alpha01 * 255f)));
+            return Color.argb(a, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             int w = getWidth();
             int h = getHeight();
-            if (w <= 0 || h <= 0 || sweepGradient == null) {
+            if (w <= 0 || h <= 0) {
                 return;
             }
 
-            // Smooth cubic fade-in (0..15%), gentle neural breath (15..76%), cubic fade-out (76..100%)
+            // Slow, organic fade-in (0..18%), gentle breathing sustain (18..72%), soft dissolve (72..100%)
             float envelope;
-            if (progress < 0.15f) {
-                float t = progress / 0.15f;
-                envelope = 1f - (1f - t) * (1f - t) * (1f - t);
-            } else if (progress > 0.76f) {
-                float t = (1f - progress) / 0.24f;
+            if (progress < 0.18f) {
+                float t = progress / 0.18f;
+                envelope = t * t * (3f - 2f * t);
+            } else if (progress > 0.72f) {
+                float t = (1f - progress) / 0.28f;
                 envelope = t * t * (3f - 2f * t);
             } else {
-                float breath = (float) Math.sin((progress - 0.15f) / 0.61f * Math.PI * 2.0);
-                envelope = 0.88f + 0.12f * breath;
+                float wave = (float) Math.sin((progress - 0.18f) / 0.54f * Math.PI * 2.0);
+                envelope = 0.86f + 0.14f * wave;
             }
-            if (envelope <= 0.005f) {
+            if (envelope <= 0.004f) {
                 return;
             }
 
-            float angle = -90f + (progress * 420f);
-            gradientMatrix.reset();
-            gradientMatrix.setRotate(angle, w * 0.5f, h * 0.5f);
-            sweepGradient.setLocalMatrix(gradientMatrix);
-
             float density = getResources().getDisplayMetrics().density;
-            float baseRadius = cornerRadiusPx > 0 ? cornerRadiusPx : (36f * density);
+            float breathDepth = 1f + 0.16f * (float) Math.sin(progress * Math.PI * 2.0);
+            float bleedV = 34f * density * breathDepth;
+            float bleedH = 26f * density * breathDepth;
 
-            for (int i = 0; i < glowPaints.length; i++) {
-                Paint paint = glowPaints[i];
-                int alpha = Math.max(0, Math.min(255, Math.round(255f * baseAlphas[i] * envelope)));
-                paint.setAlpha(alpha);
-                float inset = Math.max(1.5f * density, paint.getStrokeWidth() * 0.35f);
-                borderRect.set(inset, inset, w - inset, h - inset);
-                float radius = Math.max(8f * density, baseRadius - inset * 0.45f);
-                canvas.drawRoundRect(borderRect, radius, radius, paint);
-            }
+            // Slowly drift Material You colors across the 4 edges out of phase
+            float drift = progress * 0.85f;
+            int topColor = samplePalette(drift);
+            int rightColor = samplePalette(drift + 0.25f);
+            int bottomColor = samplePalette(drift + 0.50f);
+            int leftColor = samplePalette(drift + 0.75f);
+
+            float peakAlpha = 0.42f * envelope;
+            float midAlpha = 0.15f * envelope;
+
+            // Top soft edge wash
+            edgePaint.setShader(new LinearGradient(
+                    0f, 0f, 0f, bleedV,
+                    new int[]{withAlpha(topColor, peakAlpha), withAlpha(topColor, midAlpha), Color.TRANSPARENT},
+                    new float[]{0f, 0.42f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, bleedV, edgePaint);
+
+            // Bottom soft edge wash
+            edgePaint.setShader(new LinearGradient(
+                    0f, h, 0f, h - bleedV,
+                    new int[]{withAlpha(bottomColor, peakAlpha), withAlpha(bottomColor, midAlpha), Color.TRANSPARENT},
+                    new float[]{0f, 0.42f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, h - bleedV, w, h, edgePaint);
+
+            // Left soft edge wash
+            edgePaint.setShader(new LinearGradient(
+                    0f, 0f, bleedH, 0f,
+                    new int[]{withAlpha(leftColor, peakAlpha), withAlpha(leftColor, midAlpha), Color.TRANSPARENT},
+                    new float[]{0f, 0.42f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, bleedH, h, edgePaint);
+
+            // Right soft edge wash
+            edgePaint.setShader(new LinearGradient(
+                    w, 0f, w - bleedH, 0f,
+                    new int[]{withAlpha(rightColor, peakAlpha), withAlpha(rightColor, midAlpha), Color.TRANSPARENT},
+                    new float[]{0f, 0.42f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(w - bleedH, 0f, w, h, edgePaint);
         }
     }
 }

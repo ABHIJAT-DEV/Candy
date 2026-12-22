@@ -38,8 +38,6 @@ public final class GboardSettingsHomepageRuntime {
         // (Writing Tools Settings destination); fail-soft inside.
         com.akshaykadam.pixelboard.extension.writingtools
                 .GboardPersonalizedSettingsRowRuntime.scheduleInstall(receiver);
-        com.akshaykadam.pixelboard.extension.writingtools
-                .GboardScreenContextPermissionPrompt.maybeShowOnSettingsEntry(receiver);
         Field policyField;
         try {
             ClassLoader classLoader = context.getClassLoader();

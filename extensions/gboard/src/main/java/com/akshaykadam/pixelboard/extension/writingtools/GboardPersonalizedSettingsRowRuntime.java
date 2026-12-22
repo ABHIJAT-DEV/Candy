@@ -165,10 +165,6 @@ public final class GboardPersonalizedSettingsRowRuntime {
                         if (checked) {
                             GboardAiWritingToolsRuntime
                                     .applyPersonalizedConsentPrefs(activity);
-                            if (!GboardScreenContextAccessibilityService
-                                    .isServiceEnabledInSettings(activity)) {
-                                GboardScreenContextPermissionPrompt.showNow(activity);
-                            }
                         }
                         Log.w(TAG, "[gboard-personalized] toggle from Corrections "
                                 + "page -> " + checked);
