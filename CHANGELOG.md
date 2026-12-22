@@ -1,3 +1,9 @@
+## [1.35.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.3...v1.35.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** remove screen-context accessibility service and keep clean Writing Tools V2 with Describe your edit ([8192df9](https://github.com/ABHIJAT-DEV/Candy/commit/8192df9a5b4b2b5975764c4dc1cfd3871e8f881e))
+
 ## [1.34.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.2...v1.34.3) (2026-12-22)
 
 ### 🐛 Bug Fixes
