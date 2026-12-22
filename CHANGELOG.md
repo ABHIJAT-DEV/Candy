@@ -1,3 +1,9 @@
+## [1.28.5](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.4...v1.28.5) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** preserve stock composer_stylization_base model version for Writing Tools V2 ([dffdd1d](https://github.com/ABHIJAT-DEV/Candy/commit/dffdd1deb1e6ddb13df4c2364d7738db967d32d1))
+
 ## [1.28.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.3...v1.28.4) (2026-12-22)
 
 ### 🐛 Bug Fixes
