@@ -1,3 +1,9 @@
+## [1.28.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.2...v1.28.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** seed jarvis eligible and personalized dicts prefs from log diagnosis ([8d760a4](https://github.com/ABHIJAT-DEV/Candy/commit/8d760a458cc54996eab92ec1294ceb283d707167))
+
 ## [1.28.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.1...v1.28.2) (2026-12-22)
 
 ### 🐛 Bug Fixes
