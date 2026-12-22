@@ -1,3 +1,9 @@
+## [1.34.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.1...v1.34.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** capture foreground app window via getWindows, ignore launchers/overlays, and verify rendered prompt context ([53aac0d](https://github.com/ABHIJAT-DEV/Candy/commit/53aac0d5fccb814b917f61043ffca230501f2245))
+
 ## [1.34.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.34.0...v1.34.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
