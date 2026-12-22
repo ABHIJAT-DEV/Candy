@@ -1,3 +1,9 @@
+## [1.28.4](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.3...v1.28.4) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** re-enable WTv2 prompt downloads, drop super-icon overrides, log WTv2 flags ([ab6e4ed](https://github.com/ABHIJAT-DEV/Candy/commit/ab6e4edf0dd05f421aab91c9ff9cb6bfca433716))
+
 ## [1.28.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.2...v1.28.3) (2026-12-22)
 
 ### 🐛 Bug Fixes
