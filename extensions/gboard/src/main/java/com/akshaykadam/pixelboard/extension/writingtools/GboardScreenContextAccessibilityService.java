@@ -70,9 +70,10 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     private static volatile int latestLineCount = 0;
     private static volatile long latestTimestampMs = 0L;
     private static volatile long lastScanMs = 0L;
+    private static final String CONTEXT_HEADER = "Conversation context:\n";
     private static volatile Class<?> cachedProtoClass = null;
     private static volatile Field cachedBitmaskField = null;
-    private static volatile Field cachedRelatedTextField = null;
+    private static volatile Field cachedInstructionField = null;
     private static volatile Field cachedMemoizedSizeField = null;
 
     private ExpressiveEdgeGlowView activeGlowView;
@@ -441,9 +442,9 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
     }
 
     /**
-     * Populates the conversation-context field ({@code adzb.d}, bitmask bit {@code 2})
-     * on the ModularPromptTemplates input proto when no native ASI conversation text
-     * is present and recent Accessibility screen text is available.
+     * Prepends recent visible chat messages directly into the active instruction field
+     * ({@code adzb.g}, bitmask bit {@code 8}) of the ModularPromptTemplates input proto
+     * so the built-in {@code v3} Open Prompt template always sees the conversation context.
      */
     public static void enrichPromptProto(Object promptProto) {
         if (promptProto == null) {
@@ -460,35 +461,37 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         try {
             Class<?> cls = promptProto.getClass();
             Field bitmaskField = cachedBitmaskField;
-            Field relatedTextField = cachedRelatedTextField;
+            Field instructionField = cachedInstructionField;
             Field memoizedSizeField = cachedMemoizedSizeField;
-            if (cachedProtoClass != cls || bitmaskField == null || relatedTextField == null) {
+            if (cachedProtoClass != cls || bitmaskField == null || instructionField == null) {
                 bitmaskField = cls.getDeclaredField("b");
                 bitmaskField.setAccessible(true);
-                relatedTextField = cls.getDeclaredField("d");
-                relatedTextField.setAccessible(true);
+                instructionField = cls.getDeclaredField("g");
+                instructionField.setAccessible(true);
                 if (bitmaskField.getType() != int.class
-                        || relatedTextField.getType() != String.class) {
+                        || instructionField.getType() != String.class) {
                     Log.w(TAG, LOG_PREFIX + "unexpected prompt proto field types on "
                             + cls.getName());
                     return;
                 }
                 memoizedSizeField = findMemoizedSizeField(cls);
                 cachedBitmaskField = bitmaskField;
-                cachedRelatedTextField = relatedTextField;
+                cachedInstructionField = instructionField;
                 cachedMemoizedSizeField = memoizedSizeField;
                 cachedProtoClass = cls;
             }
-            Object existing = relatedTextField.get(promptProto);
-            if (existing instanceof String && !((String) existing).trim().isEmpty()) {
-                Log.i(TAG, LOG_PREFIX
-                        + "prompt proto already has relatedText (len="
-                        + ((String) existing).length() + "); keeping native context");
+            Object existingObj = instructionField.get(promptProto);
+            String instruction = existingObj instanceof String ? ((String) existingObj).trim() : "";
+            if (instruction.isEmpty() || instruction.contains(CONTEXT_HEADER)) {
                 return;
             }
-            relatedTextField.set(promptProto, screenContext);
+            String enriched = CONTEXT_HEADER
+                    + screenContext
+                    + "\n\nReply to the conversation above based on this instruction: "
+                    + instruction;
+            instructionField.set(promptProto, enriched);
             int bitmask = bitmaskField.getInt(promptProto);
-            bitmaskField.setInt(promptProto, bitmask | 2);
+            bitmaskField.setInt(promptProto, bitmask | 8);
             if (memoizedSizeField != null) {
                 try {
                     memoizedSizeField.setInt(promptProto, -1);
@@ -496,11 +499,12 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
                 }
             }
             Log.w(TAG, LOG_PREFIX
-                    + "injected screen context into ModularPromptTemplates proto"
+                    + "injected screen context into adzb.g instruction"
                     + " (pkg=" + latestPackage
                     + ", mode=" + latestCaptureMode
                     + ", lines=" + latestLineCount
-                    + ", len=" + screenContext.length() + ")");
+                    + ", ctxLen=" + screenContext.length()
+                    + ", instrLen=" + instruction.length() + ")");
             triggerEdgeGlowAnimation();
         } catch (Throwable t) {
             Log.w(TAG, LOG_PREFIX + "failed to enrich prompt proto", t);
