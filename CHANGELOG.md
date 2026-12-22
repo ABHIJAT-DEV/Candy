@@ -1,3 +1,9 @@
+## [1.28.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.1...v1.28.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **gboard:** clear silent personalized smart-reply gates, add Corrections page toggle ([bbb3a22](https://github.com/ABHIJAT-DEV/Candy/commit/bbb3a22c50e7f69cfcb4d4a812d21489d1b10eeb))
+
 ## [1.28.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.0...v1.28.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
