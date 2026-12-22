@@ -1,3 +1,9 @@
+## [1.29.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.6...v1.29.0) (2026-12-22)
+
+### ✨ New Features
+
+* **gboard:** add non-root AccessibilityService screen-context bridge for Writing Tools V2 ([29eabdf](https://github.com/ABHIJAT-DEV/Candy/commit/29eabdf64b51db7cf7a36e58105dfd8e73e12c01))
+
 ## [1.28.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.5...v1.28.6) (2026-12-22)
 
 ### 🐛 Bug Fixes

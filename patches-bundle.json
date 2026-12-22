@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T07:35:21",
-  "description": "## [1.28.6](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.5...v1.28.6) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* **gboard:** use valid BCP-47 language tags instead of '*' and remove wt-flag debug log ([db90ab8](https://github.com/ABHIJAT-DEV/Candy/commit/db90ab84c92147a3ccc0a7f8189e57a8806028ca))",
-  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.28.6/patches-1.28.6.mpp",
-  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.28.6/patches-1.28.6.mpp.asc",
-  "version": "1.28.6"
+  "created_at": "2026-12-22T07:46:46",
+  "description": "## [1.29.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.28.6...v1.29.0) (2026-12-22)\n\n### ✨ New Features\n\n* **gboard:** add non-root AccessibilityService screen-context bridge for Writing Tools V2 ([29eabdf](https://github.com/ABHIJAT-DEV/Candy/commit/29eabdf64b51db7cf7a36e58105dfd8e73e12c01))",
+  "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.29.0/patches-1.29.0.mpp",
+  "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.29.0/patches-1.29.0.mpp.asc",
+  "version": "1.29.0"
 }
