@@ -89,6 +89,14 @@ public final class GboardScreenContextAccessibilityService extends Accessibility
         } catch (Throwable ignored) {
         }
         Log.i(TAG, LOG_PREFIX + "AccessibilityService connected");
+        MAIN_HANDLER.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (connected) {
+                    showGlowOverlayOnMainThread();
+                }
+            }
+        }, 300L);
     }
 
     @Override
