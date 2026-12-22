@@ -406,6 +406,26 @@ public final class GboardAiWritingToolsRuntimeTest {
                 wrongType, settings, official(true, true)));
     }
 
+    @Test
+    public void personalizedOnClearsSilentSmartReplyGates() {
+        GboardAiWritingToolsSettings.Snapshot settings =
+                new GboardAiWritingToolsSettings.Snapshot(
+                        true, true, GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER, true);
+        Assert.assertEquals(Long.valueOf(0L),
+                GboardAiWritingToolsRuntime.computeOverrideValue(
+                        GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_V2_P13N_MIN_MESSAGES,
+                        Long.valueOf(10L), settings, official(true, true)));
+        Assert.assertSame(Boolean.FALSE,
+                GboardAiWritingToolsRuntime.computeOverrideValue(
+                        GboardAiWritingToolsRuntime
+                                .FLAG_WRITING_TOOLS_P13N_HIDE_ON_EMPTY_CONVERSATION_ID,
+                        Boolean.TRUE, settings, official(true, true)));
+        Assert.assertSame(Boolean.TRUE,
+                GboardAiWritingToolsRuntime.computeOverrideValue(
+                        GboardAiWritingToolsRuntime.FLAG_ENABLE_MUSE_SCREEN_CONTEXT,
+                        Boolean.FALSE, settings, official(true, true)));
+    }
+
     static class TestFlagReceiver {
         private final String a;
 

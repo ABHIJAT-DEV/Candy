@@ -107,6 +107,31 @@ public final class GboardAiWritingToolsRuntime {
             "writing_tools_v2_smart_reply_enabled_p13n_language_tags";
     static final String FLAG_WRITING_TOOLS_P13N_APP_ALLOWLIST =
             "writing_tools_p13n_app_allowlist";
+    // Additional V2 gates verified in the 18.8.4-beta dex string table.
+    static final String FLAG_WRITING_TOOLS_V2_P13N_MIN_MESSAGES =
+            "writing_tools_v2_p13n_min_messages";
+    static final String FLAG_WRITING_TOOLS_P13N_HIDE_ON_EMPTY_CONVERSATION_ID =
+            "writing_tools_p13n_hide_on_empty_conversation_id";
+    static final String FLAG_WRITING_TOOLS_CONTEXT_MAX_MESSAGES =
+            "writing_tools_context_max_messages";
+    static final String FLAG_WRITING_TOOLS_CONTEXT_ENABLE_INLINE =
+            "writing_tools_context_enable_inline";
+    static final String FLAG_ENABLE_MUSE_SCREEN_CONTEXT =
+            "enable_muse_screen_context";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_PROMPT_DOWNLOAD =
+            "writing_tools_v2_enable_prompt_download";
+    static final String FLAG_WRITING_TOOLS_V2_SHOW_P13N_TAG =
+            "writing_tools_v2_show_p13n_tag";
+    static final String FLAG_WRITING_TOOLS_V2_INPUT_WORDS_LIMIT =
+            "writing_tools_v2_input_words_limit";
+    static final String FLAG_WRITING_TOOLS_V2_RETRY_MAX_ATTEMPTS =
+            "writing_tools_v2_retry_max_attempts";
+    static final String FLAG_WRITING_TOOLS_V2_REQUEST_TIMEOUT_MILLIS =
+            "writing_tools_v2_request_timeout_millis";
+    static final String FLAG_WRITING_TOOLS_ENABLE_OPT_IN_TIMESTAMP_FILTERING =
+            "writing_tools_enable_opt_in_timestamp_filtering";
+    static final String FLAG_SKIP_AUTOFILL_SMART_REPLY_WITH_SCREEN_CONTEXT_CONSENT =
+            "skip_autofill_smart_reply_with_screen_context_consent";
     static final String FLAG_WRITING_TOOLS_USE_V2_LANDSCAPE_LAYOUT =
             "writing_tools_use_v2_landscape_layout";
     static final String FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT =
@@ -432,6 +457,10 @@ public final class GboardAiWritingToolsRuntime {
             "pref_key_writing_tools_screen_context_opt_in_v1";
     static final String PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE =
             "pref_key_writing_tools_enable_pi_override";
+    static final String PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP =
+            "pref_key_writing_tools_screen_context_opt_in_timestamp";
+    static final String PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP_V1 =
+            "pref_key_writing_tools_screen_context_opt_in_timestamp_v1";
 
     static final String ALL_LANGUAGES_ALLOWLIST_VALUE = "*";
     static final String MODELESS_SMART_EDIT_REGEX_VERSION = "v3";
@@ -615,7 +644,45 @@ public final class GboardAiWritingToolsRuntime {
                         .equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_ALLOW_EMPTY_USER_INSTRUCTION.equals(flagName)
                 || FLAG_WRITING_TOOLS_V2_SHOW_PREDEFINED_PROMPTS.equals(flagName)
-                || FLAG_WRITING_TOOLS_CONTEXT_OPT_IN.equals(flagName);
+                || FLAG_WRITING_TOOLS_CONTEXT_OPT_IN.equals(flagName)
+                || FLAG_WRITING_TOOLS_CONTEXT_ENABLE_INLINE.equals(flagName)
+                || FLAG_ENABLE_MUSE_SCREEN_CONTEXT.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_PROMPT_DOWNLOAD.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_SHOW_P13N_TAG.equals(flagName);
+    }
+
+    // Flags forced FALSE when Personalized suggestions is ON: each one can
+    // silently hide/skip smart replies even with every enable flag true.
+    static boolean isPersonalizedSuggestionsSuppressedFlag(String flagName) {
+        if (flagName == null) {
+            return false;
+        }
+        return FLAG_WRITING_TOOLS_P13N_HIDE_ON_EMPTY_CONVERSATION_ID.equals(flagName)
+                || FLAG_WRITING_TOOLS_ENABLE_OPT_IN_TIMESTAMP_FILTERING.equals(flagName)
+                || FLAG_SKIP_AUTOFILL_SMART_REPLY_WITH_SCREEN_CONTEXT_CONSENT
+                        .equals(flagName);
+    }
+
+    // Long-valued V2 config enforced when Personalized suggestions is ON.
+    // p13n_min_messages is the big one: a high stock minimum means short
+    // conversations never qualify and the panel shows "Couldn't load".
+    static Long personalizedSuggestionsLongOverride(String flagName) {
+        if (FLAG_WRITING_TOOLS_V2_P13N_MIN_MESSAGES.equals(flagName)) {
+            return Long.valueOf(0L);
+        }
+        if (FLAG_WRITING_TOOLS_CONTEXT_MAX_MESSAGES.equals(flagName)) {
+            return Long.valueOf(50L);
+        }
+        if (FLAG_WRITING_TOOLS_V2_INPUT_WORDS_LIMIT.equals(flagName)) {
+            return ENFORCED_WRITING_HELPER_INPUT_WORDS_LIMIT;
+        }
+        if (FLAG_WRITING_TOOLS_V2_RETRY_MAX_ATTEMPTS.equals(flagName)) {
+            return Long.valueOf(3L);
+        }
+        if (FLAG_WRITING_TOOLS_V2_REQUEST_TIMEOUT_MILLIS.equals(flagName)) {
+            return Long.valueOf(30000L);
+        }
+        return null;
     }
 
     static boolean isPersonalizedSuggestionsAllowlistFlag(String flagName) {
@@ -879,6 +946,16 @@ public final class GboardAiWritingToolsRuntime {
                 && isPersonalizedSuggestionsFlag(flagName)) {
             return originalResult instanceof Boolean ? Boolean.TRUE : originalResult;
         }
+        if (settings.personalizedSuggestionsEnabled
+                && isPersonalizedSuggestionsSuppressedFlag(flagName)) {
+            return originalResult instanceof Boolean ? Boolean.FALSE : originalResult;
+        }
+        if (settings.personalizedSuggestionsEnabled && originalResult instanceof Long) {
+            Long longOverride = personalizedSuggestionsLongOverride(flagName);
+            if (longOverride != null) {
+                return longOverride;
+            }
+        }
         if (FLAG_HYBRID.equals(flagName)) {
             return originalResult instanceof Boolean ? backend.hybridEnabled : originalResult;
         }
@@ -1140,6 +1217,34 @@ public final class GboardAiWritingToolsRuntime {
         }
     }
 
+    /** Grant Writing Tools + screen-context consent prefs (with timestamps). */
+    public static void applyPersonalizedConsentPrefs(Context context) {
+        try {
+            android.content.SharedPreferences prefs =
+                    android.preference.PreferenceManager
+                            .getDefaultSharedPreferences(context);
+            long now = System.currentTimeMillis();
+            android.content.SharedPreferences.Editor editor = prefs.edit()
+                    .putBoolean(PREF_KEY_WRITING_TOOLS_OPT_IN, true)
+                    .putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN, true)
+                    .putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, true)
+                    .putString(PREF_KEY_JARVIS_CONSENT_HISTORY, "Granted (Form)");
+            if (!prefs.contains(
+                    PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP)) {
+                editor.putLong(
+                        PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP, now);
+            }
+            if (!prefs.contains(
+                    PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP_V1)) {
+                editor.putLong(
+                        PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP_V1, now);
+            }
+            editor.commit();
+            Log.w(TAG, LOG_PREFIX + "personalized consent granted (toggle)");
+        } catch (Throwable ignored) {
+        }
+    }
+
     static void initializeDefaultPreferences(Context context) {
         try {
             GboardAiWritingToolsSettings.ensureDefaults(context);
@@ -1215,6 +1320,30 @@ public final class GboardAiWritingToolsRuntime {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, true);
             }
+            if (personalized) {
+                // Stock consent flow stamps opt-in timestamps; a granted
+                // boolean with no timestamp can be treated as not opted in.
+                if (editor == null) editor = prefs.edit();
+                long now = System.currentTimeMillis();
+                if (!prefs.contains(
+                        PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP)) {
+                    editor.putLong(
+                            PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP, now);
+                }
+                if (!prefs.contains(
+                        PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP_V1)) {
+                    editor.putLong(
+                            PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_TIMESTAMP_V1, now);
+                }
+            }
+            Log.w(TAG, LOG_PREFIX + "personalized gate: enabled=" + personalized
+                    + " optIn=" + prefs.getBoolean(PREF_KEY_WRITING_TOOLS_OPT_IN, false)
+                    + " screenContext=" + prefs.getBoolean(
+                            PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN, false)
+                    + " screenContextV1=" + prefs.getBoolean(
+                            PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, false)
+                    + " consentHistory=" + prefs.getString(
+                            PREF_KEY_JARVIS_CONSENT_HISTORY, "absent"));
             Log.w(TAG, LOG_PREFIX + "personalizedSuggestions=" + personalized
                     + " (consent/screen-context "
                     + (personalized ? "force-granted" : "grant-if-absent") + ")");

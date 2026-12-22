@@ -34,6 +34,10 @@ public final class GboardSettingsHomepageRuntime {
         }
 
         Context context = (Context) receiver;
+        // Personalized replies row for the Corrections & suggestions page
+        // (Writing Tools Settings destination); fail-soft inside.
+        com.akshaykadam.pixelboard.extension.writingtools
+                .GboardPersonalizedSettingsRowRuntime.scheduleInstall(receiver);
         Field policyField;
         try {
             ClassLoader classLoader = context.getClassLoader();
