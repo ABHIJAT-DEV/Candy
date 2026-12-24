@@ -9,11 +9,11 @@ package app.morphe.extension.yourwidget;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import java.util.Arrays;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RemoteViews;
@@ -24,7 +24,9 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -40,6 +42,14 @@ import java.util.Map;
 public final class DeviceSpoof {
 
     private static final String TAG = "Piko";
+
+    private static final int RC_SYSTEM_ID_MAX = 41;
+    private static final int RC_OP_HEADER = 0;
+    private static final int RC_OP_COLOR_CONSTANT = 138;
+    private static final int RC_OP_ROW = 203;
+    private static final int RC_OP_COMPONENT_VISIBILITY = 211;
+    private static final int RC_FLOAT_OP_BASE = 3211264;
+    private static final int RC_FLOAT_OP_MAX = 3211343;
 
     private static boolean applied;
     private static long lastDiagDumpMs;
@@ -82,8 +92,11 @@ public final class DeviceSpoof {
 
     /**
      * Downgrades RemoteCompose v7 DrawInstructions byte buffers to Android 16 (v6)
-     * by parsing with the app's bundled RemoteCompose v7 buffer (bsa), converting
-     * v7 CoreText (opcode 239, bxl) into v6 TextLayout (opcode 208, bxt), and
+     * by parsing with the app's bundled RemoteCompose v7 buffer (bsa), resolving
+     * v7 theme/color/float expressions, transpiling v7-only operations (CORE_TEXT,
+     * FLOW, ColorTheme, colorId-based Background/Border modifiers,
+     * ComponentVisibilityOperation), rolling back any remaining opcodes absent from
+     * the v6 op table (brx.b(6, 0)) with balanced container-depth skipping, and
      * re-serializing through a v6 RemoteComposeBuffer (bsa(6)).
      */
     public static List<byte[]> downgradeDrawInstructions(List<byte[]> instructions) {
@@ -110,12 +123,22 @@ public final class DeviceSpoof {
             Class<?> buoClass = Class.forName("buo", false, cl);
             Class<?> buiClass = Class.forName("bui", false, cl);
             Class<?> busClass = Class.forName("bus", false, cl);
+            Class<?> bsqClass = Class.forName("bsq", false, cl);
+            Class<?> bsrClass = Class.forName("bsr", false, cl);
+            Class<?> bslClass = Class.forName("bsl", false, cl);
             Class<?> bxxClass = Class.forName("bxx", false, cl);
+            Class<?> bxyClass = Class.forName("bxy", false, cl);
             Class<?> bycClass = Class.forName("byc", false, cl);
+            Class<?> byxClass = Class.forName("byx", false, cl);
             Class<?> bxlClass = Class.forName("bxl", false, cl);
             Class<?> bxtClass = Class.forName("bxt", false, cl);
+            Class<?> bxpClass = Class.forName("bxp", false, cl);
+            Class<?> bxrClass = Class.forName("bxr", false, cl);
+            Class<?> bwrClass = Class.forName("bwr", false, cl);
+            Class<?> bwsClass = Class.forName("bws", false, cl);
+            Class<?> dkdClass = Class.forName("dkd", false, cl);
 
-            // Parse incoming v7 bytes into an ArrayList of Operation objects.
+            // Parse incoming v7 bytes into a flat ArrayList of Operation objects.
             Object inBsa = bsaClass.getConstructor().newInstance();
             Method loadMethod = bsaClass.getMethod("f", InputStream.class, bsaClass);
             loadMethod.invoke(null, new ByteArrayInputStream(raw), inBsa);
@@ -125,13 +148,17 @@ public final class DeviceSpoof {
             Method parseMethod = bsaClass.getMethod("e", ArrayList.class, bzoClass);
             parseMethod.invoke(inBsa, ops, idMap);
 
-            // Re-serialize into a v6 RemoteComposeBuffer (apiLevel = 6).
+            // Build v6 RemoteComposeBuffer (apiLevel = 6) and grab its exact op table.
             Constructor<?> bsaV6Ctor = bsaClass.getConstructor(int.class);
             Object outBsa = bsaV6Ctor.newInstance(6);
             Object outWire = getFieldValue(outBsa, "a");
+            Object v6OpTable = getFieldValue(outBsa, "f");
+            Method v6OpLookup = dkdClass.getMethod("d", int.class);
 
+            Field wireBufField = findField(bsfClass, "b");
             Field wirePosField = findField(bsfClass, "c");
             Field wireSizeField = findField(bsfClass, "d");
+
             Method headerWrite = buoClass.getMethod(
                     "g",
                     bsfClass, int.class, short[].class, Object[].class);
@@ -156,64 +183,19 @@ public final class DeviceSpoof {
             Method writeInt = bsfClass.getMethod("w", int.class);
             Method writeFloat = bsfClass.getMethod("v", float.class);
 
-            // Pre-pass: resolve ColorConstant and ColorExpression tween pairs
-            // using the current system light/dark mode so CoreText->TextLayout
-            // gets real Material colors and theme color IDs are initialized.
             boolean isDark = (Resources.getSystem().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            Map<Integer, Integer> colorMap = new HashMap<>();
-            Map<Integer, Integer> themeColors = new HashMap<>();
-            for (Object op : ops) {
-                if (op == null) {
-                    continue;
-                }
-                String s = op.toString();
-                if (s.startsWith("ColorConstant[")) {
-                    // Format: ColorConstant[44] = 0xffe3e2e9
-                    int close = s.indexOf(']');
-                    int hex = s.indexOf("0x");
-                    if (close > 14 && hex > close) {
-                        try {
-                            int id = Integer.parseInt(s.substring(14, close));
-                            int argb = (int) Long.parseLong(s.substring(hex + 2).trim(), 16);
-                            colorMap.put(id, argb);
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                } else if (s.startsWith("ColorExpression[") && s.contains("tween([")) {
-                    // Format: ColorExpression[46] = tween([45], [44], 0.0)
-                    // First arg is dark color ID, second arg is light color ID.
-                    int close = s.indexOf(']');
-                    int tIdx = s.indexOf("tween([");
-                    if (close > 16 && tIdx > close) {
-                        try {
-                            int id = Integer.parseInt(s.substring(16, close));
-                            int dEnd = s.indexOf(']', tIdx + 7);
-                            int lStart = s.indexOf('[', dEnd);
-                            int lEnd = s.indexOf(']', lStart);
-                            if (dEnd > 0 && lStart > 0 && lEnd > lStart) {
-                                int darkId = Integer.parseInt(s.substring(tIdx + 7, dEnd));
-                                int lightId = Integer.parseInt(s.substring(lStart + 1, lEnd));
-                                Integer chosen = colorMap.get(isDark ? darkId : lightId);
-                                if (chosen != null) {
-                                    colorMap.put(id, chosen);
-                                    themeColors.put(id, chosen);
-                                }
-                            }
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                }
-            }
-
             DisplayMetrics dm = Resources.getSystem().getDisplayMetrics();
             float fontSizeVar33 = 14.0f * dm.scaledDensity;
             float densityVar27 = dm.density;
 
-            // Pre-pass 2: evaluate FloatConstant and FloatExpression values so
-            // CoreText->TextLayout receives concrete pixel font sizes and weights
-            // (Android 16 v6 TextLayout does not resolve NaN expression IDs).
+            // Pre-pass 1: evaluate FloatConstant (bsl) and FloatExpression (bui)
+            // directly from fields across multiple passes so forward references resolve.
+            // Keep system variables in floatMap for evaluating expressions, and keep
+            // ONLY user-allocated float IDs (> RC_SYSTEM_ID_MAX) in userFloatMap so
+            // IntegerExpression operator IDs (0..27) and system IDs are never clobbered.
             Map<Integer, Float> floatMap = new HashMap<>();
+            Map<Integer, Float> userFloatMap = new HashMap<>();
             floatMap.put(27, densityVar27);
             floatMap.put(33, fontSizeVar33);
             for (Object op : ops) {
@@ -227,32 +209,130 @@ public final class DeviceSpoof {
                 if (op == null) {
                     continue;
                 }
-                String s = op.toString();
-                if (s.startsWith("FloatConstant[")) {
-                    int close = s.indexOf(']');
-                    int eq = s.indexOf('=');
-                    if (close > 14 && eq > close) {
-                        try {
-                            int id = Integer.parseInt(s.substring(14, close));
-                            float val = Float.parseFloat(s.substring(eq + 1).trim());
+                if (bslClass.isInstance(op)) {
+                    try {
+                        int id = getIntField(op, "a");
+                        float val = getFloatField(op, "d");
+                        if (!Float.isNaN(val) && !Float.isInfinite(val)) {
                             floatMap.put(id, val);
-                        } catch (Throwable ignored) {
+                            if (id > RC_SYSTEM_ID_MAX) {
+                                userFloatMap.put(id, val);
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                } else {
+                    String s = op.toString();
+                    if (s != null && s.startsWith("FloatConstant[")) {
+                        int close = s.indexOf(']');
+                        int eq = s.indexOf('=');
+                        if (close > 14 && eq > close) {
+                            try {
+                                int id = Integer.parseInt(s.substring(14, close).trim());
+                                float val = Float.parseFloat(s.substring(eq + 1).trim());
+                                if (!Float.isNaN(val) && !Float.isInfinite(val)) {
+                                    floatMap.put(id, val);
+                                    if (id > RC_SYSTEM_ID_MAX) {
+                                        userFloatMap.put(id, val);
+                                    }
+                                }
+                            } catch (Throwable ignored) {
+                            }
                         }
                     }
-                } else if (s.startsWith("FloatExpression[")) {
-                    int close = s.indexOf(']');
-                    int openP = s.indexOf('(', close);
-                    int closeP = s.lastIndexOf(')');
-                    if (close > 16 && openP > close && closeP > openP) {
+                }
+            }
+            for (int pass = 0; pass < 6; pass++) {
+                boolean progressed = false;
+                for (Object op : ops) {
+                    if (buiClass.isInstance(op)) {
                         try {
-                            int id = Integer.parseInt(s.substring(16, close));
-                            Float val = evalRpn(s.substring(openP + 1, closeP), floatMap);
+                            int id = getIntField(op, "a");
+                            if (floatMap.containsKey(id)) {
+                                continue;
+                            }
+                            float[] expr = (float[]) getFieldValue(op, "b");
+                            Float val = evalFloatRpn(expr, floatMap);
                             if (val != null && !Float.isNaN(val) && !Float.isInfinite(val)) {
                                 floatMap.put(id, val);
+                                if (id > RC_SYSTEM_ID_MAX) {
+                                    userFloatMap.put(id, val);
+                                }
+                                progressed = true;
                             }
                         } catch (Throwable ignored) {
                         }
                     }
+                }
+                if (!progressed) {
+                    break;
+                }
+            }
+
+            // Pre-pass 2: resolve ColorConstant (bwa), ColorExpression (bsq, all modes),
+            // and ColorTheme (bsr, op 196) directly from fields across multiple passes.
+            Map<Integer, Integer> colorMap = new HashMap<>();
+            Map<Integer, Integer> themeColors = new LinkedHashMap<>();
+            for (int pass = 0; pass < 4; pass++) {
+                boolean progressed = false;
+                for (Object op : ops) {
+                    if (op == null) {
+                        continue;
+                    }
+                    String s = op.toString();
+                    if (s != null && s.startsWith("ColorConstant[")) {
+                        try {
+                            int id = getIntField(op, "b");
+                            int argb = getIntField(op, "a");
+                            if (!colorMap.containsKey(id)) {
+                                colorMap.put(id, argb);
+                                progressed = true;
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    } else if (bsrClass.isInstance(op)) {
+                        try {
+                            int id = getIntField(op, "a");
+                            if (colorMap.containsKey(id)) {
+                                continue;
+                            }
+                            int lightId = findField(op.getClass(), "d").getShort(op);
+                            int darkId = findField(op.getClass(), "c").getShort(op);
+                            int lightFallback = getIntField(op, "f");
+                            int darkFallback = getIntField(op, "e");
+                            int targetId = isDark ? darkId : lightId;
+                            Integer chosen = colorMap.get(targetId);
+                            if (chosen == null) {
+                                if (targetId >= 0 && pass < 3) {
+                                    continue;
+                                }
+                                chosen = isDark ? darkFallback : lightFallback;
+                            }
+                            colorMap.put(id, chosen);
+                            themeColors.put(id, chosen);
+                            progressed = true;
+                        } catch (Throwable ignored) {
+                        }
+                    } else if (bsqClass.isInstance(op)) {
+                        try {
+                            int id = getIntField(op, "a");
+                            if (colorMap.containsKey(id)) {
+                                continue;
+                            }
+                            Integer resolved = resolveColorExpression(op, colorMap, floatMap, isDark, pass == 3);
+                            if (resolved != null) {
+                                colorMap.put(id, resolved);
+                                if (getIntField(op, "b") == 3) {
+                                    themeColors.put(id, resolved);
+                                }
+                                progressed = true;
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+                if (!progressed) {
+                    break;
                 }
             }
 
@@ -262,41 +342,45 @@ public final class DeviceSpoof {
                 lastDiagDumpMs = nowMs;
                 Log.i("YourWidgetDiag", "=== DUMP ops=" + ops.size()
                         + " in=" + raw.length + "B isDark=" + isDark
-                        + " density=" + densityVar27 + " scaled=" + dm.scaledDensity + " ===");
-                for (int idx = 0; idx < ops.size(); idx++) {
-                    Object o = ops.get(idx);
-                    if (o == null) continue;
-                    if (busClass.isInstance(o)) {
-                        try {
-                            int id = getIntField(o, "a");
-                            int mask = getIntField(o, "c");
-                            int[] arr = (int[]) getFieldValue(o, "b");
-                            Log.i("YourWidgetDiag", "op[" + idx + "] bus IntExpr[" + id
-                                    + "] mask=0x" + Integer.toHexString(mask)
-                                    + " arr=" + Arrays.toString(arr));
-                        } catch (Throwable ignored) {
-                        }
-                    } else if (idx >= 90 || bxxClass.isInstance(o) || bycClass.isInstance(o)) {
-                        String str = o.toString();
-                        if (str.length() > 140) str = str.substring(0, 140) + "...";
-                        Log.i("YourWidgetDiag", "op[" + idx + "] "
-                                + o.getClass().getSimpleName() + ": " + str);
-                    }
-                }
+                        + " density=" + densityVar27 + " scaled=" + dm.scaledDensity
+                        + " colors=" + colorMap.size()
+                        + " themeColors=" + themeColors.size()
+                        + " floats=" + floatMap.size()
+                        + " userFloats=" + userFloatMap.size() + " ===");
             }
 
             int convertedCoreText = 0;
+            int convertedFlow = 0;
+            int convertedTheme = 0;
             int convertedBg = 0;
+            int convertedBorder = 0;
             int emittedVis = 0;
             int patchedExprVars = 0;
             int patchedIntRefs = 0;
             int skippedV7 = 0;
             int zeroByteOps = 0;
+            int skipContainerDepth = 0;
+            Map<String, Integer> skippedSummary = logDiag ? new LinkedHashMap<>() : null;
 
-            for (Object op : ops) {
+            for (int idx = 0; idx < ops.size(); idx++) {
+                Object op = ops.get(idx);
                 if (op == null) {
                     continue;
                 }
+
+                // When skipping an unsupported container (e.g. ScrollModifierOperation,
+                // LayoutComputeOperation, ReferencedOperations), consume all nested ops
+                // and its matching CONTAINER_END (op 214) so parent layouts never break.
+                if (skipContainerDepth > 0) {
+                    if (bwrClass.isInstance(op)) {
+                        skipContainerDepth++;
+                    } else if (bwsClass.isInstance(op)) {
+                        skipContainerDepth--;
+                    }
+                    skippedV7++;
+                    continue;
+                }
+
                 if (buoClass.isInstance(op)) {
                     int width = getIntField(op, "d");
                     int height = getIntField(op, "e");
@@ -307,12 +391,40 @@ public final class DeviceSpoof {
                             new short[]{5, 6},
                             new Object[]{width, height});
                     // Initialize resolved theme color IDs at top-level as ColorConstant
-                    // (opcode 138) so background/component colors never default to 0.
+                    // (opcode 138) so background/border/paint colors never default to 0.
                     for (Map.Entry<Integer, Integer> entry : themeColors.entrySet()) {
-                        writeOpByte.invoke(outWire, 138);
+                        writeOpByte.invoke(outWire, RC_OP_COLOR_CONSTANT);
                         writeInt.invoke(outWire, entry.getKey());
                         writeInt.invoke(outWire, entry.getValue());
                     }
+                } else if (bsrClass.isInstance(op)) {
+                    // v7 ColorTheme (op 196) is unknown in Android 16 (v6).
+                    int id = getIntField(op, "a");
+                    Integer argb = colorMap.get(id);
+                    if (argb != null) {
+                        writeOpByte.invoke(outWire, RC_OP_COLOR_CONSTANT);
+                        writeInt.invoke(outWire, id);
+                        writeInt.invoke(outWire, argb);
+                        convertedTheme++;
+                    } else {
+                        skippedV7++;
+                        recordSkip(skippedSummary, "ColorTheme(196)");
+                    }
+                } else if (bxpClass.isInstance(op)) {
+                    // v7 FLOW (op 240) is a bwr container unknown in Android 16 (v6).
+                    // Transpile to ROW (op 203) so all children and CONTAINER_END stay intact.
+                    int id = getIntField(op, "a");
+                    int animId = getIntField(op, "e");
+                    int horiz = getIntField(op, "w");
+                    int vert = getIntField(op, "x");
+                    float spacedBy = getFloatField(op, "y");
+                    writeOpByte.invoke(outWire, RC_OP_ROW);
+                    writeInt.invoke(outWire, id);
+                    writeInt.invoke(outWire, animId);
+                    writeInt.invoke(outWire, horiz);
+                    writeInt.invoke(outWire, vert);
+                    writeFloat.invoke(outWire, spacedBy);
+                    convertedFlow++;
                 } else if (bxlClass.isInstance(op)) {
                     int aVal = getIntField(op, "a");
                     int eVal = getIntField(op, "e");
@@ -323,6 +435,8 @@ public final class DeviceSpoof {
                         Integer resolved = colorMap.get(colorId);
                         if (resolved != null) {
                             color = resolved;
+                        } else if ((color & 0xFF000000) == 0) {
+                            color = isDark ? 0xFFE3E2E9 : 0xFF1C1B1F;
                         }
                     }
                     float fontSize = getFloatField(op, "F");
@@ -344,7 +458,7 @@ public final class DeviceSpoof {
                         int fwId = Float.floatToRawIntBits(fontWeight) & 0x3FFFFF;
                         Float resolvedFw = floatMap.get(fwId);
                         fontWeight = (resolvedFw != null && resolvedFw > 0.0f)
-                                ? resolvedFw : 500.0f;
+                                ? resolvedFw : 400.0f;
                     }
                     int fontFamily = getIntField(op, "K");
                     int textAlign = getIntField(op, "L");
@@ -352,8 +466,10 @@ public final class DeviceSpoof {
                     int maxLines = getIntField(op, "N");
                     if (logDiag && convertedCoreText < 6) {
                         Log.i("YourWidgetDiag", "CoreText[" + convertedCoreText
-                                + "] textId=" + textId + " color=0x" + Integer.toHexString(color)
-                                + " fs=" + fontSize + " fw=" + fontWeight);
+                                + "] textId=" + textId + " colorId=" + colorId
+                                + " color=0x" + Integer.toHexString(color)
+                                + " fs=" + fontSize + " fw=" + fontWeight
+                                + " align=" + textAlign + " maxLines=" + maxLines);
                     }
                     textLayoutWrite.invoke(
                             null,
@@ -374,7 +490,7 @@ public final class DeviceSpoof {
                     // byc.a(bsf) is an empty no-op in the APK; write opcode 211 + visId
                     // explicitly so responsive layout visibility switching works.
                     int visId = getIntField(op, "a");
-                    writeOpByte.invoke(outWire, 211);
+                    writeOpByte.invoke(outWire, RC_OP_COMPONENT_VISIBILITY);
                     writeInt.invoke(outWire, visId);
                     emittedVis++;
                 } else if (bxxClass.isInstance(op)) {
@@ -398,10 +514,45 @@ public final class DeviceSpoof {
                     }
                     bgWrite.invoke(null, outWire, 0, 0, r, g, b, a, shapeType);
                     convertedBg++;
+                } else if (bxyClass.isInstance(op)) {
+                    // Android 16 (v6) BorderModifierOperation (op 107) only reads static RGBA;
+                    // resolve v7 colorId (g=true, h=colorId) into r,g,b,a and write flags=0.
+                    boolean useColorId = getBooleanField(op, "g");
+                    int colorId = getIntField(op, "h");
+                    boolean isRoundRect = getBooleanField(op, "j");
+                    float borderWidth = getFloatField(op, "a");
+                    float roundedCorner = getFloatField(op, "b");
+                    float r = getFloatField(op, "c");
+                    float g = getFloatField(op, "d");
+                    float b = getFloatField(op, "e");
+                    float a = getFloatField(op, "f");
+                    int shapeType = getIntField(op, "i");
+                    if (useColorId) {
+                        Integer argb = colorMap.get(colorId);
+                        if (argb != null) {
+                            a = ((argb >>> 24) & 0xFF) / 255.0f;
+                            r = ((argb >>> 16) & 0xFF) / 255.0f;
+                            g = ((argb >>> 8) & 0xFF) / 255.0f;
+                            b = (argb & 0xFF) / 255.0f;
+                        }
+                    }
+                    writeOpByte.invoke(outWire, 107);
+                    writeInt.invoke(outWire, 0);
+                    writeInt.invoke(outWire, 0);
+                    writeInt.invoke(outWire, isRoundRect ? 0 : 1);
+                    writeInt.invoke(outWire, 0);
+                    writeFloat.invoke(outWire, borderWidth);
+                    writeFloat.invoke(outWire, roundedCorner);
+                    writeFloat.invoke(outWire, r);
+                    writeFloat.invoke(outWire, g);
+                    writeFloat.invoke(outWire, b);
+                    writeFloat.invoke(outWire, a);
+                    writeInt.invoke(outWire, shapeType);
+                    convertedBorder++;
                 } else if (busClass.isInstance(op)) {
                     // Android 16 (v6) IntegerExpression cannot read FloatExpression IDs
-                    // from mFloatMap (returns 0). Inline evaluated FloatExpression values
-                    // as integer literals and clear their mask bits.
+                    // from mFloatMap. Inline ONLY user-allocated float IDs (> 41) so
+                    // IntegerExpression operators (0..27) and system IDs are never corrupted.
                     int id = getIntField(op, "a");
                     int mask = getIntField(op, "c");
                     int[] origArr = (int[]) getFieldValue(op, "b");
@@ -409,8 +560,8 @@ public final class DeviceSpoof {
                     for (int i = 0; i < arr.length && i < 32; i++) {
                         if (((mask >>> i) & 1) != 0) {
                             int refId = arr[i];
-                            if (refId >= 0 && refId < 65536) {
-                                Float fv = floatMap.get(refId);
+                            if (refId > RC_SYSTEM_ID_MAX && refId < 65536) {
+                                Float fv = userFloatMap.get(refId);
                                 if (fv != null) {
                                     arr[i] = Math.round(fv);
                                     mask &= ~(1 << i);
@@ -420,14 +571,15 @@ public final class DeviceSpoof {
                         }
                     }
                     intExprWrite.invoke(null, outWire, id, mask, arr);
-                } else {
-                    String opStr = op.toString();
-                    if (opStr != null && opStr.startsWith("ScrollModifierOperation")) {
-                        // Avoid Android 16 RemoteComposeCanvas ScrollModifierOperation.onTouchUp
-                        // ArrayIndexOutOfBoundsException (-1) crash in launcher.
-                        skippedV7++;
-                        continue;
+                } else if (byxClass.isInstance(op)) {
+                    // Avoid Android 16 RemoteComposeCanvas ScrollModifierOperation.onTouchUp
+                    // ArrayIndexOutOfBoundsException (-1) crash AND consume its CONTAINER_END.
+                    if (bwrClass.isInstance(op)) {
+                        skipContainerDepth++;
                     }
+                    skippedV7++;
+                    recordSkip(skippedSummary, "ScrollModifier(226)");
+                } else {
                     if (buiClass.isInstance(op)) {
                         patchedExprVars += patchFloatExpressionSystemVars(
                                 op, fontSizeVar33, densityVar27);
@@ -437,23 +589,47 @@ public final class DeviceSpoof {
                     try {
                         Method writeOp = op.getClass().getMethod("a", bsfClass);
                         writeOp.invoke(op, outWire);
-                        if (wirePosField.getInt(outWire) == savedC) {
+                        int newD = wireSizeField.getInt(outWire);
+                        if (newD == savedD) {
                             zeroByteOps++;
                             if (logDiag && zeroByteOps <= 15) {
                                 Log.w("YourWidgetDiag", "Zero-byte op: "
                                         + op.getClass().getName() + " -> " + op);
                             }
+                        } else {
+                            byte[] wireBuf = (byte[]) wireBufField.get(outWire);
+                            int opcode = wireBuf[savedD] & 0xFF;
+                            if (opcode != RC_OP_HEADER && v6OpLookup.invoke(v6OpTable, opcode) == null) {
+                                // Roll back any opcode absent from Android 16's v6 op table
+                                // (brx.b(6, 0)) so the launcher parser never aborts on it.
+                                wirePosField.setInt(outWire, savedC);
+                                wireSizeField.setInt(outWire, savedD);
+                                if (bwrClass.isInstance(op)) {
+                                    skipContainerDepth++;
+                                }
+                                skippedV7++;
+                                recordSkip(skippedSummary, op.getClass().getSimpleName() + "(" + opcode + ")");
+                            }
                         }
                     } catch (Throwable writeErr) {
                         wirePosField.setInt(outWire, savedC);
                         wireSizeField.setInt(outWire, savedD);
+                        if (bwrClass.isInstance(op)) {
+                            skipContainerDepth++;
+                        }
                         Throwable cause = writeErr.getCause() != null ? writeErr.getCause() : writeErr;
                         skippedV7++;
+                        recordSkip(skippedSummary, op.getClass().getSimpleName() + "(err)");
                         Log.w("YourWidgetPreview",
                                 "Skipped unsupported v7 op " + op.getClass().getName()
                                         + ": " + cause.getMessage());
                     }
                 }
+            }
+
+            if (logDiag && skippedSummary != null && !skippedSummary.isEmpty()) {
+                Log.i("YourWidgetDiag", "Skipped v7 ops: " + skippedSummary
+                        + " remainingSkipDepth=" + skipContainerDepth);
             }
 
             Method toBytes = bsfClass.getMethod("C");
@@ -463,17 +639,121 @@ public final class DeviceSpoof {
                             + "B out=" + outBytes.length
                             + "B ops=" + ops.size()
                             + " coreText->textLayout=" + convertedCoreText
+                            + " flow->row=" + convertedFlow
+                            + " colorTheme=" + convertedTheme
                             + " bg=" + convertedBg
+                            + " border=" + convertedBorder
                             + " vis=" + emittedVis
                             + " patchedVars=" + patchedExprVars
                             + " patchedIntRefs=" + patchedIntRefs
                             + " zeroOps=" + zeroByteOps
-                            + " skipped=" + skippedV7);
+                            + " skipped=" + skippedV7
+                            + " skipDepthEnd=" + skipContainerDepth);
             return outBytes;
         } catch (Throwable t) {
             Log.e("YourWidgetPreview", "Failed to downgrade RemoteCompose buffer", t);
             return raw;
         }
+    }
+
+    private static void recordSkip(Map<String, Integer> summary, String key) {
+        if (summary == null) {
+            return;
+        }
+        Integer prev = summary.get(key);
+        summary.put(key, prev == null ? 1 : prev + 1);
+    }
+
+    private static Integer resolveColorExpression(
+            Object op,
+            Map<Integer, Integer> colorMap,
+            Map<Integer, Float> floatMap,
+            boolean isDark,
+            boolean allowPartial) throws Exception {
+        int mode = getIntField(op, "b");
+        if (mode >= 0 && mode <= 3) {
+            int rawC = getIntField(op, "c");
+            int rawD = getIntField(op, "d");
+            float t = getFloatField(op, "e");
+            Integer c1 = (mode & 1) != 0 ? colorMap.get(rawC) : rawC;
+            Integer c2 = (mode & 2) != 0 ? colorMap.get(rawD) : rawD;
+            if (c1 == null && c2 == null) {
+                return null;
+            }
+            if (!allowPartial && (c1 == null || c2 == null)) {
+                return null;
+            }
+            if (c1 == null) {
+                return c2;
+            }
+            if (c2 == null) {
+                return c1;
+            }
+            if (Float.isNaN(t)) {
+                int tId = Float.floatToRawIntBits(t) & 0x3FFFFF;
+                Float resolvedT = floatMap.get(tId);
+                if (resolvedT != null) {
+                    t = resolvedT;
+                } else {
+                    return isDark ? c1 : c2;
+                }
+            }
+            if (t <= 0.0f) {
+                return c1;
+            }
+            if (t >= 1.0f) {
+                return c2;
+            }
+            int a1 = (c1 >>> 24) & 0xFF, r1 = (c1 >>> 16) & 0xFF, g1 = (c1 >>> 8) & 0xFF, b1 = c1 & 0xFF;
+            int a2 = (c2 >>> 24) & 0xFF, r2 = (c2 >>> 16) & 0xFF, g2 = (c2 >>> 8) & 0xFF, b2 = c2 & 0xFF;
+            int a = Math.round(a1 + (a2 - a1) * t);
+            int r = Math.round(r1 + (r2 - r1) * t);
+            int g = Math.round(g1 + (g2 - g1) * t);
+            int b = Math.round(b1 + (b2 - b1) * t);
+            return (a << 24) | (r << 16) | (g << 8) | b;
+        }
+        if (mode == 4) {
+            Float h = resolveFloatVal(getFloatField(op, "f"), floatMap);
+            Float s = resolveFloatVal(getFloatField(op, "g"), floatMap);
+            Float v = resolveFloatVal(getFloatField(op, "h"), floatMap);
+            if (h == null || s == null || v == null) {
+                return null;
+            }
+            int alpha = getIntField(op, "i") & 0xFF;
+            float hue = h <= 1.0f ? h * 360.0f : h;
+            return Color.HSVToColor(alpha, new float[]{hue, clamp01(s), clamp01(v)});
+        }
+        if (mode == 5) {
+            Float r = resolveFloatVal(getFloatField(op, "j"), floatMap);
+            Float g = resolveFloatVal(getFloatField(op, "k"), floatMap);
+            Float b = resolveFloatVal(getFloatField(op, "l"), floatMap);
+            Float a = resolveFloatVal(getFloatField(op, "m"), floatMap);
+            if (r == null || g == null || b == null || a == null) {
+                return null;
+            }
+            return (Math.round(clamp01(a) * 255.0f) << 24)
+                    | (Math.round(clamp01(r) * 255.0f) << 16)
+                    | (Math.round(clamp01(g) * 255.0f) << 8)
+                    | Math.round(clamp01(b) * 255.0f);
+        }
+        return null;
+    }
+
+    private static Float resolveFloatVal(float val, Map<Integer, Float> floatMap) {
+        if (!Float.isNaN(val)) {
+            return val;
+        }
+        int id = Float.floatToRawIntBits(val) & 0x3FFFFF;
+        return floatMap.get(id);
+    }
+
+    private static float clamp01(float v) {
+        return Math.max(0.0f, Math.min(1.0f, v));
+    }
+
+    private static boolean isFloatRpnOp(int rawBits) {
+        int masked = rawBits & 0x7FFFFF;
+        return masked > RC_FLOAT_OP_BASE && masked <= RC_FLOAT_OP_MAX;
     }
 
     private static int patchFloatExpressionSystemVars(
@@ -490,12 +770,15 @@ public final class DeviceSpoof {
                             for (int i = 0; i < arr.length; i++) {
                                 if (Float.isNaN(arr[i])) {
                                     int bits = Float.floatToRawIntBits(arr[i]);
-                                    if (bits == 0xFF800021) { // [33] ID_FONT_SIZE
-                                        arr[i] = fontSizeVar33;
-                                        count++;
-                                    } else if (bits == 0xFF80001B) { // [27] ID_DENSITY
-                                        arr[i] = densityVar27;
-                                        count++;
+                                    if (!isFloatRpnOp(bits)) {
+                                        int varId = bits & 0x3FFFFF;
+                                        if (varId == 33) { // [33] ID_FONT_SIZE
+                                            arr[i] = fontSizeVar33;
+                                            count++;
+                                        } else if (varId == 27) { // [27] ID_DENSITY
+                                            arr[i] = densityVar27;
+                                            count++;
+                                        }
                                     }
                                 }
                             }
@@ -509,86 +792,216 @@ public final class DeviceSpoof {
         return count;
     }
 
-    private static Float evalRpn(String expr, Map<Integer, Float> floatMap) {
-        String[] tokens = expr.trim().split("\\s+");
+    /**
+     * Evaluates a RemoteCompose FloatExpression RPN array (see bzt.java) directly
+     * without fragile toString() parsing.
+     */
+    private static Float evalFloatRpn(float[] expr, Map<Integer, Float> floatMap) {
+        if (expr == null || expr.length == 0) {
+            return null;
+        }
         float[] stack = new float[64];
         int sp = 0;
-        for (String tok : tokens) {
-            if (tok.isEmpty()) {
+        for (float tok : expr) {
+            if (!Float.isNaN(tok)) {
+                if (sp >= stack.length) return null;
+                stack[sp++] = tok;
                 continue;
             }
-            if (tok.startsWith("[") && tok.endsWith("]")) {
-                int id = Integer.parseInt(tok.substring(1, tok.length() - 1));
+            int bits = Float.floatToRawIntBits(tok);
+            if (!isFloatRpnOp(bits)) {
+                int id = bits & 0x3FFFFF;
                 Float v = floatMap.get(id);
-                if (v == null) {
+                if (v == null || sp >= stack.length) {
                     return null;
                 }
                 stack[sp++] = v;
-            } else if ("+".equals(tok)) {
-                if (sp < 2) return null;
-                float b = stack[--sp];
-                float a = stack[--sp];
-                stack[sp++] = a + b;
-            } else if ("-".equals(tok)) {
-                if (sp < 2) return null;
-                float b = stack[--sp];
-                float a = stack[--sp];
-                stack[sp++] = a - b;
-            } else if ("*".equals(tok)) {
-                if (sp < 2) return null;
-                float b = stack[--sp];
-                float a = stack[--sp];
-                stack[sp++] = a * b;
-            } else if ("/".equals(tok)) {
-                if (sp < 2) return null;
-                float b = stack[--sp];
-                float a = stack[--sp];
-                if (b == 0.0f) return null;
-                stack[sp++] = a / b;
-            } else if ("min".equals(tok)) {
-                if (sp < 2) return null;
-                float b = stack[--sp];
-                float a = stack[--sp];
-                stack[sp++] = Math.min(a, b);
-            } else if ("max".equals(tok)) {
-                if (sp < 2) return null;
-                float b = stack[--sp];
-                float a = stack[--sp];
-                stack[sp++] = Math.max(a, b);
-            } else if ("ifElse".equals(tok)) {
-                if (sp < 3) return null;
-                float cond = stack[--sp];
-                float ifTrue = stack[--sp];
-                float ifFalse = stack[--sp];
-                stack[sp++] = cond > 0.0f ? ifTrue : ifFalse;
-            } else {
-                try {
-                    stack[sp++] = Float.parseFloat(tok);
-                } catch (NumberFormatException e) {
-                    return null;
-                }
+                continue;
             }
-            if (sp >= stack.length) {
-                return null;
+            int op = (bits & 0x7FFFFF) - RC_FLOAT_OP_BASE;
+            switch (op) {
+                case 0: // NOP
+                case 55: // nop
+                    break;
+                case 1: // +
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = a + b; }
+                    break;
+                case 2: // -
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = a - b; }
+                    break;
+                case 3: // *
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = a * b; }
+                    break;
+                case 4: // /
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; if (b == 0.0f) return null; stack[sp++] = a / b; }
+                    break;
+                case 5: // %
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; if (b == 0.0f) return null; stack[sp++] = a % b; }
+                    break;
+                case 6: // min
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = Math.min(a, b); }
+                    break;
+                case 7: // max
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = Math.max(a, b); }
+                    break;
+                case 8: // pow
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = (float) Math.pow(a, b); }
+                    break;
+                case 9: // sqrt
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.sqrt(stack[sp - 1]);
+                    break;
+                case 10: // abs
+                    if (sp < 1) return null;
+                    stack[sp - 1] = Math.abs(stack[sp - 1]);
+                    break;
+                case 11: // sign
+                    if (sp < 1) return null;
+                    stack[sp - 1] = Math.signum(stack[sp - 1]);
+                    break;
+                case 12: // copySign
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = Math.copySign(a, b); }
+                    break;
+                case 13: // exp
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.exp(stack[sp - 1]);
+                    break;
+                case 14: // floor
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.floor(stack[sp - 1]);
+                    break;
+                case 15: // log10
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.log10(stack[sp - 1]);
+                    break;
+                case 16: // ln
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.log(stack[sp - 1]);
+                    break;
+                case 17: // round
+                    if (sp < 1) return null;
+                    stack[sp - 1] = Math.round(stack[sp - 1]);
+                    break;
+                case 18: // sin
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.sin(stack[sp - 1]);
+                    break;
+                case 19: // cos
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.cos(stack[sp - 1]);
+                    break;
+                case 20: // tan
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.tan(stack[sp - 1]);
+                    break;
+                case 21: // asin
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.asin(stack[sp - 1]);
+                    break;
+                case 22: // acos
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.acos(stack[sp - 1]);
+                    break;
+                case 23: // atan
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.atan(stack[sp - 1]);
+                    break;
+                case 24: // atan2
+                    if (sp < 2) return null;
+                    { float x = stack[--sp], y = stack[--sp]; stack[sp++] = (float) Math.atan2(y, x); }
+                    break;
+                case 25: // mad (a * b + c)
+                    if (sp < 3) return null;
+                    { float c = stack[--sp], b = stack[--sp], a = stack[--sp]; stack[sp++] = a * b + c; }
+                    break;
+                case 26: // ifElse
+                    if (sp < 3) return null;
+                    { float cond = stack[--sp], ifTrue = stack[--sp], ifFalse = stack[--sp]; stack[sp++] = cond > 0.0f ? ifTrue : ifFalse; }
+                    break;
+                case 27: // clamp (val, min, max)
+                    if (sp < 3) return null;
+                    { float maxV = stack[--sp], minV = stack[--sp], val = stack[--sp]; stack[sp++] = Math.max(minV, Math.min(maxV, val)); }
+                    break;
+                case 28: // cbrt
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.cbrt(stack[sp - 1]);
+                    break;
+                case 29: // deg
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.toDegrees(stack[sp - 1]);
+                    break;
+                case 30: // rad
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.toRadians(stack[sp - 1]);
+                    break;
+                case 31: // ceil
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) Math.ceil(stack[sp - 1]);
+                    break;
+                case 44: // step (edge, x)
+                    if (sp < 2) return null;
+                    { float x = stack[--sp], edge = stack[--sp]; stack[sp++] = x < edge ? 0.0f : 1.0f; }
+                    break;
+                case 45: // square
+                    if (sp < 1) return null;
+                    { float a = stack[sp - 1]; stack[sp - 1] = a * a; }
+                    break;
+                case 46: // dup
+                    if (sp < 1 || sp >= stack.length) return null;
+                    stack[sp] = stack[sp - 1];
+                    sp++;
+                    break;
+                case 47: // hypot
+                    if (sp < 2) return null;
+                    { float b = stack[--sp], a = stack[--sp]; stack[sp++] = (float) Math.hypot(a, b); }
+                    break;
+                case 48: // swap
+                    if (sp < 2) return null;
+                    { float tmp = stack[sp - 1]; stack[sp - 1] = stack[sp - 2]; stack[sp - 2] = tmp; }
+                    break;
+                case 49: // lerp (a, b, t)
+                    if (sp < 3) return null;
+                    { float t = stack[--sp], b = stack[--sp], a = stack[--sp]; stack[sp++] = a + (b - a) * t; }
+                    break;
+                case 50: // smooth_step (e0, e1, x)
+                    if (sp < 3) return null;
+                    {
+                        float x = stack[--sp], e1 = stack[--sp], e0 = stack[--sp];
+                        if (e1 == e0) return null;
+                        float t = clamp01((x - e0) / (e1 - e0));
+                        stack[sp++] = t * t * (3.0f - 2.0f * t);
+                    }
+                    break;
+                case 51: // log2
+                    if (sp < 1) return null;
+                    stack[sp - 1] = (float) (Math.log(stack[sp - 1]) / Math.log(2.0));
+                    break;
+                case 52: // inv
+                    if (sp < 1 || stack[sp - 1] == 0.0f) return null;
+                    stack[sp - 1] = 1.0f / stack[sp - 1];
+                    break;
+                case 53: // fract
+                    if (sp < 1) return null;
+                    { float a = stack[sp - 1]; stack[sp - 1] = (float) (a - Math.floor(a)); }
+                    break;
+                case 73: // change_sign
+                    if (sp < 1) return null;
+                    stack[sp - 1] = -stack[sp - 1];
+                    break;
+                default:
+                    return null;
             }
         }
         return sp == 1 ? stack[0] : null;
-    }
-
-    private static void logObjectFields(String tag, String label, Object obj) {
-        StringBuilder sb = new StringBuilder(label).append(": ");
-        Class<?> cls = obj.getClass();
-        while (cls != null && cls != Object.class) {
-            for (Field f : cls.getDeclaredFields()) {
-                try {
-                    f.setAccessible(true);
-                    sb.append(f.getName()).append('=').append(f.get(obj)).append(' ');
-                } catch (Throwable ignored) {
-                }
-            }
-            cls = cls.getSuperclass();
-        }
-        Log.i(tag, sb.toString());
     }
 
     private static Field findField(Class<?> cls, String name) throws NoSuchFieldException {
