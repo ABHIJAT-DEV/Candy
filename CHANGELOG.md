@@ -1,3 +1,9 @@
+## [1.35.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.35.1...v1.35.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **yourwidget:** fix RemoteCompose v7->v6 transpiler bugs breaking widget previews on Android 16 ([3a96ca6](https://github.com/ABHIJAT-DEV/Candy/commit/3a96ca651575419f253745298bb59339dd3745cd))
+
 ## [1.35.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.35.0...v1.35.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
