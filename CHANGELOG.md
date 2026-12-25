@@ -1,3 +1,10 @@
+## [1.36.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.35.2...v1.36.0) (2026-12-25)
+
+### ✨ New Features
+
+* add debug entitlement test fixture (docs/debug-subscription-entitlement-fixture.md) ([5fc0228](https://github.com/ABHIJAT-DEV/Candy/commit/5fc0228ae7221e4171c0434a5fc090dc4318bd84))
+* add debug entitlement test fixture (extensions/all/src/main/java/app/morphe/extension/DebugEntitlementOverride.java) ([57b7b3d](https://github.com/ABHIJAT-DEV/Candy/commit/57b7b3dc98fd5baafdeb312a92e8cb1d828c839e))
+
 ## [1.35.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.35.1...v1.35.2) (2026-12-24)
 
 ### 🐛 Bug Fixes
