@@ -30,13 +30,13 @@ val deviceSpoofPatch =
 
         val deviceModel by option(
             key = "deviceModel",
-            default = "galaxy_s25_ultra",
+            default = "realme_p3_pro",
             values = mapOf(
+                "Realme P3 Pro" to "realme_p3_pro",
                 "Real device (no spoofing)" to "real",
                 "Pixel 9 Pro XL" to "pixel_9_pro_xl",
                 "Pixel 10 Pro XL" to "pixel_10_pro_xl",
                 "Galaxy S25 Ultra" to "galaxy_s25_ultra",
-                "Realme P3 Pro" to "realme_p3_pro",
                 "Custom" to "custom",
             ),
             title = "Device model",
@@ -116,7 +116,7 @@ val deviceSpoofPatch =
             // in-app Piko settings, so the spoof is already active on the
             // first launch and survives a fresh login or cleared settings.
             val config = buildString {
-                appendLine("profile=${deviceModel ?: "galaxy_s25_ultra"}")
+                appendLine("profile=${deviceModel ?: "realme_p3_pro"}")
                 appendLine("custom_manufacturer=${customManufacturer ?: ""}")
                 appendLine("custom_brand=${customBrand ?: ""}")
                 appendLine("custom_model=${customModel ?: ""}")

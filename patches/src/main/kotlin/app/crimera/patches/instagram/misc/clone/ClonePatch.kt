@@ -16,7 +16,6 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.string
 import app.morphe.util.asSequence
 import app.morphe.util.findElementByAttributeValue
@@ -41,30 +40,15 @@ val clonePatch =
         description =
             "Changes the package name and the app name. " +
                 "This allows you to install the patched app alongside the original Instagram app.",
-        default = false,
+        default = true,
     ) {
         compatibleWith(COMPATIBILITY_INSTAGRAM)
 
-        val packageName by stringOption(
-            key = "packageName",
-            default = "com.instagram.android.piko",
-            title = "Package name",
-            description = "A new package name for the patched app.",
-            required = true,
-        ) {
-            it?.matches(Regex("^[a-z]\\w*(\\.[a-z]\\w*)+$")) == true
-        }
-
-        val appName by stringOption(
-            key = "appName",
-            default = "Piko Instagram",
-            title = "App name",
-            description = "A new app name (label). Entering \"Instagram\" will skip changing the app name.",
-            required = true,
-        )
+        val packageName = "com.instagram.android.piko"
+        val appName = "Piko Instagram"
 
         execute {
-            val newPackageName = packageName!!
+            val newPackageName = packageName
 
             /** Pairs of the original authority and the renamed authority */
             val providerReplacements = mutableListOf<Pair<String, String>>()
@@ -110,7 +94,7 @@ val clonePatch =
             }
 
             // Change app name
-            if (!appName.isNullOrEmpty() && appName != "Instagram") {
+            if (appName.isNotEmpty() && appName != "Instagram") {
                 // The string "Instagram" is not localized and only exists in "values".
                 // Resource names vary depending on the build.
                 document("res/values/strings.xml").use { document ->
