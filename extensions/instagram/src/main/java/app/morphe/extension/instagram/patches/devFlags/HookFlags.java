@@ -94,9 +94,6 @@ public class HookFlags {
         // Prism overflow / action bar redesign.
         BOOL_FLAGS.put("100002", true);
         BOOL_FLAGS.put("117613::0", true);
-        BOOL_FLAGS.put("81826::1", true);
-        BOOL_FLAGS.put("81826::4", true);
-        BOOL_FLAGS.put("81826::19", true);
     }
 
     public static void load() {
