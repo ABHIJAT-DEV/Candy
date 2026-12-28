@@ -12,6 +12,10 @@
       {
         "releaseRules": [
           {
+            "breaking": true,
+            "release": "major"
+          },
+          {
             "type": "fix",
             "release": "patch"
           },
@@ -43,22 +47,22 @@
           "types": [
             {
               "type": "fix",
-              "section": "🐛 Bug Fixes",
+              "section": "\ud83d\udc1b Bug Fixes",
               "hidden": false
             },
             {
               "type": "feat",
-              "section": "✨ New Features",
+              "section": "\u2728 New Features",
               "hidden": false
             },
             {
               "type": "bump",
-              "section": "🚀 Updated App Support",
+              "section": "\ud83d\ude80 Updated App Support",
               "hidden": false
             },
             {
               "type": "improve",
-              "section": "🔧 Improvements",
+              "section": "\ud83d\udd27 Improvements",
               "hidden": false
             },
             {
