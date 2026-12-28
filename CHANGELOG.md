@@ -11,6 +11,22 @@
 * **instagram:** beta features by default on 452 ([da895a6](https://github.com/ABHIJAT-DEV/Candy/commit/da895a6de6a0134847f52ba0229fc7ad2502a79b))
 * **instagram:** default Realme P3 Pro spoof and fixed clone package/name ([3538f1b](https://github.com/ABHIJAT-DEV/Candy/commit/3538f1b13cb87eed59004fc21ff2cdca6cef5649))
 * **instagram:** delete navigation bar patch, enable beta features by default ([5e27096](https://github.com/ABHIJAT-DEV/Candy/commit/5e27096627af1e544bae837e5c6ebf78915ee9a7))
+* **instagram:** enable beta features by default ([4a8a003](https://github.com/ABHIJAT-DEV/Candy/commit/4a8a0034848ab4af47a5bdbdecf75ace0b49f208))
+* **instagram:** target 452 with beta features, navigation patch removed ([19b1c3b](https://github.com/ABHIJAT-DEV/Candy/commit/19b1c3b092d5ea54e3359e17dcf087c944086d88))
+
+## [1.37.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.36.0...v1.37.0) (2026-12-28)
+
+### ⚠ BREAKING CHANGES
+
+* **instagram:** 452 target, beta features default, navigation patch deleted
+* **instagram:** target 452 with beta features, navigation patch removed
+
+### ✨ New Features
+
+* **instagram:** 452 target, beta features default, navigation patch deleted ([4db26a7](https://github.com/ABHIJAT-DEV/Candy/commit/4db26a731eeaa17170c481798bae8df0ebe55031))
+* **instagram:** beta features by default on 452 ([da895a6](https://github.com/ABHIJAT-DEV/Candy/commit/da895a6de6a0134847f52ba0229fc7ad2502a79b))
+* **instagram:** default Realme P3 Pro spoof and fixed clone package/name ([3538f1b](https://github.com/ABHIJAT-DEV/Candy/commit/3538f1b13cb87eed59004fc21ff2cdca6cef5649))
+* **instagram:** delete navigation bar patch, enable beta features by default ([5e27096](https://github.com/ABHIJAT-DEV/Candy/commit/5e27096627af1e544bae837e5c6ebf78915ee9a7))
 * **instagram:** target 452 with beta features, navigation patch removed ([19b1c3b](https://github.com/ABHIJAT-DEV/Candy/commit/19b1c3b092d5ea54e3359e17dcf087c944086d88))
 
 ## [1.37.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.36.0...v1.37.0) (2026-12-28)
