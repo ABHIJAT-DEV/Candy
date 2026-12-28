@@ -1,3 +1,9 @@
+## [1.37.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.37.1...v1.37.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **instagram:** remove all beta feature flags ([7263123](https://github.com/ABHIJAT-DEV/Candy/commit/7263123149d904272dc7463b707ea540adc2899f))
+
 ## [1.37.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.37.0...v1.37.1) (2026-12-28)
 
 ### 🐛 Bug Fixes
