@@ -1,3 +1,9 @@
+## [1.37.1](https://github.com/ABHIJAT-DEV/Candy/compare/v1.37.0...v1.37.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **instagram:** remove beta action bar flags breaking DM header ([78c4ded](https://github.com/ABHIJAT-DEV/Candy/commit/78c4dedac379ae42b0ed29916004f2de5d715ed8))
+
 ## [1.37.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.36.0...v1.37.0) (2026-12-28)
 
 ### ⚠ BREAKING CHANGES
