@@ -76,7 +76,7 @@ public class HookFlags {
         }
     }
 
-    // Beta / region-specific features, enabled by default (452).
+    // Beta and region-specific features, enabled by default (452).
     private static void betaFeaturesFlags() {
         // Native floating "liquid glass" bottom navigation bar.
         BOOL_FLAGS.put("126024::12", true);
