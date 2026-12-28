@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.36.0",
+  "version": "1.37.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -598,7 +598,7 @@
     {
       "name": "Clone",
       "description": "Changes the package name and the app name. This allows you to install the patched app alongside the original Instagram app.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -622,26 +622,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "packageName",
-          "title": "Package name",
-          "description": "A new package name for the patched app.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "com.instagram.android.piko",
-          "values": null
-        },
-        {
-          "key": "appName",
-          "title": "App name",
-          "description": "A new app name (label). Entering \"Instagram\" will skip changing the app name.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "Piko Instagram",
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Copy comment",
@@ -851,13 +832,13 @@
           "description": "The device Instagram is told this phone is. It is baked into the patched app and applies from the very first launch, before any login. To change it, patch the app again with a different model.",
           "required": true,
           "type": "kotlin.String",
-          "default": "galaxy_s25_ultra",
+          "default": "realme_p3_pro",
           "values": {
+            "Realme P3 Pro": "realme_p3_pro",
             "Real device (no spoofing)": "real",
             "Pixel 9 Pro XL": "pixel_9_pro_xl",
             "Pixel 10 Pro XL": "pixel_10_pro_xl",
             "Galaxy S25 Ultra": "galaxy_s25_ultra",
-            "Realme P3 Pro": "realme_p3_pro",
             "Custom": "custom"
           }
         },

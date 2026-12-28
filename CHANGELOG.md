@@ -1,3 +1,9 @@
+## [1.37.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.36.0...v1.37.0) (2026-12-28)
+
+### ✨ New Features
+
+* **instagram:** default Realme P3 Pro spoof and fixed clone package/name ([3538f1b](https://github.com/ABHIJAT-DEV/Candy/commit/3538f1b13cb87eed59004fc21ff2cdca6cef5649))
+
 ## [1.36.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.35.2...v1.36.0) (2026-12-25)
 
 ### ✨ New Features
