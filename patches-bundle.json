@@ -1,6 +1,6 @@
 {
-  "created_at": "2026-12-28T12:22:25",
-  "description": "## [1.37.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.36.0...v1.37.0) (2026-12-28)\n\n### ✨ New Features\n\n* **instagram:** default Realme P3 Pro spoof and fixed clone package/name ([3538f1b](https://github.com/ABHIJAT-DEV/Candy/commit/3538f1b13cb87eed59004fc21ff2cdca6cef5649))",
+  "created_at": "2026-12-28T12:40:29",
+  "description": "## [1.37.0](https://github.com/ABHIJAT-DEV/Candy/compare/v1.36.0...v1.37.0) (2026-12-28)\n\n### ✨ New Features\n\n* **instagram:** default Realme P3 Pro spoof and fixed clone package/name ([3538f1b](https://github.com/ABHIJAT-DEV/Candy/commit/3538f1b13cb87eed59004fc21ff2cdca6cef5649))\n* **instagram:** delete navigation bar patch, enable beta features by default ([5e27096](https://github.com/ABHIJAT-DEV/Candy/commit/5e27096627af1e544bae837e5c6ebf78915ee9a7))",
   "download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.37.0/patches-1.37.0.mpp",
   "signature_download_url": "https://github.com/ABHIJAT-DEV/Candy/releases/download/v1.37.0/patches-1.37.0.mpp.asc",
   "version": "1.37.0"

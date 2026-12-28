@@ -770,35 +770,6 @@
       "options": []
     },
     {
-      "name": "Customize navigation bar",
-      "description": "Choose which tabs appear in the bottom navigation bar and reorder them",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.instagram.android",
-          "name": "Instagram",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FC483C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "452.1.0.53.64",
-              "versionCodes": {
-                "ARM64_V8A": 385811006
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Device spoofing",
       "description": "Reports the device model chosen here to Instagram, for features gated to other phones such as HDR playback quality.",
       "default": true,
