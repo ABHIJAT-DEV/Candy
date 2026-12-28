@@ -76,28 +76,8 @@ public class HookFlags {
         }
     }
 
-    // Beta and region-specific features, enabled by default (452).
-    private static void betaFeaturesFlags() {
-        // Native floating "liquid glass" bottom navigation bar.
-        BOOL_FLAGS.put("126024::12", true);
-        BOOL_FLAGS.put("126024::0", true);
-        BOOL_FLAGS.put("126024::2", true);
-        BOOL_FLAGS.put("126024::7", true);
-        // Per-tab floating navigation. 86652::15 is an inverted kill-switch.
-        BOOL_FLAGS.put("86652::15", false);
-        BOOL_FLAGS.put("86652::0", true);
-        BOOL_FLAGS.put("86652::1", true);
-        BOOL_FLAGS.put("86652::2", true);
-        BOOL_FLAGS.put("86652::3", true);
-        BOOL_FLAGS.put("86652::4", true);
-        BOOL_FLAGS.put("86652::9", true);
-        // Prism overflow / action bar redesign.
-        BOOL_FLAGS.put("100002", true);
-        BOOL_FLAGS.put("117613::0", true);
-    }
 
     public static void load() {
-        betaFeaturesFlags();
         addRecommendedFlags();
     }
 
