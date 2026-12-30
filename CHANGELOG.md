@@ -1,3 +1,10 @@
+## [1.37.3](https://github.com/ABHIJAT-DEV/Candy/compare/v1.37.2...v1.37.3) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **Instagram:** avoid kotlin.Unit in theme callback too ([d84e2cf](https://github.com/ABHIJAT-DEV/Candy/commit/d84e2cf13f53aae9e7a0ea83a10a8cf8d64e5397))
+* **Instagram:** avoid kotlin.Unit which is absent in the app ([abdc4b7](https://github.com/ABHIJAT-DEV/Candy/commit/abdc4b7a66adfff847b90f083d4bdf140382cb22))
+
 ## [1.37.2](https://github.com/ABHIJAT-DEV/Candy/compare/v1.37.1...v1.37.2) (2026-12-28)
 
 ### 🐛 Bug Fixes
