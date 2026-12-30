@@ -10,7 +10,6 @@ import android.content.Context;
 
 import com.instagram.common.session.UserSession;
 
-import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
 /**
@@ -43,7 +42,8 @@ public final class FeedDownloadClickFunction implements Function1<Object, Object
                 userSession,
                 DownloadUtils.extractMedia(mediaSource),
                 DownloadUtils.currentMediaIndex(mediaSource));
-        return Unit.INSTANCE;
+        // kotlin.Unit is obfuscated out of Instagram; callers ignore the result.
+        return null;
     }
 
     public Function1<Object, Boolean> longClick() {

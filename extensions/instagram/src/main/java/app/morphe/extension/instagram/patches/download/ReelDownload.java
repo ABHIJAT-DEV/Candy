@@ -29,7 +29,6 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 
-import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
 /**
@@ -174,7 +173,8 @@ public final class ReelDownload {
         @Override
         public Object invoke(Object ignored) {
             download(copy);
-            return Unit.INSTANCE;
+            // kotlin.Unit is obfuscated out of Instagram; callers ignore the result.
+            return null;
         }
     }
 
