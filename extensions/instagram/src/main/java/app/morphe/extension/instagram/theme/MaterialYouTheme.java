@@ -26,7 +26,6 @@ import app.morphe.extension.shared.Utils;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
 public final class MaterialYouTheme {
@@ -202,8 +201,8 @@ public final class MaterialYouTheme {
                 && MaterialYouState.hasAmoled(currentMode());
     }
 
-    public static Function1<Integer, Unit> wrapNativeThemeCallback(
-            Function1<Integer, Unit> callback
+    public static Function1<Integer, Object> wrapNativeThemeCallback(
+            Function1<Integer, Object> callback
     ) {
         if (Build.VERSION.SDK_INT < 31
                 || callback == null
@@ -676,15 +675,15 @@ public final class MaterialYouTheme {
         }
     }
 
-    private static final class NativeThemeCallback implements Function1<Integer, Unit> {
-        private final Function1<Integer, Unit> delegate;
+    private static final class NativeThemeCallback implements Function1<Integer, Object> {
+        private final Function1<Integer, Object> delegate;
 
-        private NativeThemeCallback(Function1<Integer, Unit> delegate) {
+        private NativeThemeCallback(Function1<Integer, Object> delegate) {
             this.delegate = delegate;
         }
 
         @Override
-        public Unit invoke(Integer nativeMode) {
+        public Object invoke(Integer nativeMode) {
             ThemeMode currentMode = currentModeForRequest();
             requestNativeThemeChange(
                     Utils.getActivity(),
@@ -692,7 +691,8 @@ public final class MaterialYouTheme {
                     nativeMode,
                     () -> delegate.invoke(nativeMode)
             );
-            return Unit.INSTANCE;
+            // kotlin.Unit is obfuscated out of Instagram; callers ignore the result.
+            return null;
         }
     }
 
